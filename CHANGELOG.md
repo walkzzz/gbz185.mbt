@@ -159,10 +159,11 @@
 
 ## [Unreleased]
 
-### Planned — 0.3.0
+### Planned — 0.5.0
 
 - 互联模式 MQ 分发（185.6）设计评审与实现
 - 国密套件（SM2/SM3/SM4）与 mooncry 集成评估
+- `transport_async` async API 的 `.mbti` 契约缺口跟踪（GAP-7，待工具链修复）
 - `transport_async` async API 的 `.mbti` 导出（跟踪工具链修复）
 - 覆盖率补充至 ≥95%（错误渲染分支与 mock 防御路径）
 - transport-async：mTLS 双向客户端证书（@tls API 支持后）

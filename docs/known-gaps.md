@@ -10,14 +10,14 @@
 | GAP-1 | Windows 本地 `moon prove` 触发 moon 工具链 `\\?` mkdir 平台 bug（EACCES/EINVAL） | Windows 开发者本地跑 prove | **规避：WSL 通道**（Z3 4.8.12）+ CI ubuntu；待工具链修复 |
 | GAP-2 | mTLS 双向客户端证书受 `@tls` API 限制 | transport_async 安全面 | 等效实现：对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
 | GAP-5 | MoonBit `Compare for String` 为 shortlex（先长度后逐字符），`sort()` 不是字典序 | `urn_list` / `peer_urns` / `names` 的排序 | 文档明示 shortlex；需要字典序时自定义比较 |
-| GAP-6 | 旧覆盖率「94.8%（78/1503）」分母不可复现 | 质量数字口径 | 已统一为 native 插桩点口径：**811/883 = 91.8%**（2026-11-24） |
+| GAP-6 | 旧覆盖率「94.8%（78/1503）」分母不可复现 | 质量数字口径 | 已统一为 native 插桩点口径：**1376/1425 = 96.6%**（2026-12-03；基线 2026-11-24：811/883 = 91.8%） |
 | GAP-7 | `transport_async` 的 async API 未出现在 `.mbti`（moon info 对 native-only async 包的导出缺口） | 下游阅读公开契约 | 以源码 doc 为准；核心不受影响；待工具链修复后补契约 |
 
 ## 功能边界
 
 | 编号 | 描述 | 影响面 | 状态 |
 | --- | --- | --- | --- |
-| GAP-3 | 互联模式 MQ 分发与国密套件（SM2/SM3/SM4）未实现 | 185.6 生产部署 | 0.3.0 路线图（mooncry 原语已就绪，见 roadmap） |
+| GAP-3 | 互联模式 MQ 分发与国密套件（SM2/SM3/SM4）未实现 | 185.6 生产部署 | 0.5.0 候选（mooncry 原语已就绪，见 roadmap） |
 | GAP-4 | 协议栈为库形态：不含协议端点服务、编码侧与 UI | 集成方预期 | 定位即库；服务端组装属上层应用 |
 | GAP-8 | 审计事件为内存数组，进程退出即失 | 生产审计 | 持久化属上层职责 |
 | GAP-9 | 覆盖率未覆盖的 49 个插桩点（1425-1376）集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支，另有 4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）（0.4.0 回填后自 94 收敛口径） | 覆盖率上限 | 0.4.0 实测 **96.6%（1376/1425）**，达成 ≥95% 目标（0.3.0：93.2%；基线 91.8%）；剩余为深层错误渲染分支，不影响已测语义 |

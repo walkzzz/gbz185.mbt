@@ -30,7 +30,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">185</span>
         <span class="brand-name">gbz185.mbt</span>
-        <span class="brand-ver">v0.3.0</span>
+        <span class="brand-ver">v0.4.0</span>
       </a>
       <nav id="site-nav" class="nav" aria-label="主导航">
         <a href="#features">能力</a>
@@ -64,9 +64,9 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>185 测试（native）</li>
-          <li>178 × 3 便携目标</li>
-          <li>覆盖 93.2%</li>
+          <li>217 测试（native）</li>
+          <li>210 × 3 便携目标</li>
+          <li>覆盖 96.6%</li>
           <li>变异 19 / 19</li>
         </ul>
       </div>
@@ -355,7 +355,7 @@
         <div class="start-col">
           <div class="code">
             <div class="code-head"><span>安装</span><button type="button" class="copy" data-copy-target="cmd-install">复制</button></div>
-            <pre id="cmd-install"><code>moon add walkzzz/gbz185.mbt@0.3.0
+            <pre id="cmd-install"><code>moon add walkzzz/gbz185.mbt@0.4.0
 moon update</code></pre>
           </div>
           <div class="code">
@@ -453,9 +453,9 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <p class="lede">四目标严格模式零警告；覆盖率、变异与形式化证明均有明确口径，数字附实测日期。</p>
       </div>
       <div class="stat-grid">
-        <div class="stat"><strong>185</strong><span>测试（native）</span></div>
-        <div class="stat"><strong>178 × 3</strong><span>js / wasm / wasm-gc</span></div>
-        <div class="stat"><strong>93.2%</strong><span>核心覆盖（1284/1378）</span></div>
+        <div class="stat"><strong>217</strong><span>测试（native）</span></div>
+        <div class="stat"><strong>210 × 3</strong><span>js / wasm / wasm-gc</span></div>
+        <div class="stat"><strong>96.6%</strong><span>核心覆盖（1376/1425）</span></div>
         <div class="stat"><strong>19 / 19</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>20</strong><span>证明义务</span></div>
         <div class="stat"><strong>10</strong><span>包（7 分部 + 公共层）</span></div>
@@ -463,10 +463,10 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <div class="stat"><strong>4</strong><span>编译目标同源</span></div>
       </div>
       <div class="quality-notes">
-        <p><strong>覆盖率口径</strong>：native 插桩点 1284/1378 = 93.2%（基线 2026-11-24：811/883 = 91.8%），排除 <code>transport_async</code>（Windows 路径 bug）、<code>playground</code>、<code>examples</code>；<code>moon coverage report -f full_summary</code> 实测（2026-12-03）。</p>
+        <p><strong>覆盖率口径</strong>：native 插桩点 1376/1425 = 96.6%（0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%），排除 <code>transport_async</code>（Windows 路径 bug）、<code>playground</code>、<code>examples</code>；<code>moon coverage report -f full_summary</code> 实测（2026-12-03）。</p>
         <p><strong>性能实测</strong>：dispatch 113.76 ns、registry_lookup 70.75 ns、envelope 往返 1.96 µs、能力检索（1000 节点 × 8 需求）103.63 µs（native release，2026-12-03）。</p>
         <p><strong>防重放</strong>：<code>next_seq</code> 与 <code>inbox_advance</code> 由 Z3 证明，并在 <code>dispatch</code> / <code>receive</code> 真实调用；群组扇出各对端序号空间独立。</p>
-        <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 导出（11 个函数），与库同一份源码；发布后另有真实浏览器验收。</p>
+        <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 导出（12 个函数），与库同一份源码；发布后另有真实浏览器验收。</p>
         <p><strong>演示参数</strong>：seq / timestamp 为 <strong>int32 演示范围</strong>；越界输入直接给出错误提示而非回绕；i64 语义由库内 <code>verify.next_seq</code> / <code>inbox_advance</code> 的证明义务覆盖。</p>
       </div>
     </section>

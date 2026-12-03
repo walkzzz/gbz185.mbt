@@ -1,4 +1,4 @@
-# 立项建议书（gbz185.mbt 0.2.0）
+# 立项建议书（gbz185.mbt 0.4.0）
 
 ## 1. 项目目标
 
@@ -25,7 +25,7 @@
 
 ### 2.2 非目标
 
-- 协议端点服务、MQ 分发、国密套件（0.3.0+ 评估）；
+- 协议端点服务、MQ 分发、国密套件（0.5.0 候选，见 roadmap）；
 - 与 gRPC/OpenAPI 的桥接；
 - 双向 mTLS 客户端证书（以指纹钉扎等效，GAP-2）。
 
@@ -38,14 +38,16 @@
 | M2 形式化 | 13 函数 / 20 条证明义务（Z3） | ✅ 2026-11-19 |
 | M3 浏览器演示 | playground 导出 + Pages 页面 + 页面门禁 | ✅ 2026-11-20 |
 | M4 0.2.0 立项增强 | 11 项 API、能力检索剪枝、124 测试、91.8% 覆盖、19/19 变异、11 导出、131 项页检、七篇立项文档 | ✅ 2026-11-24 |
-| M5 0.3.0 候选 | MQ 分发、国密套件评估、跨版本兼容实证 | ⬜ 规划中 |
+| M5 0.3.0 标准符合性完善 | 237 条条款级审计 A–G 批次（185.2 解析 / 185.4 表 1-2 / 185.3 更新解锁 / 185.6 内容平面 + 扇出修正 / 185.7 表 1-6 / 185.5 发现条件 / 185.1 定性） | ✅ 2026-12-03 |
+| M6 0.4.0 全面加固 | 11 项可修发现落码（wire 严格性 / 接收面加固 / 确定性排序 / AIC 耗尽防护）；覆盖率 96.6%（≥95% 达成）、217 测试 | ✅ 2026-12-03 |
+| M7 0.5.0 候选 | MQ 分发、国密套件评估、跨版本兼容实证 | ⬜ 规划中 |
 
 ## 4. 验收口径（可复算）
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告
-moon test  --target native            # 124/124
-moon test  --target js                # 117/117（wasm / wasm-gc 同）
+moon test  --target native            # 217/217
+moon test  --target js                # 210/210（wasm / wasm-gc 同）
 moon bench --target native            # 4 项基准
 moon run scripts/mutation_test.mbtx   # 19/19 KILLED
 node scripts/check_pages.mjs          # 159 项
@@ -53,7 +55,7 @@ bash scripts/local_ci.sh --quick      # 本地 CI（含 prove）
 ```
 
 覆盖率：`moon test --target native --enable-coverage --no-parallelize` 后
-`moon coverage report -f full_summary`（核心包 trace）→ **811/883 = 91.8%**。
+`moon coverage report -f full_summary`（核心包 trace）→ **1376/1425 = 96.6%**（2026-12-03 实测；基线 811/883 = 91.8%）。
 
 ## 5. 交付物
 

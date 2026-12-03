@@ -1,4 +1,4 @@
-# 迁移指南（迁入 gbz185.mbt 0.2.0）
+# 迁移指南（迁入 gbz185.mbt 0.4.0）
 
 > 适用：从「手写 JSON 协议 / 自定义 RPC / 上游仓颉运行时」迁到本库的项目。
 
@@ -7,7 +7,7 @@
 ### 1.1 依赖与包选择
 
 ```bash
-moon add walkzzz/gbz185.mbt@0.2.0
+moon add walkzzz/gbz185.mbt@0.4.0
 moon update
 ```
 
@@ -77,6 +77,23 @@ moon update
   空 sender/recipient、`seq ≤ 0`、`timestamp < 0` 被拒绝；扇出 0 成员返回 **-2**。
 - 库核心契约（`aip` 包）**未变**；仅演示层包装更严格。若下游直接复用演示层函数，需按新语义处理返回值与错误信息。
 
-## 5. 回滚策略
+## 5. 从 0.2.x 升级（0.3.0 破坏性变更）
 
-0.2.x 不存在删除或改名；如需回滚只需将依赖钉回 `0.1.0`。`playground` 与 `docs/` 不参与库 API，不影响下游编译。
+- `ToolDescriptor` 增 `version` / `output_schema` 字段；wire JSON 增 `toolVersion` / `toolOutputParam` 必需键，`validate` 收紧为表 1 六属性（旧描述 JSON 需补两键）。
+- `RegistryEvent` 变体签名：`Locked(String)` → `Locked(String, String)`（加原因代码）；变体数 6 → 8。
+- `RouteTable::fanout` 结果**排除发送者**（185.6 §8.3）；0.2.x 行为（发送者在群时收自己一份）属语义缺失。
+- 其余为加法式：185.2 `aic_parse` / 185.4 `AgentDescription` / 185.3 更新解锁 / 185.6 内容平面 / 185.7 表 2-6 / 185.5 `DiscoveryFilter`。
+
+## 6. 0.3.0 → 0.4.0（加法 + 语义收紧）
+
+- 加法 API（无破坏）：`AipProtocol::dispatch` / `AipSession::send` 可选 `timestamp~`；`TokenRegistry::new` 可选 `aic_serial_max~`（默认 999999）；wire `json_object_field_strict` / `json_optional_object`。
+- 语义收紧（下游若曾依赖旧宽松行为需适配）：
+  - 信封 `from_json` 拒绝 `seq < 1`；
+  - `AipSession::recv` 拒绝协议版本不匹配的信封；
+  - 185.7 / 185.6 标准字段非对象即 `BadType`（原先部分槽位宽松接受）；
+  - AIC 序列空间耗尽改抛 `InvalidAic`（原先截断后重复分配）；
+  - `list_active` / `find_by_capability` 输出 URN shortlex 确定性排序（原先按内部 Map 顺序）。
+
+## 7. 回滚策略
+
+0.4.0 不存在删除或改名（0.3.0 破坏性变更见 §5）；如需回滚：0.4.x 钉回 0.3.0 即得（纯加法无逆向适配），跨过 0.3.0 回 0.2.x 时按 §5 逆向适配。`playground` 与 `docs/` 不参与库 API，不影响下游编译。

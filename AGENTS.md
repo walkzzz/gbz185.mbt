@@ -40,7 +40,7 @@ moon coverage report -f full_summary \
   _build/native/debug/test/aip/aip.trace.source \
   _build/native/debug/test/tooling/tooling.trace.source \
   _build/native/debug/test/verify/verify.trace.source
-# 目标：>= 811/883 = 91.8%
+# 目标：>= 95%（当前 1376/1425 = 96.6%，2026-12-03 实测）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：

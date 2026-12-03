@@ -1,4 +1,4 @@
-# 安全说明（gbz185.mbt 0.2.0）
+# 安全说明（gbz185.mbt 0.4.0）
 
 ## 1. 威胁模型
 
@@ -11,6 +11,7 @@
 | 资源耗尽 | 注册表 / 工具表 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity` |
 | 传输窃听/中间人 | transport_async | TLS + 对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
 | JS 精度漂移 | wire 数字字段 | Int64 → `Json::number(to_double())` 显式转换；`verify.in_js_safe_domain`（2^53） |
+| wire 格式注入 | 185.6 / 185.7 编解码 | 0.4.0 起字段级严格校验：整型三分型、标准字段对象严格校验（`json_object_field_strict`）、信封 `seq ≥ 1`、`AipSession::recv` 版本 guard；非法形态以字段级错误拒绝 |
 
 ## 2. 信任边界
 

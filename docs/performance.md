@@ -1,16 +1,16 @@
-# 性能与资源报告（gbz185.mbt 0.2.0）
+# 性能与资源报告（gbz185.mbt 0.4.0）
 
-> 实测环境：Windows 11 / native release（`moon bench --target native`），2026-11-24。
+> 实测环境：Windows 11 / native release（`moon bench --target native`），2026-12-03。
 > 本文只记录**实测**数字；未采集的对比不写倍数。
 
 ## 1. 基准结果
 
 | 基准 | 实测（mean ± σ） | 采样 |
 | --- | --- | --- |
-| `dispatch_pipeline`（185.6 分发） | **122.98 ns ± 8.13 ns** | 10 × 100000 |
-| `registry_lookup`（185.3 按 URN 查询） | **81.13 ns ± 7.61 ns** | 10 × 100000 |
-| `envelope_wire_roundtrip`（信封 wire 往返） | **1.56 µs ± 103.95 ns** | 10 × 66594 |
-| `registry_find_by_capability_1000x8`（1000 节点 × 8 项需求） | **101.59 µs ± 16.57 µs** | 10 × 1190 |
+| `dispatch_pipeline`（185.6 分发） | **113.76 ns ± 1.98 ns** | 10 × 100000 |
+| `registry_lookup`（185.3 按 URN 查询） | **70.75 ns ± 1.79 ns** | 10 × 100000 |
+| `envelope_wire_roundtrip`（信封 wire 往返） | **1.96 µs ± 35.55 ns** | 10 × 50272 |
+| `registry_find_by_capability_1000x8`（1000 节点 × 8 项需求） | **103.63 µs ± 22.45 µs** | 10 × 1155 |
 
 复现：
 
@@ -48,9 +48,9 @@ moon bench --target native
 
 - 命令：`moon test --target native --enable-coverage --no-parallelize`，
   然后 `moon coverage report -f full_summary`（仅传核心包 trace）。
-- 结果：**811 / 883 插桩点 = 91.8%**（2026-11-24）。
+- 结果：**1376 / 1425 插桩点 = 96.6%**（2026-12-03；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%）。
 - 排除：`transport_async`（Windows 下 `moon coverage` 对含连字符包名的路径拼接缺陷）、`playground`、`examples`（演示层不参与核心覆盖率）。
-- 未覆盖点集中：错误渲染分支、mock 生成器少数防御路径、`protocol` 的部分错误路径。
+- 未覆盖点集中：`toolcall`（15）/`registry`（17）/`codec`（12）深层错误渲染分支与 4 个已核实死分支（见 [TEST_REPORT.md](TEST_REPORT.md) §2 / GAP-9）。
 
 历史文档中的「94.8%」使用的是不可复现的旧分母（1503），已废弃；本报告口径可逐项复算。
 

@@ -96,10 +96,10 @@ for (const anchor of ['features', 'demo', 'start', 'api', 'quality', 'docs', 'ho
 const mod = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
 const version = (mod.match(/version\s*=\s*"([^"]+)"/) || [])[1] || '';
 check('version matches moon.mod', version.length > 0 && html.includes(version), version);
-check('version is 0.3.0', version === '0.3.0', version);
-check('badge numbers: tests 185 / 178 x 3', html.includes('185') && html.includes('178'));
+check('version is 0.4.0', version === '0.4.0', version);
+check('badge numbers: tests 217 / 210 x 3', html.includes('217') && html.includes('210'));
 check('badge numbers: mutation 19 / 19', html.includes('19 / 19'));
-check('coverage number 93.2%', html.includes('93.2%'));
+check('coverage number 96.6%', html.includes('96.6%'));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
 
 /* ---------- 构建 playground JS 并复制 ---------- */
