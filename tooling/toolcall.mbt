@@ -120,8 +120,9 @@ pub fn ToolDescription::from_json(
     tool_name: @wire.json_string_field(j, "toolName"),
     tool_description: description,
     tool_version: @wire.json_string_field(j, "toolVersion"),
-    tool_input_param: @wire.json_optional_any(j, "toolInputParam"),
-    tool_output_param: @wire.json_optional_any(j, "toolOutputParam"),
+    // 表 1 的输入/输出参数为 JSON 对象（省略允许，存在时严格对象校验）
+    tool_input_param: @wire.json_optional_object(j, "toolInputParam"),
+    tool_output_param: @wire.json_optional_object(j, "toolOutputParam"),
   }
 }
 
@@ -308,7 +309,8 @@ pub fn ToolInvokeItem::from_json(
   {
     tool_id: @wire.json_string_field(j, "toolId"),
     tool_version: @wire.json_string_field(j, "toolVersion"),
-    tool_input_param: @wire.json_object_field(j, "toolInputParam"),
+    // 表 5 工具输入参数必须为 JSON 对象
+    tool_input_param: @wire.json_object_field_strict(j, "toolInputParam"),
   }
 }
 

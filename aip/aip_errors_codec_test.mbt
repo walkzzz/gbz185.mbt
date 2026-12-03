@@ -122,3 +122,91 @@ test "envelope from_json rejects bad protocol and missing payload" {
   }
   assert_eq(missing_payload, "payload")
 }
+
+///|
+test "envelope from_json rejects non-positive seq" {
+  let zero = try {
+    let _ = @aip.AipEnvelope::from_json({
+      "envelope_version": "1",
+      "protocol": "aip",
+      "sender_urn": "a",
+      "recipient_urn": "b",
+      "seq": 0.0,
+      "timestamp": 0.0,
+      "kind": "event",
+      "payload": {},
+    })
+    ""
+  } catch {
+    @wire.BadValue(field, _) => field
+    _ => "unexpected"
+  }
+  assert_eq(zero, "seq")
+  let negative = try {
+    let _ = @aip.AipEnvelope::from_json({
+      "envelope_version": "1",
+      "protocol": "aip",
+      "sender_urn": "a",
+      "recipient_urn": "b",
+      "seq": -3.0,
+      "timestamp": 0.0,
+      "kind": "event",
+      "payload": {},
+    })
+    ""
+  } catch {
+    @wire.BadValue(field, _) => field
+    _ => "unexpected"
+  }
+  assert_eq(negative, "seq")
+}
+
+///|
+test "dispatch injects timestamp (default 0; explicit value)" {
+  let me = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:a",
+    "A",
+    @identity.NoIdentity,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(me)
+  @aip.AipProtocol::handle_register_response(proto, {
+    accepted: true,
+    aic: Some("1.2.156.185.2.1.1"),
+    reason: None,
+  }) catch {
+    _ => panic()
+  }
+  let peer = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:b",
+    "B",
+    @identity.Active,
+    true,
+    [],
+    [],
+    [],
+  )
+  let _ = @aip.AipProtocol::handle_discover_response(proto, { nodes: [peer], })
+  let e0 = @aip.AipProtocol::dispatch(
+    proto,
+    @aip.Event,
+    "urn:agent:b",
+    ("x" : Json),
+  ) catch {
+    _ => panic()
+  }
+  assert_eq(e0.timestamp, 0L)
+  let e1 = @aip.AipProtocol::dispatch(
+    proto,
+    @aip.Event,
+    "urn:agent:b",
+    ("y" : Json),
+    timestamp=1700000001L,
+  ) catch {
+    _ => panic()
+  }
+  assert_eq(e1.timestamp, 1700000001L)
+}

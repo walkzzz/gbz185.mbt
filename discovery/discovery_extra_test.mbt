@@ -46,3 +46,21 @@ test "match_nodes equals filtering by AgentNode::matches" {
   assert_eq(from_nodes, by_atom)
   assert_eq(from_nodes.length(), 1)
 }
+
+///|
+test "agent node to_json serializes some endpoint" {
+  let node = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:ep",
+    "EP",
+    @identity.Active,
+    true,
+    [],
+    [],
+    [],
+  )
+  let with_endpoint = { ..node, endpoint: Some("tcp://10.0.0.1:9"), }
+  let j = with_endpoint.to_json()
+  let back = @discovery.AgentNode::from_json(j) catch { _ => panic() }
+  assert_eq(back, with_endpoint)
+  assert_eq(back.endpoint, Some("tcp://10.0.0.1:9"))
+}

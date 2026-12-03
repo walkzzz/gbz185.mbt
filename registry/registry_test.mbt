@@ -354,3 +354,54 @@ test "audit events record full lifecycle (GB/Z 185.3)" {
   @registry.TokenRegistry::clear_events(reg)
   assert_eq(@registry.TokenRegistry::events(reg).length(), 0)
 }
+
+///|
+test "aic serial space exhaustion rejects further registration (185.2 uniqueness)" {
+  let reg = @registry.TokenRegistry::new(max_entries=10, aic_serial_max=3)
+  for i in 0..<3 {
+    let _ = @registry.TokenRegistry::register(
+      reg,
+      sample_node("urn:agent:\{i}"),
+      AcceptAll::{ },
+    ) catch {
+      _ => panic()
+    }
+  }
+  let mut exhausted = false
+  try {
+    let _ = @registry.TokenRegistry::register(reg, sample_node("urn:agent:x"), AcceptAll::{
+    })
+    panic()
+  } catch {
+    @registry.InvalidAic(_) => exhausted = true
+    _ => panic()
+  }
+  assert_true(exhausted)
+  assert_eq(
+    @registry.TokenRegistry::aic_of(reg, "urn:agent:0"),
+    Some("1.2.156.185.2.1.1"),
+  )
+  assert_eq(
+    @registry.TokenRegistry::aic_of(reg, "urn:agent:2"),
+    Some("1.2.156.185.2.1.3"),
+  )
+}
+
+///|
+test "list_active and find_by_capability return deterministic urn order" {
+  let reg = @registry.TokenRegistry::new()
+  for urn in ["urn:agent:c", "urn:agent:a", "urn:agent:b"] {
+    let _ = @registry.TokenRegistry::register(reg, sample_node(urn), AcceptAll::{
+    }) catch {
+      _ => panic()
+    }
+  }
+  let active = @registry.TokenRegistry::list_active(reg)
+  assert_eq(active.map(fn(n) { n.urn }), [
+    "urn:agent:a", "urn:agent:b", "urn:agent:c",
+  ])
+  let found = @registry.TokenRegistry::find_by_capability(reg, ["skill:demo"])
+  assert_eq(found.map(fn(n) { n.urn }), [
+    "urn:agent:a", "urn:agent:b", "urn:agent:c",
+  ])
+}

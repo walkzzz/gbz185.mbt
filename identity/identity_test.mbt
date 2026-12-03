@@ -124,9 +124,7 @@ test "aic_parse rejects trailing dot, internal empty arc, multi-digit version an
     @identity.aic_parse("1.2.156.3088.12.1.34C2.478BDF.3GF546") is None,
   )
   // 实例序列号 "00"：既非特定字符 "0" 也不在 1~Z 标识空间
-  assert_true(
-    @identity.aic_parse("1.2.156.3088.1.1.34C2.478BDF.00") is None,
-  )
+  assert_true(@identity.aic_parse("1.2.156.3088.1.1.34C2.478BDF.00") is None)
 }
 
 ///|
@@ -136,4 +134,27 @@ test "identity_status wire mapping includes unknown rejection" {
   assert_true(
     @identity.IdentityStatus::from_wire("locked") is Some(@identity.Locked),
   )
+}
+
+///|
+test "agent identity from_json rejects unknown status wire value" {
+  let mut bad = ""
+  try {
+    let _ = @identity.AgentIdentity::from_json({
+      "aic": "1.2.156.3088.1.1.34C2.478BDF.1",
+      "identity_status": "weird",
+      "cai_ref": null,
+      "registered_at": null,
+    })
+    panic()
+  } catch {
+    @wire.BadValue(field, _) => bad = field
+    _ => panic()
+  }
+  assert_eq(bad, "identity_status")
+}
+
+///|
+test "aic_parse rejects trailing dot after the last arc" {
+  assert_true(@identity.aic_parse("1.2.156.3088.1.1.34C2.478BDF.") is None)
 }

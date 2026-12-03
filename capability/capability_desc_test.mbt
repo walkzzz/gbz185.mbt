@@ -168,3 +168,16 @@ test "capability_set projects the three shared Table 1 attributes" {
   assert_eq(acs.default_input_types, ["text"])
   assert_eq(acs.default_output_types, ["text"])
 }
+
+///|
+test "agent description from_json rejects non-object root" {
+  let mut bad = ""
+  try {
+    let _ = @capability.AgentDescription::from_json("x")
+    panic()
+  } catch {
+    @wire.BadType(_, _) => bad = "bad-type"
+    _ => panic()
+  }
+  assert_eq(bad, "bad-type")
+}

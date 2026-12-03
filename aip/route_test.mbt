@@ -110,3 +110,43 @@ test "fanout excludes the sender (GB/Z 185.6 §8.3)" {
     assert_eq(env.sender_urn, "urn:agent:a")
   }
 }
+
+///|
+test "route classify pins the unicast prefix to the wire constant" {
+  assert_true(
+    @aip.RouteTarget::classify(
+      "\{@wire.agent_urn_prefix()}x",
+      @wire.group_urn_prefix(),
+    )
+    is @aip.RouteTarget::Unicast(_),
+  )
+  assert_true(
+    @aip.RouteTarget::classify(
+      "\{@wire.group_urn_prefix()}ops",
+      @wire.group_urn_prefix(),
+    )
+    is @aip.RouteTarget::Group(_),
+  )
+  assert_true(
+    @aip.RouteTarget::classify("http://x", @wire.group_urn_prefix())
+    is @aip.RouteTarget::Unknown,
+  )
+}
+
+///|
+test "route table: leave/members on unknown group, peer endpoint, empty group reject" {
+  let table = @aip.RouteTable::new()
+  assert_false(
+    @aip.RouteTable::leave(table, "urn:agent:group:ghost", "urn:agent:x"),
+  )
+  assert_eq(@aip.RouteTable::members(table, "urn:agent:group:ghost"), [])
+  assert_true(@aip.RouteTable::peer_endpoint(table, "urn:agent:x") is None)
+  @aip.RouteTable::add_peer(table, "urn:agent:x", "tcp://10.0.0.1:9")
+  assert_eq(
+    @aip.RouteTable::peer_endpoint(table, "urn:agent:x"),
+    Some("tcp://10.0.0.1:9"),
+  )
+  @aip.RouteTable::add_group(table, "urn:agent:group:empty")
+  let decision = @aip.RouteTable::resolve(table, "urn:agent:group:empty")
+  assert_true(decision is @aip.RouteDecision::Reject(_))
+}

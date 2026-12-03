@@ -26,8 +26,9 @@ pub fn AipDataItem::from_json(
 ) -> AipDataItem raise @wire.JsonWireError {
   {
     data_type: @wire.json_string_field(j, "type"),
-    metadata: @wire.json_object_field(j, "metadata"),
-    payload: @wire.json_object_field(j, "payload"),
+    // 表 2 元数据/数据内容为「自定义数据结构」（JSON 对象，严格校验）
+    metadata: @wire.json_object_field_strict(j, "metadata"),
+    payload: @wire.json_object_field_strict(j, "payload"),
   }
 }
 

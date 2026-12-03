@@ -44,12 +44,22 @@
 - ✅ 破坏性变更清单（并入本版本）：`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名（Locked 加参、6→8 变体）、`fanout` 发送者排除。
 - ✅ 测试 124 → 185（native）/ 117 → 178 × 3（便携）；覆盖率回填后回升至 91.8% 门禁线以上（见 TEST_REPORT）。
 
-## 0.4.0 — 候选（未排期）
+## 0.4.0 — 全面加固（2026-12-03，已完成）
+
+- ✅ 系统性审计 11 项可修发现（F1–F19）全部落码：
+  - **wire 严格性**：`json_int64_field` 三分型（错型/缺失分报）；新增 `json_object_field_strict` / `json_optional_object` 并联动 185.7/185.6 标准字段对象校验。
+  - **aip 接收面**：`AipSession::recv` 补信封版本校验；`AipEnvelope::from_json` 校验 seq≥1；`dispatch`/`send` 增加 `timestamp~` 注入（缺省 0，本地模式行为不变）。
+  - **registry**：`list_active`/`find_by_capability` URN shortlex 确定性排序；AIC 序列空间耗尽改显式 `InvalidAic`（`aic_serial_max~` 默认 999999，185.2 唯一性）。
+  - **route**：单播前缀走 `@wire.agent_urn_prefix()` 常量单源。
+  - **文档口径**：message_id 双口径代码注释钉扎（GAP-15 收口）；`aip.mbt.md` doctest 围栏实测口径（当前工具链不执行 md 块，保留 `nocheck`）。
+- ✅ 覆盖率回填达成 ≥95%：93.2% → **96.6%（1376/1425）**（协议状态机深度测试 + 8 文件错误分支回填）。
+- ✅ 测试 185 → 217（native）/ 178 → 210 × 3（便携）；变异 19/19 KILLED；页检 159 项 PASS；契约纯加法（`.mbti` diff 已评审）。
+
+## 0.5.0 — 候选（未排期）
 
 - ⬜ MQ 分发（185.6 互联面）设计评审；
 - ⬜ 国密套件（SM2/SM3/SM4）与 `mooncry` 集成评估；
-- ⬜ `transport_async` mbti 契约缺口（async API 导出）跟踪工具链修复；
-- ⬜ 覆盖率补充至 ≥95%（错误路径与 mock 防御分支）。
+- ⬜ `transport_async` mbti 契约缺口（async API 导出）跟踪工具链修复。
 
 ## 1.0 — 稳定化条件
 

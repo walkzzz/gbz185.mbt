@@ -22,11 +22,15 @@ pub fn json_int64_field(@json.Json, String) -> Int64 raise JsonWireError
 
 pub fn json_object_field(@json.Json, String) -> @json.Json raise JsonWireError
 
+pub fn json_object_field_strict(@json.Json, String) -> @json.Json raise JsonWireError
+
 pub fn json_optional_any(@json.Json, String) -> @json.Json? raise JsonWireError
 
 pub fn json_optional_bool(@json.Json, String) -> Bool? raise JsonWireError
 
 pub fn json_optional_int64(@json.Json, String) -> Int64? raise JsonWireError
+
+pub fn json_optional_object(@json.Json, String) -> @json.Json? raise JsonWireError
 
 pub fn json_optional_string(@json.Json, String) -> String? raise JsonWireError
 

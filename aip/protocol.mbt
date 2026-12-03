@@ -1,5 +1,6 @@
 // GB/Z 185.6 AIP 协议核心状态机：注册（185.3 客户端面）/发现（185.5 客户端面）/能力交换/交互
-// 本地模式 sans-I/O：无时钟/无网络，时间戳与传输由调用方/transport-async 注入。
+// 本地模式 sans-I/O：无时钟/无网络，时间戳由 dispatch 的 timestamp~ 参数注入（缺省 0），
+// 传输由 transport-async 注入。
 // InterconnectProtocol trait 于 W12 集成期引入（本包 .mbti 即 F17 冻结契约）。
 // GB/Z 185.6 AIP core protocol state machine: register (185.3 client side), discover (185.5 client side), capability exchange, interaction
 // — local-mode sans-I/O (no clock/network); timestamps and transport are injected by callers or transport-async; the InterconnectProtocol trait lands in W12 with this package's .mbti as the frozen F17 contract.
@@ -200,6 +201,7 @@ pub fn AipProtocol::dispatch(
   kind : MessageKind,
   recipient_urn : String,
   payload : Json,
+  timestamp~ : Int64 = 0L,
 ) -> AipEnvelope raise AipError {
   guard self.is_registered() else {
     raise Registry("dispatch requires active identity (register first)")
@@ -215,7 +217,7 @@ pub fn AipProtocol::dispatch(
     sender_urn: self.self_node.urn,
     recipient_urn,
     seq: self.outbox_seq,
-    timestamp: 0L,
+    timestamp,
     kind,
     payload,
   }

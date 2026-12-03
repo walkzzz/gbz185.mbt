@@ -62,7 +62,7 @@ pub fn TokenRegistry::last_seen_of(Self, String) -> Int64?
 pub fn TokenRegistry::list_active(Self) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::lock(Self, String, reason? : String) -> Unit raise RegistryError
 pub fn TokenRegistry::lookup(Self, String) -> @discovery.AgentNode?
-pub fn TokenRegistry::new(max_entries? : Int32) -> Self
+pub fn TokenRegistry::new(max_entries? : Int32, aic_serial_max? : Int32) -> Self
 pub fn TokenRegistry::register(Self, @discovery.AgentNode, &CAIVerifier) -> String raise RegistryError
 pub fn TokenRegistry::register_with_validity(Self, @discovery.AgentNode, &CAIVerifier, now? : Int64, validity? : Int64) -> String raise RegistryError
 pub fn TokenRegistry::registered_at_of(Self, String) -> Int64?

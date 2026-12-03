@@ -165,3 +165,31 @@ test "session agent and info from_json reject missing or malformed fields" {
   }
   assert_eq(missing_sender, "sender")
 }
+
+///|
+test "data item from_json rejects non-object metadata and payload (strict object)" {
+  let bad_meta = try {
+    let _ = @aip.AipDataItem::from_json({
+      "type": "text",
+      "metadata": "x",
+      "payload": {},
+    })
+    ""
+  } catch {
+    @wire.BadType(f, _) => f
+    _ => "unexpected"
+  }
+  assert_eq(bad_meta, "metadata")
+  let bad_payload = try {
+    let _ = @aip.AipDataItem::from_json({
+      "type": "text",
+      "metadata": {},
+      "payload": [1.0],
+    })
+    ""
+  } catch {
+    @wire.BadType(f, _) => f
+    _ => "unexpected"
+  }
+  assert_eq(bad_payload, "payload")
+}

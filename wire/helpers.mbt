@@ -58,7 +58,8 @@ pub fn json_int64_field(j : Json, key : String) -> Int64 raise JsonWireError {
     Object(fields) =>
       match fields.get(key) {
         Some(Number(n, ..)) => n.to_int64()
-        _ => raise MissingField(key)
+        Some(_) => raise BadType(key, "number")
+        None => raise MissingField(key)
       }
     _ => raise BadType(key, "object")
   }
@@ -107,12 +108,56 @@ pub fn json_optional_string(
 }
 
 ///|
+/// 宽松对象字段：存在即返回任意 Json（自由 Json 槽位用，如信封 payload）；
+/// 标准字段必须为 JSON 对象（schema/metadata 等）时用 json_object_field_strict
 pub fn json_object_field(j : Json, key : String) -> Json raise JsonWireError {
   match j {
     Object(fields) =>
       match fields.get(key) {
         Some(o) => o
         _ => raise MissingField(key)
+      }
+    _ => raise BadType(key, "object")
+  }
+}
+
+///|
+/// 严格对象字段：字段必须为 JSON 对象（schema/metadata 等标准字段）；
+/// 缺失 → MissingField，非对象 → BadType（对照 json_object_field 的宽松语义）
+pub fn json_object_field_strict(
+  j : Json,
+  key : String,
+) -> Json raise JsonWireError {
+  match j {
+    Object(fields) =>
+      match fields.get(key) {
+        Some(v) =>
+          match v {
+            Object(_) => v
+            _ => raise BadType(key, "object")
+          }
+        None => raise MissingField(key)
+      }
+    _ => raise BadType(key, "object")
+  }
+}
+
+///|
+/// 可选对象字段：缺失/null → None；存在时必须为 JSON 对象（与严格对象字段同口径）
+pub fn json_optional_object(
+  j : Json,
+  key : String,
+) -> Json? raise JsonWireError {
+  match j {
+    Object(fields) =>
+      match fields.get(key) {
+        Some(v) =>
+          match v {
+            Object(_) => Some(v)
+            Null => None
+            _ => raise BadType(key, "object")
+          }
+        None => None
       }
     _ => raise BadType(key, "object")
   }

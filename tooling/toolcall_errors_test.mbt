@@ -87,10 +87,7 @@ test "tool sync from_json rejects missing list, wrong shapes and unknown syncTyp
   }
   assert_eq(bad_obj, "object")
   let bad_type = try {
-    let _ = @tooling.ToolSync::from_json({
-      "syncType": 9.0,
-      "toolSyncList": [],
-    })
+    let _ = @tooling.ToolSync::from_json({ "syncType": 9.0, "toolSyncList": [] })
     ""
   } catch {
     @wire.BadValue(_, v) => v
@@ -238,4 +235,37 @@ test "tool description validate_full rejects empty version or non-object params"
     tool_output_param: Some(Json(false)),
   }
   assert_false(bad_output.validate_full())
+}
+
+///|
+test "tool invoke item from_json rejects non-object input param" {
+  let bad = try {
+    let _ = @tooling.ToolInvokeItem::from_json({
+      "toolId": "T001",
+      "toolVersion": "1.0",
+      "toolInputParam": "x",
+    })
+    ""
+  } catch {
+    @wire.BadType(f, want) => "\{f}:\{want}"
+    _ => "unexpected"
+  }
+  assert_eq(bad, "toolInputParam:object")
+}
+
+///|
+test "tool description from_json rejects non-object optional params" {
+  let bad = try {
+    let _ = @tooling.ToolDescription::from_json({
+      "toolId": "Aabbcc001",
+      "toolName": "add_schedule",
+      "toolVersion": "1.0",
+      "toolInputParam": "x",
+    })
+    ""
+  } catch {
+    @wire.BadType(f, _) => f
+    _ => "unexpected"
+  }
+  assert_eq(bad, "toolInputParam")
 }

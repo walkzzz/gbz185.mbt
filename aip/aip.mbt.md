@@ -1,6 +1,9 @@
 # GB/Z 185.6 AIP 交互协议示例（doctest）
 
-本文件的可执行代码块由 `moon check --deny-warn` 自动验证。
+本文件代码块标记 `nocheck`：当前工具链（moon 0.1.20261126 / 1.0-rc）的
+`moon check` 与 `moon test` 均不执行 `.mbt.md` 代码块（2026-12-03 实测：
+植入类型错误不报错、翻围栏后测试数不变），示例与 aip 包单元测试保持同步；
+工具链支持 doctest 后将围栏改回 `moonbit` 纳入门禁。
 
 ## 构造智能体节点与注册请求
 

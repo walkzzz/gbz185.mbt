@@ -136,12 +136,17 @@ pub struct TokenRegistry {
   priv events : Array[RegistryEvent]
   priv mut seq : Int32
   priv max_entries : Int32
+  priv aic_serial_max : Int32
 }
 
 ///|
-/// 构造：max_entries 容量防护（默认 1024，防资源耗尽）
-pub fn TokenRegistry::new(max_entries~ : Int32 = 1024) -> TokenRegistry {
-  { entries: Map([]), events: [], seq: 0, max_entries, }
+/// 构造：max_entries 容量防护（默认 1024，防资源耗尽）；
+/// aic_serial_max 为本段 AIC 序号上限（默认 999999，对应 185.2 六段序号位宽）
+pub fn TokenRegistry::new(
+  max_entries~ : Int32 = 1024,
+  aic_serial_max~ : Int32 = 999999,
+) -> TokenRegistry {
+  { entries: Map([]), events: [], seq: 0, max_entries, aic_serial_max, }
 }
 
 ///|
@@ -224,14 +229,22 @@ pub fn TokenRegistry::clear_events(self : TokenRegistry) -> Unit {
 }
 
 ///|
-/// 活跃智能体目录（仅 state == Active 的节点快照）
+/// 活跃智能体目录（仅 state == Active 的节点快照；URN shortlex 确定性顺序）
 pub fn TokenRegistry::list_active(
   self : TokenRegistry,
 ) -> Array[@discovery.AgentNode] {
-  let out : Array[@discovery.AgentNode] = []
-  for _urn, e in self.entries {
+  let urns : Array[String] = []
+  for urn, e in self.entries {
     if e.state is @identity.Active {
-      out.push(e.node)
+      urns.push(urn)
+    }
+  }
+  urns.sort()
+  let out : Array[@discovery.AgentNode] = []
+  for urn in urns {
+    match self.entries.get(urn) {
+      Some(e) => out.push(e.node)
+      None => ()
     }
   }
   out
@@ -281,12 +294,20 @@ pub fn TokenRegistry::find_by_capability(
 ) -> Array[@discovery.AgentNode] {
   let required = dedup_caps(caps)
   let need = required.length()
-  let out : Array[@discovery.AgentNode] = []
-  for _urn, e in self.entries {
+  let urns : Array[String] = []
+  for urn, e in self.entries {
     if e.state is @identity.Active &&
       e.node.acs.capabilities.length() >= need &&
       e.node.acs.covers(required[:]) {
-      out.push(e.node)
+      urns.push(urn)
+    }
+  }
+  urns.sort()
+  let out : Array[@discovery.AgentNode] = []
+  for urn in urns {
+    match self.entries.get(urn) {
+      Some(e) => out.push(e.node)
+      None => ()
     }
   }
   out
@@ -322,8 +343,17 @@ pub fn TokenRegistry::register_with_validity(
     Some(cai) => if !verifier.verify(cai) { raise CredentialDenied(node.urn) }
     None => ()
   }
+  // AIC 序号空间 [1, aic_serial_max]：耗尽即拒绝——钳制截断会导致重复分配，
+  // 违反 185.2 AIC 唯一标识语义（clamp_i64 保留作段内兜底，证明链不断）
   self.seq += 1
-  let guarded = @verify.clamp_i64(self.seq.to_int64(), 1L, 999999L)
+  if self.seq > self.aic_serial_max {
+    raise InvalidAic("AIC serial space exhausted (max \{self.aic_serial_max})")
+  }
+  let guarded = @verify.clamp_i64(
+    self.seq.to_int64(),
+    1L,
+    self.aic_serial_max.to_int64(),
+  )
   let aic = "1.2.156.185.2.1.\{guarded}"
   if !@identity.aic_validate(aic) {
     raise InvalidAic(aic)

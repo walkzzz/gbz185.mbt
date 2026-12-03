@@ -3,9 +3,9 @@
 <p align="left">
   <a href="https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="mooncakes" src="https://img.shields.io/badge/mooncakes-0.3.0-blueviolet"></a>
+  <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="mooncakes" src="https://img.shields.io/badge/mooncakes-0.4.0-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-185%20native%20%C2%B7%20178%C3%973-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-217%20native%20%C2%B7%20210%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-20%20obligations%20proved-blue">
   <img alt="Mutation" src="https://img.shields.io/badge/mutation-19%2F19%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
@@ -45,10 +45,10 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
 | GB/Z 185.3 | `registry/` | 身份管理 **ATR**（Agent Token Registry）：注册（AIC 分配）、凭证、鉴权（CAIVerifier 注入）、生命周期（lock/unlock/revoke，原因代码）、身份更新（AIC 不变）、注销 | ✅ |
 | GB/Z 185.4 | `capability/` | 智能体描述 **ACS**（Agent Capability Statement）：能力元数据、输入输出类型、约束（constraints）、匹配原语；`AgentDescription`（表 1 全 15 属性）/ `AgentSkill`（表 2）+ 严格 wire codec | ✅ |
 | GB/Z 185.5 | `discovery/` | 智能体发现 **ADP**（Agent Discovery Protocol）：检索、能力匹配、`discoverable` 可见性过滤、`DiscoveryFilter` 多维发现条件（描述/名称/身份码） | ✅ |
-| GB/Z 185.6 | `aip/` | 智能体交互 **AIP**（Agent Interconnection Protocol）：报文信封、单调序号防重放、群组 URN 路由（扇出排除发送者）、内容平面（表 2-5 数据/消息/任务/会话）、FakeTransport（sans-I/O） | ✅（MQ 分发与国密于 0.4.0） |
+| GB/Z 185.6 | `aip/` | 智能体交互 **AIP**（Agent Interconnection Protocol）：报文信封、单调序号防重放、群组 URN 路由（扇出排除发送者）、内容平面（表 2-5 数据/消息/任务/会话）、FakeTransport（sans-I/O） | ✅（MQ 分发与国密为 0.5.0 候选） |
 | GB/Z 185.7 | `tooling/` | 智能体工具调用：`ToolDescriptor` 单源模型（表 1 六属性）、表 2-6 消息格式类型 + wire codec、调用流程、绑定契约（ToolCallable） | ✅ |
 
-公共层：`wire/`（**ProtocolError** 统一错误特征 + JSON 编解码工具 + 信封常量）、`transport_async/`（传输扩展：TCP NDJSON + TLS 对端指纹钉扎，MQ 分发于 0.2.0）、`verify/`（`proof_enabled` 形式化验证：**13 个验证函数 / 20 条证明义务经 moon prove 全部机器证明**——防重放链、钳制防护、ATR 状态机核、跨机组合、容量防护、JS 精度安全域）。
+公共层：`wire/`（**ProtocolError** 统一错误特征 + JSON 编解码工具 + 信封常量）、`transport_async/`（传输扩展：TCP NDJSON + TLS 对端指纹钉扎，MQ 分发为 0.5.0 候选）、`verify/`（`proof_enabled` 形式化验证：**13 个验证函数 / 20 条证明义务经 moon prove 全部机器证明**——防重放链、钳制防护、ATR 状态机核、跨机组合、容量防护、JS 精度安全域）。
 
 ## 在线演示（浏览器内 AIP 编解码）
 
@@ -103,9 +103,9 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | **185/185 全绿（2026-12-03 实测）**；js / wasm / wasm-gc 各 **178/178**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
+| `moon test --target native` | **217/217 全绿（2026-12-03 实测）**；js / wasm / wasm-gc 各 **210/210**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**moon prove 20 obligations proved（13 verified functions）**（Z3 4.8.12/WSL，2026-11-19；API 增强未改动证明函数） |
-| 覆盖率 | **1284/1378 = 93.2%**（native 插桩点口径，2026-12-03，基线 811/883 = 91.8%；排除 transport_async/playground/examples） |
+| 覆盖率 | **1376/1425 = 96.6%**（native 插桩点口径，2026-12-03，0.3.0：1284/1378 = 93.2%，基线 811/883 = 91.8%；排除 transport_async/playground/examples） |
 | 变异测试 | **19/19 KILLED**（击杀率 100%） |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
 | 页面门禁 | `node scripts/check_pages.mjs` **159 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
@@ -115,11 +115,11 @@ let env = @aip.AipProtocol::dispatch(
 
 - **定位即库**：仅协议建模与交互状态机，不含协议端点服务、编码侧与 UI；服务端组装属上层应用。
 - 协议核心 **sans-I/O**：不感知传输；传输扩展覆盖 TCP NDJSON 与 TLS（对端 SHA-256 指纹钉扎）。
-- **不含**：MQ 分发、国密套件（SM2/SM3/SM4）互联安全层——0.4.0 候选（见 CHANGELOG / roadmap）。
+- **不含**：MQ 分发、国密套件（SM2/SM3/SM4）互联安全层——0.5.0 候选（见 CHANGELOG / roadmap）。
 - mTLS 双向客户端证书受 @tls API 限制，以对端证书 SHA-256 指纹钉扎等效实现（GAP-2）。
 - Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，证明验证走 WSL/CI（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
-- **覆盖率口径**：native 插桩点 811/883 = 91.8%（2026-11-24），排除 `transport_async`/`playground`/`examples`；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
+- **覆盖率口径**：native 插桩点 1376/1425 = 96.6%（2026-12-03），排除 `transport_async`/`playground`/`examples`；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
 - 完整真话台账见 [docs/known-gaps.md](docs/known-gaps.md)；适用：需要 GB/Z 185-2026 协议建模的 MoonBit 智能体/多智能体项目。
 
 ## 常见问题 / FAQ
@@ -142,7 +142,7 @@ let env = @aip.AipProtocol::dispatch(
 
 ### 国密套件（SM2/SM3/SM4）何时可用？
 
-0.4.0 候选（mooncry 原语已就绪，transport_async 集成待排期）；当前互联模式安全层为 TLS + 对端指纹钉扎。
+0.5.0 候选（mooncry 原语已就绪，transport_async 集成待排期）；当前互联模式安全层为 TLS + 对端指纹钉扎。
 
 ## 文档
 
@@ -156,8 +156,8 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/proposal.md](docs/proposal.md) | 立项建议书：目标 · 范围 · 里程碑 · 验收口径 |
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
-| [docs/roadmap.md](docs/roadmap.md) | 路线图：0.3.0 收口与 0.4.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（124 用例）· 形式化验证（20 obligations）· 基准实测 |
+| [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（217 用例）· 形式化验证（20 obligations）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/known-gaps.md](docs/known-gaps.md) | 真话台账：已知边界与缺口（诚实记录） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更（Keep a Changelog） |
@@ -203,10 +203,10 @@ MoonBit implementation of the **GB/Z 185-2026 "AI Agent Interconnection" nationa
 | GB/Z 185.3 | `registry/` | **ATR**: register (AIC assignment), credentials, authentication (CAIVerifier injection), lifecycle (lock/unlock/revoke, reason codes), identity update (AIC unchanged), unregister | ✅ |
 | GB/Z 185.4 | `capability/` | **ACS**: capability metadata, input/output types, constraints, match primitive; `AgentDescription` (Table 1, 15 attributes) / `AgentSkill` (Table 2) + strict wire codecs | ✅ |
 | GB/Z 185.5 | `discovery/` | **ADP**: search, capability matching, `discoverable` visibility filtering, `DiscoveryFilter` multi-dimensional conditions (description/name/identity code) | ✅ |
-| GB/Z 185.6 | `aip/` | **AIP**: envelope, monotonic-sequence anti-replay, group URN routing (fanout excludes sender), content plane (Tables 2-5: data/message/task/session), FakeTransport (sans-I/O) | ✅ (MQ & SM-suite at 0.4.0) |
+| GB/Z 185.6 | `aip/` | **AIP**: envelope, monotonic-sequence anti-replay, group URN routing (fanout excludes sender), content plane (Tables 2-5: data/message/task/session), FakeTransport (sans-I/O) | ✅ (MQ & SM-suite at 0.5.0 candidate) |
 | GB/Z 185.7 | `tooling/` | Tool invocation: `ToolDescriptor` single-source model (Table 1, six attributes), Tables 2-6 message formats + wire codecs, invocation flow, binding contract | ✅ |
 
-Common layers: `wire/` (**ProtocolError** unified error trait + JSON helpers + envelope constants), `transport_async/` (transport extension: TCP NDJSON + TLS peer fingerprint pinning, MQ at 0.2.0), `verify/` (`proof_enabled` formal verification: **13 verified functions / 20 proof obligations all machine-proved** — anti-replay chain, clamp guard, ATR state-machine core, cross-machine composition, capacity guard, JS precision safe domain).
+Common layers: `wire/` (**ProtocolError** unified error trait + JSON helpers + envelope constants), `transport_async/` (transport extension: TCP NDJSON + TLS peer fingerprint pinning, MQ at 0.5.0 candidate), `verify/` (`proof_enabled` formal verification: **13 verified functions / 20 proof obligations all machine-proved** — anti-replay chain, clamp guard, ATR state-machine core, cross-machine composition, capacity guard, JS precision safe domain).
 
 ### Install
 
@@ -254,9 +254,9 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --deny-warn --target all` | zero warnings on 4 targets |
-| `moon test --target native` | **185/185 green (measured 2026-12-03)**; js / wasm / wasm-gc **178/178** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
+| `moon test --target native` | **217/217 green (measured 2026-12-03)**; js / wasm / wasm-gc **210/210** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
 | Formal verification | `verify/` with `proof_enabled` — **moon prove 20 obligations proved (13 verified functions)** (Z3 4.8.12/WSL, 2026-11-19; API additions did not touch proof functions) |
-| Coverage | **1284/1378 = 93.2%** (native instrumentation-point basis, 2026-12-03, baseline 811/883 = 91.8%; transport_async/playground/examples excluded) |
+| Coverage | **1376/1425 = 96.6%** (native instrumentation-point basis, 2026-12-03; 0.3.0: 1284/1378 = 93.2%; baseline 811/883 = 91.8%; transport_async/playground/examples excluded) |
 | Mutation testing | **19/19 KILLED** (100% kill rate) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **159 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
@@ -266,11 +266,11 @@ let env = @aip.AipProtocol::dispatch(
 
 - **Library only**: protocol modeling and interaction state machines; no protocol endpoint services, encoding side, or UI — server assembly belongs to the host application.
 - The protocol core is **sans-I/O**: transport-agnostic; the transport extension covers TCP NDJSON and TLS (peer SHA-256 fingerprint pinning).
-- **Not included**: MQ fan-out, SM-suite (SM2/SM3/SM4) interconnect security — 0.4.0 candidate (see CHANGELOG / roadmap).
+- **Not included**: MQ fan-out, SM-suite (SM2/SM3/SM4) interconnect security — 0.5.0 candidate (see CHANGELOG / roadmap).
 - mTLS mutual client certificates are limited by the @tls API; implemented equivalently via peer certificate SHA-256 fingerprint pinning (GAP-2).
 - Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; proof verification runs on WSL/CI (GAP-1).
 - **Ordering semantics**: `urn_list` / `peer_urns` / `names` use MoonBit's native `Compare` (shortlex: length first); equal-length URNs are lexicographic. Use a custom comparator when strict lexicographic order is required (GAP-5).
-- **Coverage basis**: native instrumentation points 811/883 = 91.8% (2026-11-24), excluding `transport_async`/`playground`/`examples`; the legacy 94.8% denominator is no longer reproducible and is retired (GAP-6).
+- **Coverage basis**: native instrumentation points 1376/1425 = 96.6% (2026-12-03), excluding `transport_async`/`playground`/`examples`; the legacy 94.8% denominator is no longer reproducible and is retired (GAP-6).
 - Full honest ledger: [docs/known-gaps.md](docs/known-gaps.md). Suitable for MoonBit agent / multi-agent projects that need GB/Z 185-2026 protocol modeling.
 
 ### FAQ
@@ -288,7 +288,7 @@ No — each peer's inbox has an independent sequence space; same-sequence envelo
 Dot-separated identifier arcs (OID style, ≥ 2 segments); each arc uses 0-9 or A~Z, case-insensitive (GB/Z 185.2 §5.1). The standard form is prefix `1.2.156.3088` + five components (version / service provider / registration requester / ontology serial / optional instance serial), parsed by `identity/aic_parse`; stack-local generation uses the illustrative prefix `1.2.156.185.2.*` (authoritative allocation belongs to the ACPs registry service). Skeleton validation: `identity/aic_validate` (per-character state machine).
 
 **When will SM2/SM3/SM4 be available?**
-0.4.0 candidate (mooncry primitives ready, transport_async integration unscheduled); the current interconnect security layer is TLS + peer fingerprint pinning.
+0.5.0 candidate (mooncry primitives ready, transport_async integration unscheduled); the current interconnect security layer is TLS + peer fingerprint pinning.
 
 ### License
 

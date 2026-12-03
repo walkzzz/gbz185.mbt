@@ -2,6 +2,29 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.4.0] - 2026-12-03
+
+### Changed — 全面加固（2026-12-03 系统性审计 11 项可修发现 F1–F19）
+
+- **F3（高）会话接收缺版本校验**：`AipSession::recv` 补 `envelope_version` guard（与 `AipProtocol::receive` 同口径，先于防重放裁决）。
+- **F5（中）整型字段错型/缺失混报**：`json_int64_field` 改三分型——存在非数 → `BadType(key, "number")`，缺失 → `MissingField(key)`。
+- **F6（高）标准字段对象校验洞**：新增 `json_object_field_strict`（缺失/非对象均拒）与 `json_optional_object`（缺失/null → None，存在必须为对象）；联动 185.7 `ToolDescriptor`（input_schema/toolOutputParam）、`ToolInvokeItem`（toolInputParam）、`ToolDescription`（toolInputParam/toolOutputParam）与 185.6 表 2 `AipDataItem`（metadata/payload）。
+- **F7（中）信封序号非正可解码**：`AipEnvelope::from_json` 校验 `seq ≥ 1`（与 `next_seq` 分配域、页面取值语义同口径）。
+- **F1（中）时间戳无注入口**：`AipProtocol::dispatch` / `AipSession::send` 增加可选 `timestamp~` 参数（缺省 0，本地模式行为不变；互联模式注入真实时间）。
+- **F14（中）AIC 序列耗尽静默截断**：`TokenRegistry::new` 增加 `aic_serial_max~`（默认 999999，对应 185.2 六段序号位宽）；序列耗尽改显式抛 `InvalidAic`（截断会重复分配，违 185.2 AIC 唯一性），`clamp_i64` 保留段内兜底（证明调用点不断）。
+- **F16（中）注册表输出非确定**：`list_active` / `find_by_capability` 改按 URN shortlex 排序输出（Map 迭代序非确定，原实现输出随迭代序漂移）。
+- **F4（低）路由前缀硬编码**：`RouteTarget::classify` 单播前缀改走 `@wire.agent_urn_prefix()` 常量单源。
+- **F2（低）message_id 双口径**：`AipSession::recv` 代码注释钉扎「会话域标识保留会话关联、协议层单源为 `AipEnvelope::message_id`」定性（GAP-15 文档化，有意不统一）。
+- **F19（低）doctest 围栏口径**：实测当前工具链（moon 0.1.20261126）`moon check`/`moon test` 均不执行 `.mbt.md` 代码块（植入类型错误不报错、翻围栏后测试数不变），`aip/aip.mbt.md` 头注释改实测口径并保留 `nocheck`。
+- 文档：TEST_REPORT 0.2.0/124 用例等陈旧数字核正；known-gaps GAP-9（49 点余量）/GAP-15 状态收口。
+
+### Quality
+
+- 测试：native 185 → **217**；js / wasm / wasm-gc 各 178 → **210**（新增协议状态机深度测试 `protocol_deep_test` + 覆盖率回填 8 文件错误分支）。
+- 覆盖率：93.2% → **96.6%（1376/1425）**，达成 ≥95% 目标（剩余 49 点为 `toolcall`/`registry`/`codec` 深层错误渲染分支与 4 个已核实死分支，见 GAP-9）。
+- 变异矩阵 19/19 KILLED、页检 159 项 PASS、四目标 `--deny-warn` 零警告均维持（2026-12-03 复跑）。
+- 公开契约：纯加法（`timestamp~` / `aic_serial_max~` 可选参数 + 2 个 wire 助手），`.mbti` diff 已评审（维护纪律 §2）。
+
 ## [0.3.0] - 2026-12-03
 
 ### Added — 标准符合性完善（2026-12-02 七部分条款级审计 237 条后的 A–G 批次）

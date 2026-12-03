@@ -281,3 +281,46 @@ test "to_mcp_entry: single-source mapping to MCP tools/list (钉扎 #1)" {
       } : Json),
   )
 }
+
+///|
+test "tool registry: capacity, lookup miss, descriptors, unregister unknown, clear log" {
+  let reg = @tooling.ToolRegistry::new()
+  assert_eq(@tooling.ToolRegistry::capacity(reg), 256)
+  assert_true(@tooling.ToolRegistry::lookup(reg, "nope") is None)
+  let desc : @tooling.ToolDescriptor = {
+    name: "file_read",
+    description: "read a file",
+    input_schema: Json::empty_object(),
+    version: "1.0",
+    output_schema: Json::empty_object(),
+    binding: @tooling.NativeBinding,
+  }
+  @tooling.ToolRegistry::register(reg, desc, fn(_inv) {
+    @tooling.Completed(Json::empty_object())
+  }) catch {
+    _ => panic()
+  }
+  let descs = @tooling.ToolRegistry::descriptors(reg)
+  assert_eq(descs.length(), 1)
+  assert_eq(descs[0].name, "file_read")
+  let mut unknown = false
+  try {
+    @tooling.ToolRegistry::unregister(reg, "nope")
+    panic()
+  } catch {
+    @tooling.ToolingError::UnknownTool(_) => unknown = true
+    _ => panic()
+  }
+  assert_true(unknown)
+  let inv : @tooling.ToolInvocation = {
+    invocation_id: "i-1",
+    tool: "file_read",
+    args: Json::empty_object(),
+  }
+  let outcome = @tooling.ToolRegistry::invoke_tool(reg, inv) catch {
+    _ => panic()
+  }
+  assert_true(outcome is @tooling.Completed(_))
+  @tooling.ToolRegistry::clear_log(reg)
+  assert_eq(@tooling.ToolRegistry::invocation_log(reg).length(), 0)
+}

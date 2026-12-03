@@ -28,6 +28,8 @@ pub fn AipEnvelope::from_json(
   let sender = @wire.json_string_field(j, "sender_urn")
   let recipient = @wire.json_string_field(j, "recipient_urn")
   let seq = @wire.json_int64_field(j, "seq")
+  // 库内口径：信封序号从 1 起单调（verify/next_seq 的分配域）；0/负序号非法
+  guard seq >= 1L else { raise BadValue("seq", seq.to_string()) }
   let ts = @wire.json_int64_field(j, "timestamp")
   let kind_wire = @wire.json_string_field(j, "kind")
   guard MessageKind::from_wire(kind_wire) is Some(kind) else {

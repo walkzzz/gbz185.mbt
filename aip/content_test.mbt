@@ -134,3 +134,71 @@ test "session wire roundtrip with sender, receivers and context" {
   }
   assert_eq(back, session)
 }
+
+///|
+test "message artifact wire round trip both variants" {
+  assert_eq(
+    @aip.MessageArtifact::to_wire(@aip.MessageArtifact::WorkCommunication),
+    "work_communication",
+  )
+  assert_eq(
+    @aip.MessageArtifact::to_wire(@aip.MessageArtifact::WorkResult),
+    "work_result",
+  )
+  assert_true(
+    @aip.MessageArtifact::from_wire("work_communication")
+    is Some(@aip.MessageArtifact::WorkCommunication),
+  )
+  assert_true(
+    @aip.MessageArtifact::from_wire("work_result")
+    is Some(@aip.MessageArtifact::WorkResult),
+  )
+}
+
+///|
+// 非对象根由首个字段助手（artifact）拒绝：外层 "message" BadType 臂不可达
+//（json_optional_string 先行抛出），该死臂记入 known-gaps 覆盖率余量。
+test "content message from_json rejects non-object root via first field helper" {
+  let mut bad = ""
+  try {
+    let _ = @aip.AipContentMessage::from_json("x")
+    panic()
+  } catch {
+    @wire.BadType(f, _) => bad = f
+    _ => panic()
+  }
+  assert_eq(bad, "artifact")
+}
+
+///|
+test "session info: null context serializes and decodes as None" {
+  let session : @aip.AipSessionInfo = {
+    session_id: "s-none",
+    sender: {
+      aic: "1.2.156.3088.1.1.34C2.478BDF.1",
+      access_address: "https://svc.example.com",
+      interaction_mode: None,
+    },
+    receivers: [],
+    context: None,
+  }
+  let j = session.to_json()
+  // to_json 的 None 分支输出 JSON null（直接看字段值，不经过 json_optional_any 的 null→None 归并）
+  match j {
+    Json::Object(fields) =>
+      match fields.get("context") {
+        Some(Json::Null) => ()
+        _ => panic()
+      }
+    _ => panic()
+  }
+  let with_null : Json = {
+    "id": "s-null",
+    "sender": { "aic": "aic-1", "accessAddress": "u" },
+    "receivers": [],
+    "context": Json::null(),
+  }
+  let back = @aip.AipSessionInfo::from_json(with_null) catch { _ => panic() }
+  assert_true(back.context is None)
+  assert_eq(back.session_id, "s-null")
+}

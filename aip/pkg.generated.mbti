@@ -113,7 +113,7 @@ pub struct AipProtocol {
 pub fn AipProtocol::capability_of(Self, String) -> @capability.AgentCapabilitySet raise AipError
 pub fn AipProtocol::capability_request(Self, String) -> CapabilityRequest raise AipError
 pub fn AipProtocol::discover_request(Self) -> DiscoverRequest
-pub fn AipProtocol::dispatch(Self, MessageKind, String, @json.Json) -> AipEnvelope raise AipError
+pub fn AipProtocol::dispatch(Self, MessageKind, String, @json.Json, timestamp? : Int64) -> AipEnvelope raise AipError
 pub fn AipProtocol::handle_discover_response(Self, DiscoverResponse) -> Int32
 pub fn AipProtocol::handle_register_response(Self, RegisterResponse) -> Unit raise AipError
 pub fn AipProtocol::identity(Self) -> @identity.AgentIdentity
@@ -151,7 +151,7 @@ pub fn AipSession::open(String, String, String) -> Self
 pub fn AipSession::outbox_seq(Self) -> Int64
 pub fn AipSession::recv(Self, AipEnvelope) -> AipMessage raise AipError
 pub fn AipSession::remote_urn(Self) -> String
-pub fn AipSession::send(Self, MessageKind, @json.Json) -> AipEnvelope raise AipError
+pub fn AipSession::send(Self, MessageKind, @json.Json, timestamp? : Int64) -> AipEnvelope raise AipError
 pub fn AipSession::session_id(Self) -> String
 pub fn AipSession::to_repr(Self) -> @debug.Repr
 

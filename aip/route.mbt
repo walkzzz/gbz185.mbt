@@ -19,7 +19,7 @@ pub fn RouteTarget::classify(
 ) -> RouteTarget {
   if recipient.has_prefix(group_prefix) {
     Group(recipient)
-  } else if recipient.has_prefix("urn:agent:") {
+  } else if recipient.has_prefix(@wire.agent_urn_prefix()) {
     Unicast(recipient)
   } else {
     Unknown

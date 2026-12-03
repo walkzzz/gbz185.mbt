@@ -109,9 +109,10 @@ pub fn ToolDescriptor::from_json(
 ) -> ToolDescriptor raise @wire.JsonWireError {
   let name = @wire.json_string_field(j, "name")
   let description = @wire.json_string_field(j, "description")
-  let input_schema = @wire.json_object_field(j, "input_schema")
+  // 表 1 的 toolVersion/toolOutputParam 必须为 JSON 对象（严格对象校验）
+  let input_schema = @wire.json_object_field_strict(j, "input_schema")
   let version = @wire.json_string_field(j, "toolVersion")
-  let output_schema = @wire.json_object_field(j, "toolOutputParam")
+  let output_schema = @wire.json_object_field_strict(j, "toolOutputParam")
   let binding_j = @wire.json_object_field(j, "binding")
   let binding = match binding_j {
     Object(fields) =>

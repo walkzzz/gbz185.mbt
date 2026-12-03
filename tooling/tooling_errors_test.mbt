@@ -203,3 +203,37 @@ test "descriptor from_json rejects missing toolVersion or toolOutputParam" {
   }
   assert_eq(missing_output, "toolOutputParam")
 }
+
+///|
+test "tool descriptor from_json rejects non-object schemas (strict object)" {
+  let bad_input = try {
+    let _ = @tooling.ToolDescriptor::from_json({
+      "name": "t",
+      "description": "d",
+      "input_schema": "x",
+      "toolVersion": "1.0",
+      "toolOutputParam": {},
+      "binding": { "kind": "native" },
+    })
+    ""
+  } catch {
+    @wire.BadType(f, want) => "\{f}:\{want}"
+    _ => "unexpected"
+  }
+  assert_eq(bad_input, "input_schema:object")
+  let bad_output = try {
+    let _ = @tooling.ToolDescriptor::from_json({
+      "name": "t",
+      "description": "d",
+      "input_schema": {},
+      "toolVersion": "1.0",
+      "toolOutputParam": [1.0],
+      "binding": { "kind": "native" },
+    })
+    ""
+  } catch {
+    @wire.BadType(f, _) => f
+    _ => "unexpected"
+  }
+  assert_eq(bad_output, "toolOutputParam")
+}
