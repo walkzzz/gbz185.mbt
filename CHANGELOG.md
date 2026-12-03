@@ -2,7 +2,19 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
-## [0.4.0] - 2026-12-03
+## [0.4.1] - 2026-12-03
+
+### Fixed — 开源合规收口（黑客松初审复审）
+
+- **LICENSE 入库**：新增 MIT `LICENSE` 文件（OSI 认可），含原项目版权保留（`Portions copyright (c) Huawei, Inc. and its affiliates.`）与来源链接——修复黑客松初审驳回「仓库根目录缺少项目级开源许可证文件」。README 许可证徽章死链随之生效。
+- mooncakes 分发包自本版本起携带 LICENSE。
+
+### Docs
+
+- `docs/proposal.md` 补「AI 使用说明」段落（与 cann.mbt 申报书同款口径）。
+- 版本号 bump 0.4.0 → 0.4.1（docs-only release，无接口变更，`.mbti` 无 diff）。
+
+
 
 ### Changed — 全面加固（2026-12-03 系统性审计 11 项可修发现 F1–F19）
 

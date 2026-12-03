@@ -95,7 +95,7 @@ gbz185.mbt 计划将上游仓颉运行时实现 agentskills-runtime 的智能体
 
 - 浏览器演示页已上线：https://walkzzz.github.io/gbz185.mbt/（同源编译产物，无后端）；
 
-- mooncakes.io 发布工作流就绪（workflow_dispatch 手动触发），待维护者执行发布。
+- mooncakes.io 已发布 0.4.1（workflow_dispatch 手动触发，release.yml 门禁全绿后发布；自 0.4.1 起分发包含 LICENSE）。
 
 **本次计划开发或新增的内容**
 
@@ -121,4 +121,11 @@ gbz185.mbt 计划将上游仓颉运行时实现 agentskills-runtime 的智能体
 
 - 文档：维持中英双语 README、立项文档与真话台账；每次版本发布同步版本文档与 mooncakes 页面；
 
-- 发布：mooncakes.io 发布（工作流就绪，发布里程碑执行）。
+- 发布：mooncakes.io 已发布 0.4.1（含 LICENSE）；后续版本走 release.yml 手动触发。
+
+**AI 使用说明**
+
+- 本项目在架构设计、代码实现、测试补全、文档撰写与系统性审计整改（F1–F19 批次）过程中使用了 AI 辅助（MoonBit 官方助手及通用大模型）；
+- 人工负责：项目目标与技术路线决策、GB/Z 185-2026 标准条文核对（七部分 237 条条款级审计）、工具链与 FFI 事实确认、质量门禁与验收结论拍板；
+- 验收以实测门禁为准（`moon check --deny-warn --target all`、native 217 / 便携 210×3 测试、变异矩阵 19/19、页面门禁 159 项、覆盖率 96.6%），不以生成内容作为事实来源；
+- 符合赛事 AI 工具使用规则：未提交任何未经授权的私有/闭源/商业代码或来源不明内容，AI 生成内容均经人工复核与机器门禁双重确认。
