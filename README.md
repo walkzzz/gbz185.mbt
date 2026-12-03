@@ -52,7 +52,7 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
 
 ## 在线演示（浏览器内 AIP 编解码）
 
-**<https://walkzzz.github.io/gbz185.mbt/>**（启用 Pages 后）—— 信封编码/校验、元数据、群组扇出、序号推进、AIP 完整流程、能力匹配、发现过滤、AIC 校验、路由解析与工具描述；全部由编译到 JavaScript 的同一份 MoonBit 实现实时完成（`playground/` 导出层 11 个函数，`docs/` 页面）。
+**<https://walkzzz.github.io/gbz185.mbt/>**（启用 Pages 后）—— 信封编码/校验、元数据、群组扇出、序号推进、AIP 完整流程、能力匹配、发现过滤、AIC 校验、路由解析与工具描述；全部由编译到 JavaScript 的同一份 MoonBit 实现实时完成（`playground/` 导出层 12 个函数，`docs/` 页面）。
 
 - 本地预览：`node scripts/serve_pages.mjs` → <http://127.0.0.1:8080/>
 - 启用 GitHub Pages（维护者一次性）：Settings → Pages → Source = *Deploy from a branch* → `main` / `/docs`（`docs/playground.js` 已入库，零构建）；或 Actions 模式并运行 `gh workflow run pages.yml -R walkzzz/gbz185.mbt`。
