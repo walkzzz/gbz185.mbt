@@ -12,7 +12,7 @@ import {
 // Values
 pub fn generate_mock_nodes(Int32, Int32) -> Array[AgentNode]
 
-pub fn match_nodes(ArrayView[AgentNode], ArrayView[String], require_discoverable? : Bool) -> Array[AgentNode]
+pub fn match_nodes(ArrayView[AgentNode], ArrayView[String], require_discoverable? : Bool, conditions? : DiscoveryFilter?) -> Array[AgentNode]
 
 // Errors
 
@@ -25,14 +25,26 @@ pub(all) struct AgentNode {
   acs : @capability.AgentCapabilitySet
   discoverable : Bool
   endpoint : String?
+  description : String?
 }
 pub fn AgentNode::equal(Self, Self) -> Bool
-pub fn AgentNode::from_frontmatter(String, String, @identity.IdentityStatus, Bool, Array[String], Array[String], Array[String]) -> Self
+pub fn AgentNode::from_frontmatter(String, String, @identity.IdentityStatus, Bool, Array[String], Array[String], Array[String], description? : String?) -> Self
 pub fn AgentNode::from_json(@json.Json) -> Self raise @wire.JsonWireError
-pub fn AgentNode::matches(Self, ArrayView[String], require_discoverable? : Bool) -> Bool
+pub fn AgentNode::matches(Self, ArrayView[String], require_discoverable? : Bool, conditions? : DiscoveryFilter?) -> Bool
 pub fn AgentNode::not_equal(Self, Self) -> Bool
 pub fn AgentNode::to_json(Self) -> @json.Json
 pub fn AgentNode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DiscoveryFilter {
+  description : String?
+  name : String?
+  aic : String?
+}
+pub fn DiscoveryFilter::equal(Self, Self) -> Bool
+pub fn DiscoveryFilter::matches(Self, AgentNode) -> Bool
+pub fn DiscoveryFilter::not_equal(Self, Self) -> Bool
+pub fn DiscoveryFilter::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

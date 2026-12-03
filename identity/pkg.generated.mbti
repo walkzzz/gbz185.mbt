@@ -10,6 +10,8 @@ import {
 // Values
 pub fn aic_has_stack_prefix(String) -> Bool
 
+pub fn aic_parse(String) -> AicComponents?
+
 pub fn aic_validate(String) -> Bool
 
 // Errors
@@ -28,6 +30,18 @@ pub fn AgentIdentity::is_active(Self) -> Bool
 pub fn AgentIdentity::not_equal(Self, Self) -> Bool
 pub fn AgentIdentity::to_json(Self) -> @json.Json
 pub fn AgentIdentity::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AicComponents {
+  version : String
+  service_provider : String
+  registration_requester : String
+  ontology_serial : String
+  instance_serial : String?
+}
+pub fn AicComponents::equal(Self, Self) -> Bool
+pub fn AicComponents::not_equal(Self, Self) -> Bool
+pub fn AicComponents::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum IdentityStatus {

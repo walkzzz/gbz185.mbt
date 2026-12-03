@@ -35,15 +35,35 @@ pub fn ToolBinding::not_equal(Self, Self) -> Bool
 pub fn ToolBinding::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ToolDescription {
+  tool_id : String
+  tool_name : String
+  tool_description : String
+  tool_version : String
+  tool_input_param : @json.Json?
+  tool_output_param : @json.Json?
+}
+pub fn ToolDescription::equal(Self, Self) -> Bool
+pub fn ToolDescription::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolDescription::not_equal(Self, Self) -> Bool
+pub fn ToolDescription::to_descriptor(Self) -> ToolDescriptor
+pub fn ToolDescription::to_json(Self) -> @json.Json
+pub fn ToolDescription::to_repr(Self) -> @debug.Repr
+pub fn ToolDescription::validate_full(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ToolDescriptor {
   name : String
   description : String
   input_schema : @json.Json
+  version : String
+  output_schema : @json.Json
   binding : ToolBinding
 }
 pub fn ToolDescriptor::equal(Self, Self) -> Bool
 pub fn ToolDescriptor::from_json(@json.Json) -> Self raise @wire.JsonWireError
 pub fn ToolDescriptor::not_equal(Self, Self) -> Bool
+pub fn ToolDescriptor::to_description(Self) -> ToolDescription
 pub fn ToolDescriptor::to_json(Self) -> @json.Json
 pub fn ToolDescriptor::to_mcp_entry(Self) -> @json.Json
 pub fn ToolDescriptor::to_repr(Self) -> @debug.Repr
@@ -58,6 +78,42 @@ pub(all) struct ToolInvocation {
 pub fn ToolInvocation::equal(Self, Self) -> Bool
 pub fn ToolInvocation::not_equal(Self, Self) -> Bool
 pub fn ToolInvocation::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolInvokeItem {
+  tool_id : String
+  tool_version : String
+  tool_input_param : @json.Json
+}
+pub fn ToolInvokeItem::equal(Self, Self) -> Bool
+pub fn ToolInvokeItem::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolInvokeItem::not_equal(Self, Self) -> Bool
+pub fn ToolInvokeItem::to_json(Self) -> @json.Json
+pub fn ToolInvokeItem::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolInvokeRequest {
+  session_id : String
+  timestamp : @json.Json?
+  tool_invoke_list : Array[ToolInvokeItem]
+}
+pub fn ToolInvokeRequest::equal(Self, Self) -> Bool
+pub fn ToolInvokeRequest::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolInvokeRequest::not_equal(Self, Self) -> Bool
+pub fn ToolInvokeRequest::to_json(Self) -> @json.Json
+pub fn ToolInvokeRequest::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolInvokeResult {
+  session_id : String
+  timestamp : @json.Json?
+  tool_result_list : Array[ToolResultItem]
+}
+pub fn ToolInvokeResult::equal(Self, Self) -> Bool
+pub fn ToolInvokeResult::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolInvokeResult::not_equal(Self, Self) -> Bool
+pub fn ToolInvokeResult::to_json(Self) -> @json.Json
+pub fn ToolInvokeResult::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ToolOutcome {
@@ -84,6 +140,78 @@ pub fn ToolRegistry::names(Self) -> Array[String]
 pub fn ToolRegistry::new(max_tools? : Int32) -> Self
 pub fn ToolRegistry::register(Self, ToolDescriptor, (ToolInvocation) -> ToolOutcome) -> Unit raise ToolingError
 pub fn ToolRegistry::unregister(Self, String) -> Unit raise ToolingError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolRequest {
+  request_type : ToolRequestType
+  timestamp : @json.Json?
+  tool_request_list : Array[String]
+}
+pub fn ToolRequest::equal(Self, Self) -> Bool
+pub fn ToolRequest::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolRequest::not_equal(Self, Self) -> Bool
+pub fn ToolRequest::to_json(Self) -> @json.Json
+pub fn ToolRequest::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ToolRequestType {
+  RequestList
+  UpdateList
+}
+pub fn ToolRequestType::equal(Self, Self) -> Bool
+pub fn ToolRequestType::from_wire(Int64) -> Self?
+pub fn ToolRequestType::not_equal(Self, Self) -> Bool
+pub fn ToolRequestType::to_repr(Self) -> @debug.Repr
+pub fn ToolRequestType::to_wire(Self) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolResultItem {
+  tool_id : String
+  output_param : @json.Json?
+  status_code : Int64?
+  status_message : String?
+}
+pub fn ToolResultItem::equal(Self, Self) -> Bool
+pub fn ToolResultItem::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolResultItem::not_equal(Self, Self) -> Bool
+pub fn ToolResultItem::to_json(Self) -> @json.Json
+pub fn ToolResultItem::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolSync {
+  sync_type : ToolSyncType
+  timestamp : @json.Json?
+  tool_sync_list : Array[ToolDescription]
+}
+pub fn ToolSync::equal(Self, Self) -> Bool
+pub fn ToolSync::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolSync::not_equal(Self, Self) -> Bool
+pub fn ToolSync::to_json(Self) -> @json.Json
+pub fn ToolSync::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ToolSyncType {
+  FullList
+  UpdateList
+}
+pub fn ToolSyncType::equal(Self, Self) -> Bool
+pub fn ToolSyncType::from_wire(Int64) -> Self?
+pub fn ToolSyncType::not_equal(Self, Self) -> Bool
+pub fn ToolSyncType::to_repr(Self) -> @debug.Repr
+pub fn ToolSyncType::to_wire(Self) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolUpdate {
+  sync_type : ToolSyncType
+  timestamp : @json.Json?
+  tool_update_list : Array[ToolDescription]
+}
+pub fn ToolUpdate::equal(Self, Self) -> Bool
+pub fn ToolUpdate::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ToolUpdate::not_equal(Self, Self) -> Bool
+pub fn ToolUpdate::to_json(Self) -> @json.Json
+pub fn ToolUpdate::to_repr(Self) -> @debug.Repr
+pub fn ToolUpdate::validate(Self) -> Bool
 
 // Type aliases
 

@@ -24,6 +24,8 @@ test "tool descriptor round-trips both bindings" {
     name: "net_fetch",
     description: "fetch a URL",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.McpBinding("server-a"),
   }
   let back = @tooling.ToolDescriptor::from_json(mcp.to_json()) catch {
@@ -50,6 +52,8 @@ test "tool descriptor rejects malformed binding" {
         "name": "t",
         "description": "d",
         "input_schema": {},
+        "toolVersion": "1.0",
+        "toolOutputParam": {},
         "binding": { "kind": "bogus" },
       },
       "bad-value",
@@ -59,12 +63,22 @@ test "tool descriptor rejects malformed binding" {
         "name": "t",
         "description": "d",
         "input_schema": {},
+        "toolVersion": "1.0",
+        "toolOutputParam": {},
         "binding": { "kind": 1.0 },
       },
       "bad-type",
     ),
     (
-      { "name": "t", "description": "d", "input_schema": {}, "binding": {} },
+      (
+        {
+          "name": "t",
+          "description": "d",
+          "input_schema": {},
+          "toolVersion": "1.0",
+          "toolOutputParam": {},
+          "binding": {},
+        } : Json),
       "missing-field",
     ),
     (
@@ -72,6 +86,8 @@ test "tool descriptor rejects malformed binding" {
         "name": "t",
         "description": "d",
         "input_schema": {},
+        "toolVersion": "1.0",
+        "toolOutputParam": {},
         "binding": "native",
       },
       "bad-type",
@@ -99,6 +115,8 @@ test "mcp binding requires server field" {
       "name": "t",
       "description": "d",
       "input_schema": {},
+      "toolVersion": "1.0",
+      "toolOutputParam": {},
       "binding": { "kind": "mcp" },
     })
     ""
@@ -115,6 +133,8 @@ test "descriptor validate rejects empty name or non-object schema" {
     name: "",
     description: "d",
     input_schema: Json::empty_object(),
+    version: "1.0",
+    output_schema: Json::empty_object(),
     binding: @tooling.NativeBinding,
   }
   let empty_desc : @tooling.ToolDescriptor = {
@@ -131,4 +151,55 @@ test "descriptor validate rejects empty name or non-object schema" {
   assert_false(empty_name.validate())
   assert_false(empty_desc.validate())
   assert_false(bad_schema.validate())
+}
+
+///|
+test "descriptor validate rejects empty version or non-object output schema" {
+  let empty_version : @tooling.ToolDescriptor = {
+    name: "t",
+    description: "d",
+    input_schema: Json::empty_object(),
+    version: "",
+    output_schema: Json::empty_object(),
+    binding: @tooling.NativeBinding,
+  }
+  assert_false(empty_version.validate())
+  let bad_output : @tooling.ToolDescriptor = {
+    ..empty_version,
+    version: "1.0",
+    output_schema: Json("x"),
+  }
+  assert_false(bad_output.validate())
+}
+
+///|
+test "descriptor from_json rejects missing toolVersion or toolOutputParam" {
+  let missing_version = try {
+    let _ = @tooling.ToolDescriptor::from_json({
+      "name": "t",
+      "description": "d",
+      "input_schema": {},
+      "toolOutputParam": {},
+      "binding": { "kind": "native" },
+    })
+    ""
+  } catch {
+    @wire.MissingField(f) => f
+    _ => "unexpected"
+  }
+  assert_eq(missing_version, "toolVersion")
+  let missing_output = try {
+    let _ = @tooling.ToolDescriptor::from_json({
+      "name": "t",
+      "description": "d",
+      "input_schema": {},
+      "toolVersion": "1.0",
+      "binding": { "kind": "native" },
+    })
+    ""
+  } catch {
+    @wire.MissingField(f) => f
+    _ => "unexpected"
+  }
+  assert_eq(missing_output, "toolOutputParam")
 }

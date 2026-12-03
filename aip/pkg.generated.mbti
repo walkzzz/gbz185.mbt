@@ -44,6 +44,37 @@ pub impl @wire.ProtocolError for AipError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) struct AipContentMessage {
+  sender_role : String
+  sender_id : String
+  session_id : String
+  task_id : String?
+  message_id : String
+  artifact : MessageArtifact?
+  final_flag : Bool?
+  chunk_index : Int64?
+  last_chunk : Bool?
+  data_items : Array[AipDataItem]
+}
+pub fn AipContentMessage::equal(Self, Self) -> Bool
+pub fn AipContentMessage::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AipContentMessage::not_equal(Self, Self) -> Bool
+pub fn AipContentMessage::to_json(Self) -> @json.Json
+pub fn AipContentMessage::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AipDataItem {
+  data_type : String
+  metadata : @json.Json
+  payload : @json.Json
+}
+pub fn AipDataItem::equal(Self, Self) -> Bool
+pub fn AipDataItem::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AipDataItem::not_equal(Self, Self) -> Bool
+pub fn AipDataItem::to_json(Self) -> @json.Json
+pub fn AipDataItem::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct AipEnvelope {
   envelope_version : String
   sender_urn : String
@@ -125,6 +156,46 @@ pub fn AipSession::session_id(Self) -> String
 pub fn AipSession::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct AipSessionAgent {
+  aic : String
+  access_address : String
+  interaction_mode : String?
+}
+pub fn AipSessionAgent::equal(Self, Self) -> Bool
+pub fn AipSessionAgent::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AipSessionAgent::not_equal(Self, Self) -> Bool
+pub fn AipSessionAgent::to_json(Self) -> @json.Json
+pub fn AipSessionAgent::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AipSessionInfo {
+  session_id : String
+  sender : AipSessionAgent
+  receivers : Array[AipSessionAgent]
+  context : @json.Json?
+}
+pub fn AipSessionInfo::equal(Self, Self) -> Bool
+pub fn AipSessionInfo::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AipSessionInfo::not_equal(Self, Self) -> Bool
+pub fn AipSessionInfo::to_json(Self) -> @json.Json
+pub fn AipSessionInfo::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AipTask {
+  task_id : String
+  session_id : String
+  state : String
+  state_changed_at : String?
+  messages : Array[AipContentMessage]
+  artifacts : @json.Json?
+}
+pub fn AipTask::equal(Self, Self) -> Bool
+pub fn AipTask::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AipTask::not_equal(Self, Self) -> Bool
+pub fn AipTask::to_json(Self) -> @json.Json
+pub fn AipTask::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct CapabilityRequest {
   requester_urn : String
   target_urn : String
@@ -155,6 +226,17 @@ pub fn DiscoverResponse::from_json(@json.Json) -> Self raise @wire.JsonWireError
 pub fn DiscoverResponse::not_equal(Self, Self) -> Bool
 pub fn DiscoverResponse::to_json(Self) -> @json.Json
 pub fn DiscoverResponse::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MessageArtifact {
+  WorkCommunication
+  WorkResult
+}
+pub fn MessageArtifact::equal(Self, Self) -> Bool
+pub fn MessageArtifact::from_wire(String) -> Self?
+pub fn MessageArtifact::not_equal(Self, Self) -> Bool
+pub fn MessageArtifact::to_repr(Self) -> @debug.Repr
+pub fn MessageArtifact::to_wire(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MessageKind {

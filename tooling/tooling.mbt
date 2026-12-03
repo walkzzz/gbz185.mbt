@@ -19,11 +19,14 @@ pub extend ToolBinding with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// ToolDescriptor：唯一工具描述模型（185.7 + skills 两域共用）
+/// version/output_schema 对应 GB/Z 185.7 表 1 的 toolVersion/toolOutputParam（均为必须）
 #derive(Eq, Debug)
 pub(all) struct ToolDescriptor {
   name : String
   description : String
   input_schema : Json
+  version : String
+  output_schema : Json
   binding : ToolBinding
 }
 
@@ -51,7 +54,8 @@ pub(open) trait ToolCallable {
 }
 
 ///|
-/// 描述校验（GB/Z 185.7）：name/description 非空、input_schema 必须为 JSON 对象
+/// 描述校验（GB/Z 185.7 表 1）：name/description/version 非空、
+/// input_schema/output_schema 必须为 JSON 对象
 pub fn ToolDescriptor::validate(self : ToolDescriptor) -> Bool {
   if self.name.length() == 0 {
     return false
@@ -59,8 +63,15 @@ pub fn ToolDescriptor::validate(self : ToolDescriptor) -> Bool {
   if self.description.length() == 0 {
     return false
   }
+  if self.version.length() == 0 {
+    return false
+  }
   match self.input_schema {
-    Object(_) => true
+    Object(_) =>
+      match self.output_schema {
+        Object(_) => true
+        _ => false
+      }
     _ => false
   }
 }
@@ -86,6 +97,8 @@ pub fn ToolDescriptor::to_json(self : ToolDescriptor) -> Json {
     "name": Json(self.name),
     "description": Json(self.description),
     "input_schema": self.input_schema,
+    "toolVersion": Json(self.version),
+    "toolOutputParam": self.output_schema,
     "binding": binding_json,
   }
 }
@@ -97,6 +110,8 @@ pub fn ToolDescriptor::from_json(
   let name = @wire.json_string_field(j, "name")
   let description = @wire.json_string_field(j, "description")
   let input_schema = @wire.json_object_field(j, "input_schema")
+  let version = @wire.json_string_field(j, "toolVersion")
+  let output_schema = @wire.json_object_field(j, "toolOutputParam")
   let binding_j = @wire.json_object_field(j, "binding")
   let binding = match binding_j {
     Object(fields) =>
@@ -113,7 +128,7 @@ pub fn ToolDescriptor::from_json(
       }
     _ => raise BadType("binding", "object")
   }
-  { name, description, input_schema, binding, }
+  { name, description, input_schema, version, output_schema, binding, }
 }
 
 ///|

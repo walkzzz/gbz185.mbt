@@ -18,6 +18,13 @@
 | 小模型 mock 数据消费 | `discovery/mock_test.mbt`、`aip/mock_test.mbt` | 5 |
 | ATR 深度实现 | `registry/registry_test.mbt` | 5 |
 | 工具调用深度实现 | `tooling/tooling_test.mbt` | 6 |
+| 标准符合性完善（0.3.0，185.2 字符集修正 + `aic_parse` 标准形态解析） | `identity/identity_test.mbt` 增补 | 13（累计口径，门禁后核正） |
+| 标准符合性完善（0.3.0，185.4 表 1/表 2：AgentDescription/AgentSkill 全属性模型 + 严格 wire codec） | `capability/capability_desc_test.mbt` 新增 + wire `json_string_array` | 8 |
+| 标准符合性完善（0.3.0，185.3 §7.2/§7.3/§8.4a：身份更新（AIC 不变）/解锁/锁定解锁原因代码） | `registry/registry_update_test.mbt` 新增 | 5 |
+| 标准符合性完善（0.3.0，185.6 §8.3 扇出排除发送者 + 表 2-5 内容平面模型） | `aip/route_test.mbt` 增补 + `aip/content_test.mbt` 新增 | 7 |
+| 标准符合性完善（0.3.0，185.7 表 1：ToolDescriptor += toolVersion/toolOutputParam，表 2-6 工具调用消息格式） | tooling 测试更新 + `tooling/toolcall_test.mbt` 新增 | 10 |
+| 标准符合性完善（0.3.0，185.5 §6.1a2) 发现条件多维化（自然语言描述/名称/身份码可选维度） | `discovery/discovery_filter_test.mbt` 新增 + AgentNode += description | 6 |
+| 0.3.0 覆盖率回填（新模块错误分支：toolcall/content/wire helpers/tooling/registry/identity/discovery/capability） | `tooling/toolcall_errors_test.mbt` + `aip/content_errors_test.mbt` 新增 + 6 处测试文件增补 | 20 |
 | 示例/演示包 | `examples/echo_demo`、`playground` 测试 | 12 |
 | **合计（native）** | | **124 / 124 全绿** |
 
@@ -49,10 +56,11 @@ moon coverage report -f full_summary <9 个核心包 trace>
 | `aip/session.mbt` | 23/24 |
 | `aip/envelope.mbt` | 16/16 |
 | `aip/fake.mbt` | 4/4 |
-| `tooling/tooling.mbt` | 97/105 |
+| `tooling/tooling.mbt` | 104/112 |
+| `tooling/toolcall.mbt` | 173/188 |
 | `verify/core.mbt` | 34/34 |
 | mock 数据生成器 | 41/42 |
-| **合计** | **811/883 = 91.8%** |
+| **合计** | **1284/1378 = 93.2%**（2026-12-03 实测；基线 2026-11-24：811/883 = 91.8%） |
 
 口径说明：分母为插桩点（非物理行）；排除 `transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples`。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
@@ -80,7 +88,7 @@ moon coverage report -f full_summary <9 个核心包 trace>
 | M18 | `ToolRegistry::is_registered` 取反 | tooling | KILLED |
 | M19 | `RouteTable::is_member` 恒 false | aip/route | KILLED |
 
-**结果：killed=19 / survived=0（击杀率 100%）**；基线恢复后 124/124 绿。
+**结果：killed=19 / survived=0（击杀率 100%）**；基线恢复后 185/185 绿。
 
 变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。
 
@@ -88,10 +96,10 @@ moon coverage report -f full_summary <9 个核心包 trace>
 
 | 基准 | 实测（mean ± σ） | 采样 |
 | --- | --- | --- |
-| `dispatch_pipeline` | **122.98 ns ± 8.13 ns** | 10 × 100000 |
-| `registry_lookup` | **81.13 ns ± 7.61 ns** | 10 × 100000 |
-| `envelope_wire_roundtrip` | **1.56 µs ± 103.95 ns** | 10 × 66594 |
-| `registry_find_by_capability_1000x8` | **101.59 µs ± 16.57 µs** | 10 × 1190 |
+| `dispatch_pipeline` | **113.76 ns ± 1.98 ns** | 10 × 100000 |
+| `registry_lookup` | **70.75 ns ± 1.79 ns** | 10 × 100000 |
+| `envelope_wire_roundtrip` | **1.96 µs ± 35.55 ns** | 10 × 50272 |
+| `registry_find_by_capability_1000x8` | **103.63 µs ± 22.45 µs** | 10 × 1155 |
 
 能力检索基准数据集：1000 节点（200 个 8 能力 / 800 个 4 能力），需求 8 项，结果恒为 200（测试内断言）。未采集剪枝前后对比，故不宣称加速倍数。
 
@@ -141,6 +149,6 @@ moon coverage report -f full_summary <9 个核心包 trace>
 
 ## 7. 结论
 
-- 124/124（native）与 117/117（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告。
-- 覆盖率 91.8%（811/883 插桩点，口径可复算）；变异 19/19 KILLED；20 条证明义务机器可查。
-- 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；详见 [migration.md](migration.md)。
+- 185/185（native）与 178/178（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-03）。
+- 覆盖率 93.2%（1284/1378 插桩点，口径可复算；基线 91.8%）；变异 19/19 KILLED；20 条证明义务机器可查。
+- 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；详见 [migration.md](migration.md)。

@@ -48,9 +48,9 @@ pub(all) struct AgentIdentity {
 }
 
 ///|
-/// AIC 身份码编码结构校验（GB/Z 185.2）：点分十进制数字段、≥2 段、每段非空。
-/// 逐字符状态机实现（不依赖 split 边界行为；语义对应 verify 包可证明形式）。
-/// AIC identity code structural validation (GB/Z 185.2): dot-separated decimal digit fields, >= 2 segments, each non-empty; implemented as a char-by-char state machine whose semantics mirror the provable form in the verify package.
+/// AIC 身份码编码结构校验（GB/Z 185.2 §5.1）：点分字段，每位标识符为 0~9 或 A~Z（字母大小写不区分）、
+/// ≥2 段、每段非空、中间不留空格。逐字符状态机实现（不依赖 split 边界行为；语义对应 verify 包可证明形式）。
+/// AIC structural validation (GB/Z 185.2 §5.1): dot-separated arcs of 0~9 or A~Z (case-insensitive), >= 2 arcs, each non-empty; char-by-char state machine mirroring the provable form in the verify package.
 pub fn aic_validate(oid : String) -> Bool {
   let mut segments = 1
   let mut in_seg = false
@@ -61,7 +61,9 @@ pub fn aic_validate(oid : String) -> Bool {
       }
       segments += 1
       in_seg = false
-    } else if c >= '0' && c <= '9' {
+    } else if (c >= '0' && c <= '9') ||
+      (c >= 'a' && c <= 'z') ||
+      (c >= 'A' && c <= 'Z') {
       in_seg = true
     } else {
       return false
@@ -76,6 +78,115 @@ pub fn aic_validate(oid : String) -> Bool {
 pub fn aic_has_stack_prefix(oid : String) -> Bool {
   oid.has_prefix("1.2.156.185.2.")
 }
+
+///|
+/// AIC 标准形态组件（GB/Z 185.2 §5.1-5.6）：版本 / 注册服务方 / 注册请求方 /
+/// 本体序列号 / 实例序列号。前缀 `1.2.156.3088.`（§5.2 固定）之后 8 段 = 仅本体序列号，
+/// 9 段 = 含实例序列号（"0" 为注册对象是本体本身的特定标识，§5.6c）。
+/// AIC standard-form components (GB/Z 185.2 §5.1-5.6): version / service provider /
+/// registration requester / ontology serial / instance serial. After the fixed prefix
+/// `1.2.156.3088.` (per §5.2): 8 arcs = ontology serial only; 9 arcs = with instance
+/// serial ("0" marks the agent ontology itself, per §5.6c).
+#derive(Eq, Debug)
+pub(all) struct AicComponents {
+  version : String
+  service_provider : String
+  registration_requester : String
+  ontology_serial : String
+  instance_serial : String?
+}
+
+///|
+fn is_1z(c : Char) -> Bool {
+  (c >= '1' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+///|
+/// 1~Z 段校验：字符集 + 长度上限（§5.3-5.6 各段标识范围）
+fn arc_1z(s : String, max_len : Int32) -> Bool {
+  if s.length() > max_len {
+    return false
+  }
+  for c in s {
+    if !is_1z(c) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// AIC 标准形态解析（GB/Z 185.2 §5）：前缀 `1.2.156.3088.`（§5.2 固定）+
+/// 版本（1~Z，1 位）+ 注册服务方（1~ZZZZZZ）+ 注册请求方（1~ZZZZZZ）+
+/// 本体序列号（1~ZZZZZZZZZ）+（可选）实例序列号（1~ZZZZZZZZZ 或特定字符 "0"，§5.6c）。
+/// 附录 C 官方示例：`1.2.156.3088.1.1.34C2.478BDF.3GF546`。
+/// 注意：本栈内生成 AIC 使用示意段 `1.2.156.185.2.*`（见 known-gaps），不通过本解析。
+/// Parse an AIC in standard form (GB/Z 185.2 §5).
+pub fn aic_parse(oid : String) -> AicComponents? {
+  let prefix = "1.2.156.3088."
+  if !oid.has_prefix(prefix) {
+    return None
+  }
+  // 前缀之后的段：split + 显式空段拒绝（首/连续 '.' 产生空段；若 split 丢弃尾部空段，
+  // 以点计数恢复「不得以 '.' 结尾」的判定）
+  let rest = oid[prefix.length():]
+  let mut dots = 0
+  for c in rest {
+    if c == '.' {
+      dots += 1
+    }
+  }
+  let segs : Array[String] = []
+  for part in rest.split(".") {
+    segs.push(part.to_owned())
+  }
+  if segs.length() == dots {
+    return None
+  }
+  for s in segs {
+    if s == "" {
+      return None
+    }
+  }
+  if segs.length() != 4 && segs.length() != 5 {
+    return None
+  }
+  let version = segs[0]
+  let service_provider = segs[1]
+  let registration_requester = segs[2]
+  let ontology_serial = segs[3]
+  let instance_serial : String? = if segs.length() == 5 {
+    Some(segs[4])
+  } else {
+    None
+  }
+  // 段非空性由上方分段逻辑保证；"0" 为实例序列号的特定字符（§5.6c），不占 1~Z 标识空间
+  let instance_ok = match instance_serial {
+    Some(s) => s == "0" || arc_1z(s, 9)
+    None => true
+  }
+  if version.length() != 1 ||
+    !arc_1z(version, 1) ||
+    !arc_1z(service_provider, 6) ||
+    !arc_1z(registration_requester, 6) ||
+    !arc_1z(ontology_serial, 9) ||
+    !instance_ok {
+    return None
+  }
+  Some({
+    version,
+    service_provider,
+    registration_requester,
+    ontology_serial,
+    instance_serial,
+  })
+}
+
+///|
+pub extend AicComponents with Eq::{equal, not_equal}
+
+///|
+pub extend AicComponents with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
 /// 身份是否可用于交互（状态投影；仅 Active 为真）

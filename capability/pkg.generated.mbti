@@ -30,6 +30,49 @@ pub fn AgentCapabilitySet::not_equal(Self, Self) -> Bool
 pub fn AgentCapabilitySet::to_json(Self) -> @json.Json
 pub fn AgentCapabilitySet::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentDescription {
+  agent_id : String
+  name : String
+  alias_name : String?
+  version : String
+  description : String
+  icon_address : String?
+  provider : String
+  access_address : String?
+  access_method : Array[String]
+  serving_area : String?
+  authentication : String?
+  capabilities : Array[String]
+  default_input_types : Array[String]
+  default_output_types : Array[String]
+  skills : Array[AgentSkill]
+}
+pub fn AgentDescription::capability_set(Self) -> AgentCapabilitySet
+pub fn AgentDescription::default_access_method(Self) -> String?
+pub fn AgentDescription::equal(Self, Self) -> Bool
+pub fn AgentDescription::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AgentDescription::not_equal(Self, Self) -> Bool
+pub fn AgentDescription::to_json(Self) -> @json.Json
+pub fn AgentDescription::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentSkill {
+  skill_id : String
+  skill_name : String
+  skill_description : String
+  tags : Array[String]
+  examples : Array[String]
+  input_types : Array[String]
+  output_types : Array[String]
+  dependencies : Array[String]
+}
+pub fn AgentSkill::equal(Self, Self) -> Bool
+pub fn AgentSkill::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn AgentSkill::not_equal(Self, Self) -> Bool
+pub fn AgentSkill::to_json(Self) -> @json.Json
+pub fn AgentSkill::to_repr(Self) -> @debug.Repr
+
 // Type aliases
 
 // Traits

@@ -20,15 +20,19 @@
 | GAP-3 | 互联模式 MQ 分发与国密套件（SM2/SM3/SM4）未实现 | 185.6 生产部署 | 0.3.0 路线图（mooncry 原语已就绪，见 roadmap） |
 | GAP-4 | 协议栈为库形态：不含协议端点服务、编码侧与 UI | 集成方预期 | 定位即库；服务端组装属上层应用 |
 | GAP-8 | 审计事件为内存数组，进程退出即失 | 生产审计 | 持久化属上层职责 |
-| GAP-9 | 覆盖率未覆盖的 72 个插桩点集中在错误渲染分支、`protocol` 错误路径与 mock 防御分支 | 覆盖率上限 | 0.3.0 目标 ≥95%；不影响已测语义 |
+| GAP-9 | 覆盖率未覆盖的 94 个插桩点（1378-1284）集中在错误渲染分支、`protocol`/`codec` 错误路径与 mock 防御分支（0.3.0 回填新模块错误分支后自 72 回升口径） | 覆盖率上限 | 0.3.0 实测 93.2%（基线 91.8%）；≥95% 移入 0.4.0 候选；不影响已测语义 |
 | GAP-10 | 演示层数字参数为 **int32 范围**（seq 1..2147483646 / timestamp 0..2147483647）；越界由页面与 playground 双侧拒绝，不回绕 | 浏览器演示数值边界 | 文案标注「int32 演示范围」；i64 语义由 `verify` 证明覆盖（0.2.1 修复 `|0` 截断） |
 | GAP-11 | 演示层 URN 校验为 **RFC 8141 简化子集**（`urn:` 前缀、≤256、`[A-Za-z0-9._:-]`），不含完整 NSS 解析 | 演示输入校验强度 | 0.2.2 起编码/校验/流程/元数据四处统一；完整 URN 解析属上层应用 |
+| GAP-12 | 185.1 五概念域 + FRAI-01~10 接口清单为**描述性架构**（标准概念模型/接口列举），非可类型化的协议构型——本库以十包协作落地功能实质，`arch.mbt` 仅承载上游衍生 3 枚举（ArchitectureMode/GlobalModelEntity/InterconnectRole）+ `stack_part` 门面；FRAI 接口清单不作类型建模、无逐条映射表 | 期望在 arch 找到 FRAI 类型级接口的读者 | 0.3.0 定性（2026-12-02 条款级审计 Top10 #10）；不改 arch.mbt（文档动作） |
+| GAP-13 | 185.1「描述管理」方审核/更新/描述级注销流程未实现（注册表侧身份更新已于 0.3.0 按 185.3 §7.2 补齐，描述管理侧生命周期属 ACPs/描述管理系统职责） | 集成方的描述管理面 | 属上层应用（见 GAP-4 库形态）；0.3.0 补录 |
+| GAP-14 | 185.3 §9 鉴别断言模型（过程凭证包/动态挑战）未实现（0.3.0 C 批补的是 §7.2/§7.3/§8.4a 更新/解锁/原因代码主干） | 生产鉴权断言强度 | 超出本轮完善范围（方案 §5 C 批注）；路线图待定 |
+| GAP-15 | message_id 双口径并存：协议层信封 `sender_urn#seq`（`aip/envelope.mbt`）与会话层 `session_id#seq`（`aip/session.mbt`），未统一口径（标准 185.6 本身无消息标识条款，属库内口径） | 解析 message_id 的消费方 | 0.3.0 补录（2026-12-02 审计 Top10 #9）；README FAQ「防重放契约」过度归因随 0.3.0 文档同步修正 |
 
 ## 测试口径
 
-- 测试：**native 124/124**；**js / wasm / wasm-gc 各 117/117**（差额为 `transport_async` 的 native-only 用例）。2026-11-24 实测。
-- 覆盖率：**811/883 = 91.8%**（native 插桩点；`moon coverage report -f full_summary` 显式传 9 个核心 trace；排除 transport_async/playground/examples）。
+- 测试：**native 185/185**；**js / wasm / wasm-gc 各 178/178**（差额为 `transport_async` 的 native-only 用例）。2026-12-03 实测。
+- 覆盖率：**1284/1378 = 93.2%**（native 插桩点；`moon coverage report -f full_summary` 显式传 9 个核心 trace；排除 transport_async/playground/examples；基线 2026-11-24：811/883 = 91.8%）。
 - 变异：**19/19 KILLED**（`scripts/mutation_test.mbtx`）。
-- 基准（2026-11-24，native release）：dispatch 122.98ns / registry_lookup 81.13ns / envelope 往返 1.56µs / find_by_capability 101.59µs（1000 节点 × 8 需求）。
+- 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
 - 证明：**20 obligations / 13 verified functions**（2026-11-19，WSL + Z3 4.8.12）。
 - 页面：`node scripts/check_pages.mjs` **159 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。

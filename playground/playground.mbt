@@ -487,10 +487,13 @@ pub fn tool_descriptor_check(
   } else {
     @tooling.NativeBinding
   }
+  // 表 1 的 toolVersion/toolOutputParam 为必须属性；演示卡以默认值填充
   let desc : @tooling.ToolDescriptor = {
     name,
     description,
     input_schema: schema,
+    version: "1.0",
+    output_schema: @json.Json::empty_object(),
     binding,
   }
   if !desc.validate() {
@@ -502,6 +505,7 @@ pub fn tool_descriptor_check(
     "ok": @json.Json(true),
     "valid": @json.Json(true),
     "mcp_entry": desc.to_mcp_entry(),
+    "std_description": desc.to_description().to_json(),
   }
   j.stringify()
 }

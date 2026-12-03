@@ -2,6 +2,31 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.3.0] - 2026-12-03
+
+### Added — 标准符合性完善（2026-12-02 七部分条款级审计 237 条后的 A–G 批次）
+
+- **185.2 身份码**（A 批，加法式）：`aic_validate` 字符集修正为 0-9 + A~Z（大小写不敏感，§5.1——0.2.x 曾误拒字母段，连标准附录 C 官方示例都判非法）；新增 `AicComponents` + `aic_parse`（前缀 `1.2.156.3088` + 版本/服务方/请求方/本体序列号/可选实例序列号五组件结构校验，§5.2-5.6）。
+- **185.4 智能体描述**（B 批，加法式）：新增 `AgentDescription`（表 1 全 15 属性）/ `AgentSkill`（表 2 技能模型）+ 严格 wire codec（标准 camelCase 键，必需属性缺失即报错）；既有 `AgentCapabilitySet` 匹配引擎不动。
+- **185.3 身份管理**（C 批）：新增 `TokenRegistry::update`（§7.2 身份更新，AIC 不变）、`unlock`（§7.3）；`lock`/`unlock` 可选 `reason~` 原因代码（§8.4a）；`RegistryEvent` 扩 8 变体（`Locked` 加原因参数，新增 `Unlocked`/`Updated`）。
+- **185.6 智能体交互**（D 批）：新增内容平面 `AipDataItem`（表 2）/ `AipContentMessage`（表 3）/ `AipTask`（表 4）/ `AipSessionInfo` + `AipSessionAgent`（表 5）+ wire codec（标准 camelCase 键）。
+- **185.7 工具调用**（E 批）：新增 `toolcall.mbt`——`ToolDescription`（表 1 标准 wire 模型）/ `ToolRequest`（表 2）/ `ToolSync`（表 3）/ `ToolUpdate`（表 4）/ `ToolInvokeRequest` + `ToolInvokeItem`（表 5）/ `ToolInvokeResult` + `ToolResultItem`（表 6）+ wire codec（标准 camelCase 键 + 附录 A JSON 形态）；`ToolDescriptor ↔ ToolDescription` 双向转换。
+- **185.5 智能体发现**（F 批，加法式）：新增 `DiscoveryFilter` 三维可选发现条件（自然语言描述/名称子串匹配、身份码精确匹配，§6.1a2)）；`AgentNode` += `description`（185.4 表 1 自然语言描述，可选 wire 属性）；`AgentNode::matches` / `match_nodes` 可选 `conditions~` 参数。
+- **185.1 总体架构**（G 批，文档动作）：五概念域/FRAI-01~10 定性为「描述性架构、非协议构型」，known-gaps 补录（GAP-12~15）；不改 arch.mbt。
+
+### Changed — 破坏性变更（并入 0.3.0）
+
+- `ToolDescriptor` 结构增 2 字段：`version` / `output_schema`（表 1 必须属性 toolVersion/toolOutputParam）；wire JSON 增 `toolVersion`/`toolOutputParam` 必需键；`validate` 收紧为表 1 六属性。
+- `RegistryEvent` 变体签名：`Locked(String)` → `Locked(String, String)`（加原因代码）；变体数 6 → 8。
+- `RouteTable::fanout` 行为：结果**排除发送者**（§8.3：分发给群组中除信息发送者外的所有参与智能体）；0.2.x 行为（发送者也在群时会被分发给自己）属语义缺失。
+- 文档：README FAQ「防重放契约」归因修正（GB/Z 185.6 条文无序号条款，属本栈工程设计）；AIC FAQ 补字符集与 `aic_parse`；MQ/国密路线图口径 0.2.0 → 0.4.0。
+
+### Quality
+
+- 测试：native 124 → **185**；js / wasm / wasm-gc 各 117 → **178**（差额为 `transport_async` 的 native-only 用例）。
+- 覆盖率：回填新模块错误分支测试后 **1284/1378 = 93.2%**（基线 811/883 = 91.8%；2026-12-03 实测，见 TEST_REPORT）。
+- 变异矩阵：19/19 KILLED 维持（内容锚定点全部命中）。
+
 ## [0.2.2] - 2026-11-24
 
 ### Fixed — 第二轮页面测试报告 R1–R4

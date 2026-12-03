@@ -181,15 +181,18 @@ pub fn RouteTable::resolve(
 }
 
 ///|
-/// 群组扇出：把群组信封展开为逐成员信封（recipient 替换；其余字段保持——
-/// 各对端 inbox 序号空间独立，同 seq 合法）
+/// 群组扇出（GB/Z 185.6 §8.3）：把群组信封展开为逐成员信封（recipient 替换；其余字段保持——
+/// 各对端 inbox 序号空间独立，同 seq 合法）。
+/// 消息分发排除发送者：分发给群组内除信息发送者以外的所有其他参与智能体。
 pub fn fanout(
   base : AipEnvelope,
   members : ArrayView[String],
 ) -> Array[AipEnvelope] {
   let out : Array[AipEnvelope] = []
   for m in members {
-    out.push({ ..base, recipient_urn: m, })
+    if m != base.sender_urn {
+      out.push({ ..base, recipient_urn: m, })
+    }
   }
   out
 }

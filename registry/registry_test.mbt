@@ -348,7 +348,7 @@ test "audit events record full lifecycle (GB/Z 185.3)" {
   let events = @registry.TokenRegistry::events(reg)
   assert_eq(events.length(), 4)
   assert_true(events[0] is @registry.Registered(_, _))
-  assert_true(events[1] is @registry.Locked(_))
+  assert_true(events[1] is @registry.Locked(_, _))
   assert_true(events[2] is @registry.Revoked(_))
   assert_true(events[3] is @registry.Unregistered(_))
   @registry.TokenRegistry::clear_events(reg)

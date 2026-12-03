@@ -98,14 +98,18 @@ pub extend RegistryError with @wire.ProtocolError::{part, code, message}
 
 ///|
 /// ATR 审计事件（GB/Z 185.3 生命周期动作的机器可查记录）
+/// Locked/Unlocked 携带原因代码（§8.4a：每次锁定/解锁应记录明确原因代码）；
+/// Updated 为身份更新的日志记录（§7.2c，AIC 保持不变）。
 #derive(Eq, Debug)
 pub(all) enum RegistryEvent {
   Registered(String, String)
-  Locked(String)
+  Locked(String, String)
   Revoked(String)
   Unregistered(String)
   CredentialRenewed(String)
   AuthenticationDenied(String)
+  Unlocked(String, String)
+  Updated(String)
 }
 
 ///|
@@ -117,9 +121,9 @@ pub extend RegistryEvent with @moonbitlang/core/debug.Debug::{to_repr}
 ///|
 /// 注册表条目（内部）：节点快照 + 生命周期状态 + 凭证生命周期 + 活跃追踪
 priv struct Entry {
-  node : @discovery.AgentNode
+  mut node : @discovery.AgentNode
   mut state : @identity.IdentityStatus
-  cai_ref : String?
+  mut cai_ref : String?
   mut expires_at : Int64?
   registered_at : Int64
   mut last_seen : Int64
@@ -347,15 +351,73 @@ pub fn TokenRegistry::register_with_validity(
 }
 
 ///|
+/// 锁定（GB/Z 185.3 §7.3）：Active → Locked；记录原因代码（§8.4a 应记录，缺省 "unspecified"）
 pub fn TokenRegistry::lock(
   self : TokenRegistry,
   urn : String,
+  reason~ : String = "unspecified",
 ) -> Unit raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
       if e.state is @identity.Active {
         e.state = @identity.Locked
-        self.events.push(Locked(urn))
+        self.events.push(Locked(urn, reason))
+      } else {
+        raise NotActive(urn)
+      }
+    None => raise UnknownAgent(urn)
+  }
+}
+
+///|
+/// 解锁（GB/Z 185.3 §7.1b/§7.3）：Locked → Active；记录原因代码（§8.4a）
+pub fn TokenRegistry::unlock(
+  self : TokenRegistry,
+  urn : String,
+  reason~ : String = "unspecified",
+) -> Unit raise RegistryError {
+  match self.entries.get(urn) {
+    Some(e) =>
+      if e.state is @identity.Locked {
+        e.state = @identity.Active
+        self.events.push(Unlocked(urn, reason))
+      } else {
+        raise NotActive(urn)
+      }
+    None => raise UnknownAgent(urn)
+  }
+}
+
+///|
+/// 身份更新（GB/Z 185.3 §7.2）：更新节点快照，AIC 保持不变（§7.2b）；
+/// 新节点携带 CAI 时先过 CAIVerifier（§7.2c 授权认证），并生成 Updated 日志记录。
+/// 仅 Active 条目可更新（§7.3a：锁定期间拒绝与该账户相关的更新请求）。
+pub fn TokenRegistry::update(
+  self : TokenRegistry,
+  urn : String,
+  node : @discovery.AgentNode,
+  verifier : &CAIVerifier,
+) -> Unit raise RegistryError {
+  match self.entries.get(urn) {
+    Some(e) =>
+      if e.state is @identity.Active {
+        match node.identity.cai_ref {
+          Some(cai) => if !verifier.verify(cai) { raise CredentialDenied(urn) }
+          None => ()
+        }
+        let aic = e.node.identity.aic
+        e.node = {
+          ..node,
+          urn,
+          identity: {
+            ..node.identity,
+            aic,
+            identity_status: @identity.Active,
+            registered_at: Some(e.registered_at),
+          },
+        }
+        e.cai_ref = node.identity.cai_ref
+        self.events.push(Updated(urn))
       } else {
         raise NotActive(urn)
       }

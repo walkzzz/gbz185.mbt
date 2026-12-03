@@ -6,6 +6,8 @@ fn desc_of(name : String) -> @tooling.ToolDescriptor {
     name,
     description: "d",
     input_schema: Json::empty_object(),
+    version: "1.0",
+    output_schema: Json::empty_object(),
     binding: @tooling.NativeBinding,
   }
 }

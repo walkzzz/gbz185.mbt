@@ -70,3 +70,59 @@ test "optional helpers treat null and absence as none" {
   assert_eq(@wire.json_optional_int64({ "k": 7.0 }, "k"), Some(7L))
   assert_eq(@wire.bytes_hex(@wire.seed32_bytes("abc")).length(), 64)
 }
+
+///|
+test "strict json_string_array rejects absence, non-array and non-string items" {
+  let missing = try {
+    let _ = @wire.json_string_array(Json::empty_object(), "capabilities")
+    ""
+  } catch {
+    @wire.MissingField(f) => f
+    _ => "unexpected"
+  }
+  assert_eq(missing, "capabilities")
+  let bad_arr = try {
+    let _ = @wire.json_string_array({ "capabilities": "x" }, "capabilities")
+    ""
+  } catch {
+    @wire.BadType(_, want) => want
+    _ => "unexpected"
+  }
+  assert_eq(bad_arr, "array")
+  let bad_item = try {
+    let _ = @wire.json_string_array(
+      { "capabilities": [1.0] },
+      "capabilities",
+    )
+    ""
+  } catch {
+    @wire.BadType(_, want) => want
+    _ => "unexpected"
+  }
+  assert_eq(bad_item, "string-array")
+}
+
+///|
+test "optional bool and any helpers reject wrong shapes and accept null" {
+  let bad_bool = try {
+    let _ = @wire.json_optional_bool({ "k": "x" }, "k")
+    ""
+  } catch {
+    @wire.BadType(_, want) => want
+    _ => "unexpected"
+  }
+  assert_eq(bad_bool, "boolean|null")
+  let bad_any = try {
+    let _ = @wire.json_optional_any(Json::number(9.0), "k")
+    ""
+  } catch {
+    @wire.BadType(_, _) => "bad-type"
+    _ => "unexpected"
+  }
+  assert_eq(bad_any, "bad-type")
+  assert_eq(@wire.json_optional_bool({ "k": true }, "k"), Some(true))
+  assert_eq(@wire.json_optional_bool({ "k": false }, "k"), Some(false))
+  assert_true(@wire.json_optional_bool({ "k": Json::null() }, "k") is None)
+  assert_true(@wire.json_optional_any({ "k": Json::null() }, "k") is None)
+  assert_true(@wire.json_optional_any(Json::empty_object(), "k") is None)
+}

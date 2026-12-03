@@ -87,3 +87,26 @@ test "fanout: group envelope expands per member with fields preserved" {
     assert_eq(back, env)
   }
 }
+
+///|
+test "fanout excludes the sender (GB/Z 185.6 §8.3)" {
+  let base = @aip.AipEnvelope::from_json({
+    "envelope_version": "1",
+    "protocol": "aip",
+    "sender_urn": "urn:agent:a",
+    "recipient_urn": "urn:agent:group:ops",
+    "seq": 7.0,
+    "timestamp": 0.0,
+    "kind": "task_request",
+    "payload": "p",
+  }) catch {
+    _ => panic()
+  }
+  let out = @aip.fanout(base, ["urn:agent:a", "urn:agent:b", "urn:agent:c"][:])
+  assert_eq(out.length(), 2)
+  assert_eq(out[0].recipient_urn, "urn:agent:b")
+  assert_eq(out[1].recipient_urn, "urn:agent:c")
+  for env in out {
+    assert_eq(env.sender_urn, "urn:agent:a")
+  }
+}

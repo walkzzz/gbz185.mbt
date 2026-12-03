@@ -31,7 +31,20 @@
 - ✅ R5 移动菜单 z-index 60 + 展开时关闭顶栏 blur（截图合成缓解，真机目视待用户）。
 - ✅ 页检 141 → **159**；E2E 26 → **30**（本地/线上）。
 
-## 0.3.0 — 候选（未排期）
+## 0.3.0 — 标准符合性完善（2026-12-03，已完成）
+
+- ✅ 2026-12-02 七部分条款级符合性审计（237 条）后的 A–G 批次整改：
+  - **A 185.2**：`aic_validate` 字符集修正（0-9 + A~Z 大小写不敏感，§5.1）；新增 `AicComponents` + `aic_parse`（前缀 1.2.156.3088 + 五组件结构，§5.2-5.6）。
+  - **B 185.4**：`AgentDescription`（表 1 全 15 属性）/ `AgentSkill`（表 2）+ 严格 wire codec（标准 camelCase 键）。
+  - **C 185.3**：`update`（§7.2，AIC 不变）/ `unlock`（§7.3）；`lock`/`unlock` 原因代码（§8.4a）；`RegistryEvent` 扩 8 变体（Locked 加原因、新增 Unlocked/Updated）。
+  - **D 185.6**：**`fanout` 排除发送者**（§8.3，行为修正）；内容平面 `AipDataItem`/`AipContentMessage`/`AipTask`/`AipSessionInfo`（表 2-5）+ wire codec。
+  - **E 185.7**：`ToolDescriptor` += `version`/`output_schema`（表 1 六属性）；`toolcall.mbt` 表 2-6 消息格式类型 + wire codec（标准 camelCase 键 + 附录 A JSON 形态）。
+  - **F 185.5**：`DiscoveryFilter` 三维可选发现条件（自然语言描述/名称/身份码，§6.1a2)）；`AgentNode` += `description`。
+  - **G 185.1**：五概念域/FRAI 定性为「描述性架构、非协议构型」入台账（GAP-12）；描述管理侧/§9 断言模型/message_id 双口径补录（GAP-13/14/15）。
+- ✅ 破坏性变更清单（并入本版本）：`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名（Locked 加参、6→8 变体）、`fanout` 发送者排除。
+- ✅ 测试 124 → 185（native）/ 117 → 178 × 3（便携）；覆盖率回填后回升至 91.8% 门禁线以上（见 TEST_REPORT）。
+
+## 0.4.0 — 候选（未排期）
 
 - ⬜ MQ 分发（185.6 互联面）设计评审；
 - ⬜ 国密套件（SM2/SM3/SM4）与 `mooncry` 集成评估；

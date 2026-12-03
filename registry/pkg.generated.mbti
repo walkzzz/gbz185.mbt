@@ -35,11 +35,13 @@ pub impl @wire.ProtocolError for RegistryError
 #derive(Eq, @debug.Debug)
 pub(all) enum RegistryEvent {
   Registered(String, String)
-  Locked(String)
+  Locked(String, String)
   Revoked(String)
   Unregistered(String)
   CredentialRenewed(String)
   AuthenticationDenied(String)
+  Unlocked(String, String)
+  Updated(String)
 }
 pub fn RegistryEvent::equal(Self, Self) -> Bool
 pub fn RegistryEvent::not_equal(Self, Self) -> Bool
@@ -58,7 +60,7 @@ pub fn TokenRegistry::find_by_capability(Self, ArrayView[String]) -> Array[@disc
 pub fn TokenRegistry::is_registered(Self, String) -> Bool
 pub fn TokenRegistry::last_seen_of(Self, String) -> Int64?
 pub fn TokenRegistry::list_active(Self) -> Array[@discovery.AgentNode]
-pub fn TokenRegistry::lock(Self, String) -> Unit raise RegistryError
+pub fn TokenRegistry::lock(Self, String, reason? : String) -> Unit raise RegistryError
 pub fn TokenRegistry::lookup(Self, String) -> @discovery.AgentNode?
 pub fn TokenRegistry::new(max_entries? : Int32) -> Self
 pub fn TokenRegistry::register(Self, @discovery.AgentNode, &CAIVerifier) -> String raise RegistryError
@@ -67,7 +69,9 @@ pub fn TokenRegistry::registered_at_of(Self, String) -> Int64?
 pub fn TokenRegistry::renew(Self, String, &CAIVerifier, now? : Int64, validity? : Int64) -> Int64 raise RegistryError
 pub fn TokenRegistry::revoke(Self, String) -> Unit raise RegistryError
 pub fn TokenRegistry::state(Self, String) -> @identity.IdentityStatus?
+pub fn TokenRegistry::unlock(Self, String, reason? : String) -> Unit raise RegistryError
 pub fn TokenRegistry::unregister(Self, String) -> Unit raise RegistryError
+pub fn TokenRegistry::update(Self, String, @discovery.AgentNode, &CAIVerifier) -> Unit raise RegistryError
 pub fn TokenRegistry::urn_list(Self) -> Array[String]
 
 // Type aliases

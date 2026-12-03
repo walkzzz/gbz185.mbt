@@ -27,6 +27,32 @@ pub fn json_string_array_opt(
 }
 
 ///|
+/// 必需字符串数组字段：缺失或非字符串数组即报错（对照 json_string_array_opt：缺失视为空）
+pub fn json_string_array(
+  j : Json,
+  key : String,
+) -> Array[String] raise JsonWireError {
+  match j {
+    Object(fields) =>
+      match fields.get(key) {
+        Some(Array(items)) => {
+          let out : Array[String] = []
+          for item in items {
+            match item {
+              String(s) => out.push(s)
+              _ => raise BadType(key, "string-array")
+            }
+          }
+          out
+        }
+        Some(_) => raise BadType(key, "array")
+        None => raise MissingField(key)
+      }
+    _ => raise BadType(key, "object")
+  }
+}
+
+///|
 pub fn json_int64_field(j : Json, key : String) -> Int64 raise JsonWireError {
   match j {
     Object(fields) =>
@@ -106,6 +132,54 @@ pub fn json_optional_int64(
         None => None
       }
     _ => raise BadType(key, "object")
+  }
+}
+
+///|
+/// 可选布尔字段：缺失/null → None（与 opt_bool_to_json 对称）
+pub fn json_optional_bool(j : Json, key : String) -> Bool? raise JsonWireError {
+  match j {
+    Object(fields) =>
+      match fields.get(key) {
+        Some(True) => Some(true)
+        Some(False) => Some(false)
+        Some(Null) => None
+        Some(_) => raise BadType(key, "boolean|null")
+        None => None
+      }
+    _ => raise BadType(key, "object")
+  }
+}
+
+///|
+/// 可选任意 Json 字段：缺失/null → None（与 to_json 的 None → null 对称）
+pub fn json_optional_any(j : Json, key : String) -> Json? raise JsonWireError {
+  match j {
+    Object(fields) =>
+      match fields.get(key) {
+        Some(Null) => None
+        Some(v) => Some(v)
+        None => None
+      }
+    _ => raise BadType(key, "object")
+  }
+}
+
+///|
+/// 可选字符串 → wire 形态（Some → 字符串，None → null）；与 json_optional_string 对称
+pub fn opt_string_to_json(s : String?) -> Json {
+  match s {
+    Some(v) => Json::string(v)
+    None => Json::null()
+  }
+}
+
+///|
+/// 可选布尔 → wire 形态（Some → true/false，None → null）；与 json_optional_bool 对称
+pub fn opt_bool_to_json(b : Bool?) -> Json {
+  match b {
+    Some(v) => Json(v)
+    None => Json::null()
   }
 }
 

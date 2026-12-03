@@ -46,12 +46,14 @@ test "registry error json carries kind per variant" {
 test "registry event variants are distinct" {
   let events : Array[@registry.RegistryEvent] = [
     @registry.Registered("urn:agent:a", "1.2.3"),
-    @registry.Locked("urn:agent:a"),
+    @registry.Locked("urn:agent:a", "r1"),
     @registry.Revoked("urn:agent:a"),
     @registry.Unregistered("urn:agent:a"),
     @registry.CredentialRenewed("urn:agent:a"),
     @registry.AuthenticationDenied("urn:agent:a"),
+    @registry.Unlocked("urn:agent:a", "r2"),
+    @registry.Updated("urn:agent:a"),
   ]
-  assert_eq(events.length(), 6)
+  assert_eq(events.length(), 8)
   assert_false(events[0] == events[1])
 }

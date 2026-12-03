@@ -17,6 +17,8 @@ test "tool descriptor wire roundtrip with mcp binding" {
     name: "file_read",
     description: "read a file under the skill directory",
     input_schema: { "type": "object", "path": "string" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.McpBinding("primary"),
   }
   let back = @tooling.ToolDescriptor::from_json(desc.to_json()) catch {
@@ -31,6 +33,8 @@ test "tool descriptor wire roundtrip with native binding" {
     name: "cli_execute",
     description: "execute a whitelisted cli command",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.NativeBinding,
   }
   let back = @tooling.ToolDescriptor::from_json(desc.to_json()) catch {
@@ -47,6 +51,8 @@ test "bad binding kind raises wire error" {
       "name": "x",
       "description": "y",
       "input_schema": { "type": "object" },
+      "toolVersion": "1.0",
+      "toolOutputParam": {},
       "binding": { "kind": "grpc" },
     })
     panic()
@@ -75,6 +81,8 @@ test "ToolRegistry: register/lookup/count and duplicate rejection" {
     name: "file_read",
     description: "read files",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.NativeBinding,
   }
   let handler = fn(_inv : @tooling.ToolInvocation) -> @tooling.ToolOutcome {
@@ -103,6 +111,8 @@ test "ToolRegistry: validate rejects empty descriptor" {
     name: "",
     description: "",
     input_schema: Json::empty_object(),
+    version: "1.0",
+    output_schema: Json::empty_object(),
     binding: @tooling.NativeBinding,
   }
   let mut got = false
@@ -126,6 +136,8 @@ test "ToolRegistry: capacity guard and unregister" {
     name: "t1",
     description: "d",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.NativeBinding,
   }
   let handler = fn(_inv : @tooling.ToolInvocation) -> @tooling.ToolOutcome {
@@ -138,6 +150,8 @@ test "ToolRegistry: capacity guard and unregister" {
     name: "t2",
     description: "d",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.NativeBinding,
   }
   let mut got = false
@@ -162,6 +176,8 @@ test "invoke_tool: dispatch, unknown tool and audit log" {
     name: "echo",
     description: "echo args",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.NativeBinding,
   }
   @tooling.ToolRegistry::register(reg, desc, fn(
@@ -208,6 +224,8 @@ test "invoke_batch: sequential execution with Failed carrying through" {
     name: "echo",
     description: "echo",
     input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.NativeBinding,
   }
   @tooling.ToolRegistry::register(reg, desc, fn(
@@ -248,6 +266,8 @@ test "to_mcp_entry: single-source mapping to MCP tools/list (钉扎 #1)" {
     name: "file_read",
     description: "read a file",
     input_schema: { "type": "object", "path": "string" },
+    version: "1.0",
+    output_schema: { "type": "object" },
     binding: @tooling.McpBinding("primary"),
   }
   let entry = desc.to_mcp_entry()
