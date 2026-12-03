@@ -496,10 +496,10 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <h2>这是怎么在浏览器里跑的？</h2>
       </div>
       <ol class="steps">
-        <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，用 <code>#export_name</code> 导出 11 个非 raise 包装函数（错误折叠为 <code>{"ok":false}</code> / false / -1）。</p></li>
+        <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，用 <code>#export_name</code> 导出 12 个非 raise 包装函数（错误折叠为 <code>{"ok":false}</code> / false / -1）。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；同一份源码也可构建为 <code>wasm-gc</code> / <code>native</code>。</p></li>
         <li><span class="step-no">3</span><p>页面直接 <code>import</code> 并调用：编码、校验、扇出、完整流程、能力/发现匹配、AIC、路由、工具描述全部在本地完成。</p></li>
-        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 20 条证明义务、185 项测试与 19 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
+        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 20 条证明义务、217 项测试与 19 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
       </ol>
     </section>
   </main>
