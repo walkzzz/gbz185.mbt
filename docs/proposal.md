@@ -1,70 +1,124 @@
-# 立项建议书（gbz185.mbt 0.4.0）
+# gbz185.mbt 项目申报书
 
-## 1. 项目目标
+**基本信息**
 
-在 MoonBit 生态中提供一套**可复用、可验证、跨目标一致**的 GB/Z 185-2026 智能体互联协议栈库：
+- 项目名称：GB/Z 185-2026《人工智能 智能体互联》七部分国标协议栈的 MoonBit 实现
+- 参赛者：蒋本雄
+- 联系方式：13689047817 / 745244185@qq.com（GitHub：walkzzz）
+- GitHub 仓库链接：https://github.com/walkzzz/gbz185.mbt.git
+- 项目方向：MoonBit 协议基础库 / 智能体互联国标实现
+- 是否为移植项目：是（移植自上游仓颉实现，详见「移植或参考说明」）
 
-1. 按国标 185.1-185.7 分部建模，一个分部一个包，边界可审计；
-2. 协议核心 sans-I/O，传输与鉴权以注入方式扩展；
-3. 关键安全语义（防重放、容量、序号）由形式化证明函数承担并被真实调用；
-4. 同一份源码支持 native / js / wasm / wasm-gc，并可编译到浏览器演示。
+**项目简介**
 
-## 2. 范围
+gbz185.mbt 计划将上游仓颉运行时实现 agentskills-runtime 的智能体互联协议核心能力移植到 MoonBit 生态，并按 GB/Z 185-2026《人工智能 智能体互联》国标（七部分，185.1–185.7）逐分部建模，为需要在 MoonBit 中构建多智能体交互的库作者与应用开发者提供可复用的协议栈库。项目提供 AIC 身份码校验、ATR 注册鉴权与生命周期、ACS 能力描述与匹配、ADP 发现过滤、AIP 信封编解码与防重放状态机、群组路由扇出、185.7 工具调用、统一错误契约与形式化证明函数。协议核心 sans-I/O（核心包零第三方运行时依赖），鉴权与传输以 trait/闭包注入，同一份源码支持 native / js / wasm / wasm-gc 四目标，并可编译到浏览器实时演示。
 
-### 2.1 纳入范围
+**核心功能范围**
 
-- `identity`：AIC 结构校验、身份状态谓词、wire 编解码；
-- `registry`：注册/鉴权/生命周期/容量/审计/能力检索；
-- `capability`：能力集、`covers` / `covers_any` / `missing` / `count`；
-- `discovery`：`AgentNode`、原子 `matches`、批量 `match_nodes`；
-- `aip`：信封、协议状态机、会话、路由/扇出、状态观测、消息标识；
-- `tooling`：`ToolDescriptor` 单源模型、注册表、调用日志、MCP 视图；
-- `wire`：统一错误契约与 JSON helpers；`verify`：证明函数；
-- `transport_async`：TCP NDJSON / TLS 指纹钉扎（native-only）；
-- `playground`：12 个非 raise 演示导出 + `docs/` 静态页面。
+- 提供 AIC 身份码逐字符状态机校验、标准形态解析（`aic_parse`）与本栈段前缀查询（185.2）；
 
-### 2.2 非目标
+- 提供 ATR 注册表：AIC 分配、凭证有效期与续期、容量防护、审计事件、带长度剪枝的能力检索（185.3）；
 
-- 协议端点服务、MQ 分发、国密套件（0.5.0 候选，见 roadmap）；
-- 与 gRPC/OpenAPI 的桥接；
-- 双向 mTLS 客户端证书（以指纹钉扎等效，GAP-2）。
+- 提供 ACS 能力集全量覆盖 / 任一匹配 / 缺失诊断（`covers` / `covers_any` / `missing` / `count`），检索剪枝与覆盖判定语义严格等价（185.4）；
 
-## 3. 里程碑
+- 提供 ADP 发现过滤：可见性 + 能力双过滤，单节点原子判定与批量检索同源，支持自然语言描述/名称/身份码可选维度（185.5）；
 
-| 里程碑 | 内容 | 状态 |
-| --- | --- | --- |
-| M0 协议建模 | 十包骨架 + wire 错误契约 + 四目标编译 | ✅ 2026-11-17 |
-| M1 生产级实现 | ATR 生命周期/容量/审计、ToolRegistry、传输扩展 | ✅ 2026-11-18 |
-| M2 形式化 | 13 函数 / 20 条证明义务（Z3） | ✅ 2026-11-19 |
-| M3 浏览器演示 | playground 导出 + Pages 页面 + 页面门禁 | ✅ 2026-11-20 |
-| M4 0.2.0 立项增强 | 11 项 API、能力检索剪枝、124 测试、91.8% 覆盖、19/19 变异、11 导出、131 项页检、七篇立项文档 | ✅ 2026-11-24 |
-| M5 0.3.0 标准符合性完善 | 237 条条款级审计 A–G 批次（185.2 解析 / 185.4 表 1-2 / 185.3 更新解锁 / 185.6 内容平面 + 扇出修正 / 185.7 表 1-6 / 185.5 发现条件 / 185.1 定性） | ✅ 2026-12-03 |
-| M6 0.4.0 全面加固 | 11 项可修发现落码（wire 严格性 / 接收面加固 / 确定性排序 / AIC 耗尽防护）；覆盖率 96.6%（≥95% 达成）、217 测试 | ✅ 2026-12-03 |
-| M7 0.5.0 候选 | MQ 分发、国密套件评估、跨版本兼容实证 | ⬜ 规划中 |
+- 提供 AIP 信封编解码、单调序号防重放、消息标识单源、协议状态机与独立序号空间会话（185.6）；
 
-## 4. 验收口径（可复算）
+- 提供群组 URN 路由与扇出：成员展开、发送者排除、确定性成员清单；
 
-```bash
-moon check --deny-warn --target all   # 四目标零警告
-moon test  --target native            # 217/217
-moon test  --target js                # 210/210（wasm / wasm-gc 同）
-moon bench --target native            # 4 项基准
-moon run scripts/mutation_test.mbtx   # 19/19 KILLED
-node scripts/check_pages.mjs          # 159 项
-bash scripts/local_ci.sh --quick      # 本地 CI（含 prove）
-```
+- 提供 `ToolDescriptor` 单源模型、`ToolRegistry` 调用日志与 MCP 视图，表 1–6 工具消息格式（185.7）；
 
-覆盖率：`moon test --target native --enable-coverage --no-parallelize` 后
-`moon coverage report -f full_summary`（核心包 trace）→ **1376/1425 = 96.6%**（2026-12-03 实测；基线 811/883 = 91.8%）。
+- 提供统一错误契约 `ProtocolError`（part/code/message）全栈分型 suberror，非法形态字段级反馈、无静默吞错；
 
-## 5. 交付物
+- 提供形式化证明函数（moon prove + Z3：20 条证明义务 / 13 个验证函数），防重放与容量证明函数在 `dispatch` / `receive` / `register` 真实调用；
 
-- 库源码 10 包 + 根包门面 + `playground`；
-- 测试矩阵（黑盒/白盒/属性/基准/变异脚本）；
-- 七篇立项文档 + 测试报告 + 门禁报告 + 真话台账 + 变更日志；
-- 浏览器演示页（`docs/`）与页面自检脚本；
-- CI：`ci.yml`（check/test/contract/prove/coverage）、`pages.yml`、`release.yml`。
+- 提供 TCP NDJSON / TLS 对端证书指纹钉扎传输扩展（native-only）与浏览器演示层（`playground` 12 个非 raise 导出 + `docs/` 静态页面）；
 
-## 6. 资源与周期
+- 提供不少于 217 个 MoonBit 测试并持续保持核心回归通过；核心插桩点覆盖率 ≥95%（当前 96.6%）；
 
-单人维护，按版本迭代推进；无外部服务依赖，构建资源为 MoonBit 工具链 + Z3（prove 走 WSL/CI）。
+- 提供中英双语 README 与完整示例（信封、校验、扇出、完整交互流程、能力匹配、发现过滤、AIC、路由、工具描述），示例实际执行并受页面门禁守护。
+
+**移植或参考说明**
+
+- 原项目名称：agentskills-runtime（Agent Skills Runtime，仓颉实现）
+
+- 原项目链接：https://gitcode.com/UCToo/agentskills-runtime.git
+
+- 原项目许可证：MIT（Copyright (c) Huawei, Inc. and its affiliates.）
+
+- 本项目许可证：MIT（与原项目许可证兼容，保留版权、许可证与来源说明）
+
+本次移植的具体范围：
+
+- GB/Z 185.1–185.7 七部分协议要素：AIC 身份码、ATR 注册鉴权、ACS 能力描述、ADP 发现、AIP 信封与状态机、群组扇出、工具调用——从上游运行时中抽取协议核心，重组为独立 MoonBit 库；
+
+- 不移植：上游运行时调度、skills 体系、端点服务等非协议核心能力。
+
+对原项目所做的修改和适配：
+
+- 使用 MoonBit 原生包结构、类型系统和测试方式组织代码：十个包对应国标七分部 + 公共层（wire / verify / transport_async），不复刻上游运行时工程结构；
+
+- 协议核心改为 sans-I/O：不感知时钟与网络，时间戳、传输与凭证校验（`CAIVerifier`）全部由调用方注入，协议语义与 I/O 解耦；
+
+- 原错误机制改写为统一 `ProtocolError`（part/code/message）类型化契约，各包 suberror 实现，错误码稳定；
+
+- Int64 数字字段显式序列化为 `Json::number`，避免 JS 端默认字符串化造成类型漂移；
+
+- 新增上游不具备的工程设施：形式化验证（`verify/` 20 条证明义务，Z3 机器可查）、变异测试矩阵（19 点）、覆盖率管线、浏览器页面门禁（159 项）、`.mbti` 契约入库 + 漂移检查；
+
+- wire 层按国标条款严格校验标准字段（整型三分型、对象字段严格校验、信封 `seq ≥ 1`、会话级版本校验），非法形态以字段级错误拒绝。
+
+尚未移植或暂不支持的功能：
+
+- 185.6 互联模式 MQ 分发（0.5.0 候选）；
+
+- 国密套件（SM2/SM3/SM4）集成（0.5.0 候选，mooncry 原语已就绪）；
+
+- mTLS 双向客户端证书（以对端证书 SHA-256 指纹钉扎等效实现，GAP-2）；
+
+- 185.1 描述管理侧流程、185.3 §9 断言模型（属上层应用职责，GAP-12/13/14）。
+
+**项目现有基础**（截至 0.4.0，2026-12-03 实测）
+
+- 十包全栈已交付：arch / identity / registry / capability / discovery / aip / tooling + 公共层 wire / verify / transport_async + 演示层 playground；
+
+- 四目标 `moon check --deny-warn` 零警告；测试 native 217/217，js / wasm / wasm-gc 各 210/210；
+
+- 核心覆盖率 1376/1425 = 96.6%（插桩点，口径可复算）；变异矩阵 19/19 KILLED；页面门禁 159 项 PASS；
+
+- 形式化验证 20 条义务 / 13 个函数（WSL + Z3）；基准（native release）dispatch 113.76 ns / registry_lookup 70.75 ns / 信封往返 1.96 µs / 能力检索（1000 节点 × 8 需求）103.63 µs；
+
+- 文档：中英双语 README、七篇立项文档（架构 / 性能 / 对比 / 评估 / 申报 / 迁移 / 安全）+ 测试报告 / 门禁报告 / 真话台账（known-gaps）；
+
+- CI：`ci.yml`（check/test/contract/prove/coverage）、`pages.yml`、`release.yml`；版本门禁 + `.mbti` 契约同提交；
+
+- 浏览器演示页已上线：https://walkzzz.github.io/gbz185.mbt/（同源编译产物，无后端）；
+
+- mooncakes.io 发布工作流就绪（workflow_dispatch 手动触发），待维护者执行发布。
+
+**本次计划开发或新增的内容**
+
+- 185.6 互联模式 MQ 分发：设计评审与实现（0.5.0 候选）；
+
+- 国密套件（SM2/SM3/SM4）与 mooncry 集成评估（0.5.0 候选）；
+
+- 跨版本兼容实证：两版并存升级路径，首个 1.0 前完成；
+
+- `transport_async` async API 的 `.mbti` 契约缺口跟踪与补齐（GAP-7，待工具链修复后）。
+
+**项目预期目标和技术路线**
+
+- 预期目标：维持生产级门禁（质量门禁 ≥95/100 优秀）、核心覆盖率 ≥95%（已达成 96.6%）、185.x 条款级语义机器可查；首个 1.0 前完成跨版本兼容实证；
+
+- 技术路线：国标全文条款级审计（七部分 237 条）→ 批次整改（A–G 批）→ 全面加固（wire 严格性 / 接收面校验 / 确定性输出 / 容量防护）→ 四目标零警告 + 变异 + 覆盖率 + 页面门禁 → SemVer 版本门禁（每版本回归全绿方可出口）。
+
+**预计完成的功能、测试和文档**
+
+- 功能：十包全栈协议库（已交付）+ MQ 分发与国密套件（0.5.0 候选，见上）；
+
+- 测试：维持 217（native）/ 210 × 3（便携）回归全绿、19 点变异矩阵全 KILLED、20 条证明义务机器可查、159 项页面门禁；
+
+- 文档：维持中英双语 README、立项文档与真话台账；每次版本发布同步版本文档与 mooncakes 页面；
+
+- 发布：mooncakes.io 发布（工作流就绪，发布里程碑执行）。
