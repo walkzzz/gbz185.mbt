@@ -8,6 +8,7 @@ pub(all) suberror AipError {
   Capability(String)
   Dispatch(String)
   Envelope(String)
+  Mq(String)
 }
 
 ///|
@@ -18,6 +19,7 @@ pub impl Show for AipError with fn output(self, logger) -> Unit {
     Capability(m) => logger.write_string("aip/capability: \{m}")
     Dispatch(m) => logger.write_string("aip/dispatch: \{m}")
     Envelope(m) => logger.write_string("aip/envelope: \{m}")
+    Mq(m) => logger.write_string("aip/mq: \{m}")
   }
 }
 
@@ -29,6 +31,7 @@ pub impl ToJson for AipError with fn to_json(self) -> Json {
     Capability(m) => { "part": "gbz185.6", "kind": "capability", "message": m }
     Dispatch(m) => { "part": "gbz185.6", "kind": "dispatch", "message": m }
     Envelope(m) => { "part": "gbz185.6", "kind": "envelope", "message": m }
+    Mq(m) => { "part": "gbz185.6", "kind": "mq", "message": m }
   }
 }
 
@@ -45,6 +48,7 @@ pub impl @wire.ProtocolError for AipError with fn code(self) -> String {
     Capability(_) => "AIP-6003"
     Dispatch(_) => "AIP-6004"
     Envelope(_) => "AIP-6005"
+    Mq(_) => "AIP-6006"
   }
 }
 
@@ -56,6 +60,7 @@ pub impl @wire.ProtocolError for AipError with fn message(self) -> String {
     Capability(m) => "capability error \{m}"
     Dispatch(m) => "dispatch error \{m}"
     Envelope(m) => "envelope error \{m}"
+    Mq(m) => "mq error \{m}"
   }
 }
 
@@ -69,6 +74,7 @@ pub fn AipError::error_domain(self : AipError) -> String {
     Capability(_) => "gbz185.4"
     Dispatch(_) => "gbz185.6"
     Envelope(_) => "gbz185.6"
+    Mq(_) => "gbz185.6"
   }
 }
 

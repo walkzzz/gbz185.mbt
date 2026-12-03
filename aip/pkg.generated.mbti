@@ -30,6 +30,7 @@ pub(all) suberror AipError {
   Capability(String)
   Dispatch(String)
   Envelope(String)
+  Mq(String)
 }
 pub fn AipError::code(Self) -> String
 pub fn AipError::error_domain(Self) -> String
@@ -207,6 +208,16 @@ pub fn CapabilityRequest::to_json(Self) -> @json.Json
 pub fn CapabilityRequest::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub struct DeadLetterEntry {
+  recipient_urn : String
+  envelope : AipEnvelope
+  reason : String
+}
+pub fn DeadLetterEntry::equal(Self, Self) -> Bool
+pub fn DeadLetterEntry::not_equal(Self, Self) -> Bool
+pub fn DeadLetterEntry::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct DiscoverRequest {
   requester_urn : String
   filter_capabilities : Array[String]
@@ -250,6 +261,40 @@ pub fn MessageKind::from_wire(String) -> Self?
 pub fn MessageKind::not_equal(Self, Self) -> Bool
 pub fn MessageKind::to_repr(Self) -> @debug.Repr
 pub fn MessageKind::to_wire(Self) -> String
+
+#derive(@debug.Debug)
+pub struct MqBroker {
+  queues : Map[String, MqQueue]
+  max_queue_length : Int32
+  dead_letters : Array[DeadLetterEntry]
+}
+pub fn MqBroker::dead_letter(Self, String, AipEnvelope, String) -> Unit
+pub fn MqBroker::dead_letter_count(Self) -> Int32
+pub fn MqBroker::dead_letters(Self) -> Array[DeadLetterEntry]
+pub fn MqBroker::front(Self, String) -> AipEnvelope?
+pub fn MqBroker::max_queue_length(Self) -> Int32
+pub fn MqBroker::new(max_queue_length? : Int32) -> Self
+pub fn MqBroker::pending_count(Self, String) -> Int32
+pub fn MqBroker::pop_next(Self, String) -> AipEnvelope?
+pub fn MqBroker::publish(Self, AipEnvelope) -> Unit raise AipError
+pub fn MqBroker::publish_fanout(Self, AipEnvelope, ArrayView[String]) -> Int32 raise AipError
+pub fn MqBroker::queue_urns(Self) -> Array[String]
+pub fn MqBroker::requeue(Self, String, AipEnvelope) -> Unit raise AipError
+pub fn MqBroker::to_repr(Self) -> @debug.Repr
+pub fn MqBroker::total_pending(Self) -> Int32
+
+#derive(@debug.Debug)
+pub struct MqQueue {
+  recipient_urn : String
+  mut items : Array[AipEnvelope]
+  mut head : Int32
+}
+pub fn MqQueue::front(Self) -> AipEnvelope?
+pub fn MqQueue::pending(Self) -> Int32
+pub fn MqQueue::pop(Self) -> AipEnvelope?
+pub fn MqQueue::push(Self, AipEnvelope) -> Unit
+pub fn MqQueue::requeue_front(Self, AipEnvelope) -> Unit
+pub fn MqQueue::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RegisterRequest {

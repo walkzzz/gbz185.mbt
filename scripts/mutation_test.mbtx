@@ -153,6 +153,41 @@ let mutations : Array[Mutation] = [
     new_sub: "Some(_members) => false",
     desc: "RouteTable::is_member always false",
   },
+  {
+    id: "M20",
+    file: "aip/mq.mbt",
+    old_sub: "let env = self.items[self.head]",
+    new_sub: "let env = self.items[self.items.length() - 1]",
+    desc: "MQ pop from tail (FIFO to LIFO)",
+  },
+  {
+    id: "M21",
+    file: "verify/core.mbt",
+    old_sub: "pub fn mq_publish_within_capacity(\n  count : Int32,\n  max : Int32,\n) -> Bool where {\n  proof_require: count < max,\n  proof_ensure: res => res == true,\n} {\n  after_register(count) <= max\n}",
+    new_sub: "pub fn mq_publish_within_capacity(\n  count : Int32,\n  max : Int32,\n) -> Bool where {\n  proof_require: count < max,\n  proof_ensure: res => res == true,\n} {\n  after_register(count) < max\n}",
+    desc: "MQ capacity guard off-by-one (queue max shrinks by one)",
+  },
+  {
+    id: "M22",
+    file: "aip/mq.mbt",
+    old_sub: "self.items.insert(self.head, env)",
+    new_sub: "self.items.push(env)",
+    desc: "MQ requeue appends to tail instead of head",
+  },
+  {
+    id: "M23",
+    file: "aip/route.mbt",
+    old_sub: "if m != base.sender_urn {",
+    new_sub: "if true {",
+    desc: "fanout sender exclusion disabled",
+  },
+  {
+    id: "M24",
+    file: "aip/mq.mbt",
+    old_sub: "if !unique.contains(m) {",
+    new_sub: "if true {",
+    desc: "MQ fanout member dedup disabled",
+  },
 ]
 
 ///|
@@ -186,6 +221,8 @@ async fn main raise {
     "aip/codec.mbt",
     "aip/envelope.mbt",
     "aip/route.mbt",
+    "aip/mq.mbt",
+    "verify/core.mbt",
     "capability/capability.mbt",
     "identity/identity.mbt",
     "registry/registry.mbt",

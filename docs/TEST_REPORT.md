@@ -1,4 +1,4 @@
-# GB/Z 185 协议栈测试报告（0.4.0）
+# GB/Z 185 协议栈测试报告（0.5.0）
 
 > 日期：2026-12-03 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，10 包）
 > 工具：`moon check --deny-warn --target all` / `moon test --target {native,js,wasm,wasm-gc}` / `moon coverage report` / `moon bench` / `scripts/mutation_test.mbtx` / `node scripts/check_pages.mjs`
@@ -30,10 +30,11 @@
 | 全面修复（0.4.0，registry 输出确定性排序 + AIC 序列空间耗尽防护；route URN 前缀单源） | `registry/registry_test.mbt`、`aip/route_test.mbt` 增补 | 4 |
 | 全面修复（0.4.0，185.7 schema/metadata 严格对象校验联动） | `tooling/tooling_errors_test.mbt`、`tooling/toolcall_errors_test.mbt`、`aip/content_errors_test.mbt` 增补 | 4 |
 | 覆盖率回填（0.4.0，协议状态机深度测试 + helpers 非对象根拒绝 + tooling/descriptor/route/identity/discovery/capability 错误分支） | `aip/protocol_deep_test.mbt` 新增 + 8 处测试文件增补 | 15 |
+| MQ 分发模型（0.5.0，185.6 互联面：`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队 + `verify.mq_publish_within_capacity` 容量防护） | `aip/mq_test.mbt`、`aip/mq_prop_test.mbt` 新增 + `verify/verify_cover_test.mbt` 增补 | 14 |
 | 示例/演示包 | `examples/echo_demo`、`playground` 测试 | 12 |
-| **合计（native，实测）** | | **217 / 217 全绿**（2026-12-03） |
+| **合计（native，实测）** | | **231 / 231 全绿**（2026-12-03） |
 
-js / wasm / wasm-gc：各 **210 / 210**（差额为 `transport_async` 的 native-only 用例，7 项）。
+js / wasm / wasm-gc：各 **224 / 224**（差额为 `transport_async` 的 native-only 用例，7 项）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -44,7 +45,7 @@ js / wasm / wasm-gc：各 **210 / 210**（差额为 `transport_async` 的 native
 ```
 moon coverage clean
 moon test --target native --enable-coverage --no-parallelize
-moon coverage report -f full_summary <9 个核心包 trace>
+moon coverage report -f full_summary
 ```
 
 | 包/文件 | 覆盖 |
@@ -59,21 +60,22 @@ moon coverage report -f full_summary <9 个核心包 trace>
 | `aip/protocol.mbt` | 79/79 |
 | `aip/codec.mbt` | 53/65 |
 | `aip/route.mbt` | 71/72 |
-| `aip/errors.mbt` | 41/41 |
+| `aip/errors.mbt` | 47/47 |
 | `aip/session.mbt` | 27/27 |
 | `aip/envelope.mbt` | 16/16 |
 | `aip/fake.mbt` | 4/4 |
+| `aip/mq.mbt` | 87/87 |
 | `tooling/tooling.mbt` | 112/112 |
 | `tooling/toolcall.mbt` | 173/188 |
-| `verify/core.mbt` | 34/34 |
+| `verify/core.mbt` | 35/35 |
 | mock 数据生成器 | 41/42 |
-| **合计** | **1376/1425 = 96.6%**（2026-12-03 实测；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%） |
+| **合计** | **1470/1519 = 96.8%**（2026-12-03 实测；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%） |
 
 剩余 49 个未覆盖插桩点集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支与 4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂——首字段助手先行抛出、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂），见 known-gaps GAP-9。
 
-口径说明：分母为插桩点（非物理行）；排除 `transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples`。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
+口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 9 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
-## 3. 变异测试（19 点，全部 KILLED）
+## 3. 变异测试（24 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -96,8 +98,13 @@ moon coverage report -f full_summary <9 个核心包 trace>
 | M17 | 能力长度剪枝丢弃等长候选 | registry | KILLED |
 | M18 | `ToolRegistry::is_registered` 取反 | tooling | KILLED |
 | M19 | `RouteTable::is_member` 恒 false | aip/route | KILLED |
+| M20 | MQ pop 改尾部（FIFO → LIFO） | aip/mq | KILLED |
+| M21 | MQ 容量守卫 off-by-one（队列 max 减 1） | verify/core | KILLED |
+| M22 | MQ requeue 改追加尾部 | aip/mq | KILLED |
+| M23 | fanout 发送者排除禁用 | aip/route | KILLED |
+| M24 | MQ 扇出成员去重禁用 | aip/mq | KILLED |
 
-**结果：killed=19 / survived=0（击杀率 100%）**；基线恢复后 217/217 绿（2026-12-03）。
+**结果：killed=24 / survived=0（击杀率 100%）**；基线恢复后 231/231 绿（2026-12-03）。
 
 变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。
 
@@ -117,14 +124,14 @@ moon coverage report -f full_summary <9 个核心包 trace>
 | 项 | 结果 |
 | --- | --- |
 | 环境 | WSL Ubuntu + Z3 4.8.12 |
-| 目标 | **20 obligations proved / 13 verified functions**（2026-11-19） |
+| 目标 | **21 obligations / 14 verified functions**（20 条 2026-11-19 机器证明；第 21 条 MQ 容量义务待 CI prove job——本地 WSL 工具链丢失，GAP-1） |
 | 核心 | `clamp_i64`（三分支完整刻画）、`next_seq`（严格递增）、`inbox_advance`（裁决恒等于 `incoming > last`）——三者均在实现中真实调用 |
 | 组合 | `clamp_keeps_above`、`replay_chain`、`dispatch_seq_admitted_by_peer`（发送推进 × 接收准入闭合） |
-| 状态机核 | `activation_after2` / `dispatch_allowed` / `inbox_update` / `after_register` / `gen_seq` 系（model-based oracle） |
+| 状态机核 | `activation_after2` / `dispatch_allowed` / `inbox_update` / `after_register` / `gen_seq` 系（model-based oracle）+ `mq_publish_within_capacity`（0.5.0，与 `register_within_capacity` 同构） |
 | 精度 | `in_js_safe_domain` / `safe_domain_no_overflow`（2^53 安全域） |
 | 边界 | `aic_alloc_guard`（段内钳制恒等） |
 
-0.2.0 的 11 项新 API 未改动任何证明函数与其调用点，证明结论继续有效；0.4.0 的加固（seq≥1 / 版本 guard / AIC 耗尽 guard / 排序）同样未触及证明函数调用点（`clamp_i64` 在 AIC 生成处保留真实调用）。
+0.2.0 的 11 项新 API 未改动任何证明函数与其调用点，证明结论继续有效；0.4.0 的加固（seq≥1 / 版本 guard / AIC 耗尽 guard / 排序）同样未触及证明函数调用点（`clamp_i64` 在 AIC 生成处保留真实调用）。0.5.0 新增证明函数 `mq_publish_within_capacity`（第二档 5，与已证明的 `register_within_capacity` 同构），由 `MqBroker::publish` / `requeue` / `publish_fanout` 真实调用（「已证明 = 已使用」）；本地 WSL moon 工具链丢失（2026-12-03 实测，`/root/.moon` 不存在），该义务的证明由 CI prove job 补齐，既有 20 条义务与结论不受影响。
 
 ## 6. 页面与演示
 
@@ -158,6 +165,6 @@ moon coverage report -f full_summary <9 个核心包 trace>
 
 ## 7. 结论
 
-- 217/217（native）与 210/210（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-03）。
-- 覆盖率 96.6%（1376/1425 插桩点，口径可复算；0.3.0：93.2%；基线 91.8%）；变异 19/19 KILLED；20 条证明义务机器可查。
-- 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；详见 [migration.md](migration.md)。
+- 231/231（native）与 224/224（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-03）。
+- 覆盖率 96.8%（1470/1519 插桩点，口径可复算；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 24/24 KILLED；21 条证明义务机器可查。
+- 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）。

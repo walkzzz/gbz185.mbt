@@ -2,6 +2,30 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.5.0] - 2026-12-03
+
+### Added — 185.6 互联面 MQ 分发模型（`aip/mq.mbt`，sans-I/O，四目标，零新增依赖）
+
+- `MqBroker` / `MqQueue` / `DeadLetterEntry`：按收件人 FIFO 队列——`publish`（按 `recipient_urn` 寻址入队）/ `front`（窥视不消费）/ `pop_next`（投递点：pop 后信封移交调用方，sans-I/O 无隐式 ack）/ `pending_count` / `total_pending` / `queue_urns`（shortlex 确定性顺序，与 `peer_urns` 同口径）。
+- 容量背压：每收件人容量 `max_queue_length~`（默认 1024，与注册表容量同量级）；满则显式 `Mq` 拒绝、不静默丢弃；容量裁决调用新证明函数 `verify.mq_publish_within_capacity`（「已证明 = 已使用」）。
+- 重投与死信：`requeue`（插入队首，保持按发送者 seq 序；瞬态失败重投路径，重试预算由调用方管）；`dead_letter` + `dead_letter_count` / `dead_letters`（毒消息由调用方显式死信，broker 从不自动重投——毒消息不循环；死信为内存数组，持久化属上层，与审计事件同口径 GAP-8）。
+- 群组扇出入队 `publish_fanout`：成员 URN 去重 → `fanout`（185.6 §8.3 排除发送者）→ 容量原子预检（任一成员队列满则整批拒绝、零入队）→ 逐成员入队；返回投递成员数。
+- `AipError` 新增 `Mq(String)` 子错误变体（code `AIP-6006`，part / error_domain `gbz185.6`）——**破坏性**：对 `AipError` 的穷尽 `match` 需补 `Mq` 分支（先例：0.3.0 `RegistryEvent` 变体扩展）；`catch { _ => }` 通配不受影响。
+- `verify` 新增证明函数 `mq_publish_within_capacity`（第二档 5，与 `register_within_capacity` 同构；证明义务 20 → 21 / 验证函数 13 → 14）。
+
+### Docs
+
+- `architecture.md` §2 决策表补 MQ 行 + 新增 §3.5 MQ 分发数据流（投递语义钉扎）；`TEST_REPORT.md` 矩阵 0.5.0 行；`migration.md` §8 升级指南；`known-gaps.md` GAP-3 拆分（MQ 已交付 / 国密仍候选）。
+
+### Quality
+
+- 测试：native 217 → **231**；js / wasm / wasm-gc 各 210 → **224**（新增 `aip/mq_test.mbt` 11 例 + `aip/mq_prop_test.mbt` 2 属性例（seed 2035/2036）+ `verify/verify_cover_test.mbt` 1 例，另补 `max_queue_length` / 错误契约断言；2026-12-03 实测）。
+- 覆盖率：96.6%（1376/1425）→ **96.8%（1470/1519）**，维持 ≥95% 目标（新增代码全绿：`aip/mq.mbt` 87/87、`aip/errors.mbt` 47/47、`verify/core.mbt` 35/35）。
+- 变异矩阵 19 → **24 点**（M20 pop 尾部 / M21 容量 off-by-one / M22 requeue 尾部 / M23 扇出发送者排除 / M24 扇出去重），**24/24 KILLED**；四目标 `--deny-warn` 零警告维持。
+- 页面门禁：页面版本与数字检查随本版本同步（`check_pages.mjs` / `index.html` 0.5.0 口径），159 项 PASS 复验。
+- 公开契约：加法 + 1 处破坏性加法（`AipError::Mq` 变体，AIP-6006）；`.mbti` 同提交更新（维护纪律 §2）。
+- 形式化验证：证明义务 20 → 21（`verify.mq_publish_within_capacity`，与 `register_within_capacity` 同构，由 `publish`/`requeue`/`publish_fanout` 真实调用）；既有 20 条义务不受影响、结论维持；第 21 条待 CI prove job 证明（本地 WSL moon 工具链丢失，GAP-1）。
+
 ## [0.4.1] - 2026-12-03
 
 ### Fixed — 开源合规收口（黑客松初审复审）

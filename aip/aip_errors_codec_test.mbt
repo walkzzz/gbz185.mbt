@@ -8,6 +8,7 @@ test "aip error variants expose code message domain" {
     @aip.Capability("c"),
     @aip.Dispatch("p"),
     @aip.Envelope("e"),
+    @aip.Mq("q"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -17,7 +18,9 @@ test "aip error variants expose code message domain" {
     assert_true(e.to_json().stringify().contains(e.part()))
     assert_true(e.error_domain().has_prefix("gbz185."))
   }
-  assert_eq(codes, ["AIP-6001", "AIP-6002", "AIP-6003", "AIP-6004", "AIP-6005"])
+  assert_eq(codes, [
+    "AIP-6001", "AIP-6002", "AIP-6003", "AIP-6004", "AIP-6005", "AIP-6006",
+  ])
 }
 
 ///|

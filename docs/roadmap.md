@@ -55,9 +55,9 @@
 - ✅ 覆盖率回填达成 ≥95%：93.2% → **96.6%（1376/1425）**（协议状态机深度测试 + 8 文件错误分支回填）。
 - ✅ 测试 185 → 217（native）/ 178 → 210 × 3（便携）；变异 19/19 KILLED；页检 159 项 PASS；契约纯加法（`.mbti` diff 已评审）。
 
-## 0.5.0 — 候选（未排期）
+## 0.5.0 — 候选（进行中，2026-12-03 启动）
 
-- ⬜ MQ 分发（185.6 互联面）设计评审；
+- ✅ MQ 分发（185.6 互联面）设计评审与实现：`aip/mq.mbt` sans-I/O 队列模型（`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队）+ `AipError::Mq`（AIP-6006）+ `verify.mq_publish_within_capacity`（证明义务 20 → 21）；设计见 architecture §3.5；
 - ⬜ 国密套件（SM2/SM3/SM4）与 `mooncry` 集成评估；
 - ⬜ `transport_async` mbti 契约缺口（async API 导出）跟踪工具链修复。
 

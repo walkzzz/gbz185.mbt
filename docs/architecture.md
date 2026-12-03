@@ -33,6 +33,7 @@
 | **Int64 数字字段显式 `Json::number`** | 避免 Int64 默认序列化为字符串造成 JS 端类型漂移 | 反序列化统一走 `json_int64_field` |
 | **消息标识单源** | `AipEnvelope::message_id` 定义 `sender#seq`；接收侧 `AipMessage` 复用 | 禁止在别处拼接 ID |
 | **mbti 契约入库** | `moon info` 生成 `.mbti` 并提交，CI 检查漂移 | 任何公开签名变更须同提交 |
+| **MQ 分发模型** | `MqBroker` / `MqQueue` 按收件人 FIFO 队列：publish / pop / requeue / 死信；容量背压显式拒绝（默认 1024，与注册表同量级）；broker 不裁决 seq | sans-I/O 内存队列模型，真实 MQ 后端（RabbitMQ/RocketMQ 等）接入属上层；防重放裁决保持在 `AipProtocol::receive`（Z3 证明） |
 
 ## 3. 核心数据流
 
@@ -57,6 +58,12 @@
 `AgentCapabilitySet::covers` 为全量覆盖；`covers_any` 为任一匹配；`missing` 返回缺失项（保持顺序、去重）。
 `AgentNode::matches` 是发现过滤的原子判定（可见性 + 覆盖），`match_nodes` 逐节点复用，保证单点/批量语义一致。
 
+### 3.5 MQ 分发（185.6 互联面）
+
+`MqBroker::publish`（按 `recipient_urn` 寻址入队）→ 每收件人 FIFO 队列 → `pop_next`（投递点：信封移交调用方，sans-I/O 无隐式 ack）→ `AipProtocol::receive`（防重放裁决不变，Z3 证明）。
+群组：`publish_fanout` = 成员按 URN 去重 → `fanout`（§8.3 排除发送者）→ 容量原子预检（任一成员队列满则整批拒绝、零入队）→ 逐成员入队。
+投递语义钉扎：at-least-once 位于 broker→consumer 一跳（pop 后调用方持有信封）；毒消息（`receive` 拒绝：stale seq / 版本 / 自环）由调用方显式 `dead_letter`（记原因），broker 从不自动重投——毒消息不循环；瞬态失败走显式 `requeue`（插入队首，保持按发送者 seq 序），重试预算由调用方管。队列容量防护使用证明函数 `verify.mq_publish_within_capacity`（与 `register_within_capacity` 同构）。
+
 ## 4. 排序语义（重要）
 
 MoonBit 的 `Compare for String` 是 **shortlex（先长度、后逐字符）**。因此：
@@ -77,4 +84,5 @@ MoonBit 的 `Compare for String` 是 **shortlex（先长度、后逐字符）**�
 - `aip` 只做「群组地址扇出」协议语义，组内编排属上层应用。
 - `tooling` 只提供单源描述与调用流程；具体工具实现由 `ToolCallable` / 闭包注入。
 - `transport_async` 为扩展包，`supported_targets = "native"`；核心不依赖它。
-- 不含协议端点服务、编码侧 UI、MQ 与国密套件（见 [known-gaps.md](known-gaps.md)）。
+- 不含协议端点服务、编码侧 UI、国密套件（0.5.0 候选，见 [known-gaps.md](known-gaps.md)）。
+- MQ 分发（0.5.0）提供 sans-I/O 队列模型（§3.5）；真实 MQ 后端接入属上层职责。

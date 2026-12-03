@@ -97,3 +97,10 @@ moon update
 ## 7. 回滚策略
 
 0.4.0 不存在删除或改名（0.3.0 破坏性变更见 §5）；如需回滚：0.4.x 钉回 0.3.0 即得（纯加法无逆向适配），跨过 0.3.0 回 0.2.x 时按 §5 逆向适配。`playground` 与 `docs/` 不参与库 API，不影响下游编译。
+
+## 8. 从 0.4.x 升级到 0.5.0（加法 + 1 处破坏性）
+
+- 加法 API（无破坏）：`MqBroker` / `MqQueue` / `DeadLetterEntry`（`aip/mq.mbt`）：`MqBroker::new(max_queue_length~)` / `publish` / `front` / `pop_next` / `requeue` / `dead_letter` / `publish_fanout` / `queue_urns` / `pending_count` / `total_pending` / `dead_letter_count` / `dead_letters`；`verify.mq_publish_within_capacity`。
+- **破坏性**：`AipError` 新增 `Mq(String)` 变体（code `AIP-6006`）——对 `AipError` 做穷尽 `match` 的下游编译失败，需补 `Mq` 分支；`catch { _ => }` 通配捕获不受影响。
+- `AipProtocol` / `RouteTable` / `AipEnvelope` / wire JSON 契约不变；`.mbti` diff 限于 aip 包新增与 `AipError` 变体。
+- 回滚：0.5.x 钉回 0.4.1 即得（MQ 为独立新文件，既有 API 无语义变化）。

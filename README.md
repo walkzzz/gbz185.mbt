@@ -5,9 +5,9 @@
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="mooncakes" src="https://img.shields.io/badge/mooncakes-0.4.1-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-217%20native%20%C2%B7%20210%C3%973-brightgreen">
-  <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-20%20obligations%20proved-blue">
-  <img alt="Mutation" src="https://img.shields.io/badge/mutation-19%2F19%20KILLED-success">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-231%20native%20%C2%B7%20224%C3%973-brightgreen">
+  <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-21%20obligations-blue">
+  <img alt="Mutation" src="https://img.shields.io/badge/mutation-24%2F24%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
   <img alt="Standard" src="https://img.shields.io/badge/GB%2FZ%20185--2026-%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%92%E8%81%94-red">
 </p>
@@ -26,7 +26,7 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
              GB/Z 185-2026 协议栈（自上而下调用）
  ──────────────────────────────────────────────────────
   GB/Z 185.7   tooling/      ToolDescriptor 单源模型 · ToolRegistry
-  GB/Z 185.6   aip/          AIP 信封 · 会话 · 群组路由 · FakeTransport
+  GB/Z 185.6   aip/          AIP 信封 · 会话 · 群组路由 · MQ 分发 · FakeTransport
   GB/Z 185.5   discovery/    ADP 发现 · AgentNode · match_nodes
   GB/Z 185.4   capability/   ACS 能力集 · covers 覆盖判断
   GB/Z 185.3   registry/     ATR 注册表 · 鉴权 · 生命周期 · 审计
@@ -45,7 +45,7 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
 | GB/Z 185.3 | `registry/` | 身份管理 **ATR**（Agent Token Registry）：注册（AIC 分配）、凭证、鉴权（CAIVerifier 注入）、生命周期（lock/unlock/revoke，原因代码）、身份更新（AIC 不变）、注销 | ✅ |
 | GB/Z 185.4 | `capability/` | 智能体描述 **ACS**（Agent Capability Statement）：能力元数据、输入输出类型、约束（constraints）、匹配原语；`AgentDescription`（表 1 全 15 属性）/ `AgentSkill`（表 2）+ 严格 wire codec | ✅ |
 | GB/Z 185.5 | `discovery/` | 智能体发现 **ADP**（Agent Discovery Protocol）：检索、能力匹配、`discoverable` 可见性过滤、`DiscoveryFilter` 多维发现条件（描述/名称/身份码） | ✅ |
-| GB/Z 185.6 | `aip/` | 智能体交互 **AIP**（Agent Interconnection Protocol）：报文信封、单调序号防重放、群组 URN 路由（扇出排除发送者）、内容平面（表 2-5 数据/消息/任务/会话）、FakeTransport（sans-I/O） | ✅（MQ 分发与国密为 0.5.0 候选） |
+| GB/Z 185.6 | `aip/` | 智能体交互 **AIP**（Agent Interconnection Protocol）：报文信封、单调序号防重放、群组 URN 路由（扇出排除发送者）、内容平面（表 2-5 数据/消息/任务/会话）、MQ 分发（`MqBroker` sans-I/O 队列：FIFO / 容量背压 / 死信 / 扇出原子入队）、FakeTransport（sans-I/O） | ✅（国密为 0.5.0 候选） |
 | GB/Z 185.7 | `tooling/` | 智能体工具调用：`ToolDescriptor` 单源模型（表 1 六属性）、表 2-6 消息格式类型 + wire codec、调用流程、绑定契约（ToolCallable） | ✅ |
 
 公共层：`wire/`（**ProtocolError** 统一错误特征 + JSON 编解码工具 + 信封常量）、`transport_async/`（传输扩展：TCP NDJSON + TLS 对端指纹钉扎，MQ 分发为 0.5.0 候选）、`verify/`（`proof_enabled` 形式化验证：**13 个验证函数 / 20 条证明义务经 moon prove 全部机器证明**——防重放链、钳制防护、ATR 状态机核、跨机组合、容量防护、JS 精度安全域）。
@@ -92,6 +92,7 @@ let env = @aip.AipProtocol::dispatch(
 | 智能体发现与匹配（185.5） | `@discovery.AgentNode::from_frontmatter` · `AgentNode::matches` · `match_nodes` · `DiscoveryFilter`（描述/名称/身份码可选维度） |
 | 交互收发（185.6） | `@aip.AipProtocol::dispatch / receive` · `is_registered` · `outbox_seq` · `inbox_watermark` · `peer_urns` · `AipContentMessage` / `AipTask` / `AipSessionInfo`（表 3/4/5） |
 | 群组路由与扇出 | `@aip.RouteTable::add_group` · `resolve` · `is_member` · `fanout`（排除发送者） |
+| MQ 分发（185.6 互联面） | `@aip.MqBroker::new` · `publish` / `front` / `pop_next` · `requeue` · `dead_letter` · `publish_fanout`（原子容量预检） · `queue_urns` / `pending_count` / `total_pending` |
 | 信封 JSON 编解码 | `@aip.AipEnvelope::to_json / from_json` · `message_id`（`sender#seq` 单源） |
 | 工具单源模型（185.7） | `@tooling.ToolDescriptor::validate` · `ToolRegistry::invoke_tool` · `is_registered` · `names` · `to_mcp_entry` · `ToolDescription` / `ToolInvokeRequest` / `ToolInvokeResult`（表 1-6 wire codec） |
 | 统一错误契约 | `@wire.ProtocolError` 特征（全栈 suberror 分型） |
@@ -103,10 +104,10 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | **217/217 全绿（2026-12-03 实测）**；js / wasm / wasm-gc 各 **210/210**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
-| 形式化验证 | `verify/` 包 `proof_enabled`——**moon prove 20 obligations proved（13 verified functions）**（Z3 4.8.12/WSL，2026-11-19；API 增强未改动证明函数） |
-| 覆盖率 | **1376/1425 = 96.6%**（native 插桩点口径，2026-12-03，0.3.0：1284/1378 = 93.2%，基线 811/883 = 91.8%；排除 transport_async/playground/examples） |
-| 变异测试 | **19/19 KILLED**（击杀率 100%） |
+| `moon test --target native` | **231/231 全绿（2026-12-03 实测）**；js / wasm / wasm-gc 各 **224/224**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
+| 形式化验证 | `verify/` 包 `proof_enabled`——**21 条证明义务（14 个验证函数）**：20 条机器证明（Z3 4.8.12/WSL，2026-11-19），新增 MQ 容量义务 `mq_publish_within_capacity` 与已证明的 `register_within_capacity` 同构、由 `publish`/`requeue`/`publish_fanout` 真实调用，待 CI prove job 补齐证明（本地 WSL 工具链丢失，GAP-1） |
+| 覆盖率 | **1470/1519 = 96.8%**（native 插桩点口径，2026-12-03；0.4.0：1376/1425 = 96.6%，0.3.0：1284/1378 = 93.2%，基线 811/883 = 91.8%；核心 9 包求和，排除 transport_async/playground/examples） |
+| 变异测试 | **24/24 KILLED**（击杀率 100%） |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
 | 页面门禁 | `node scripts/check_pages.mjs` **159 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
 | 统一错误契约 | `ProtocolError` 特征（part/code/message），全栈 suberror 分型 |
@@ -115,11 +116,12 @@ let env = @aip.AipProtocol::dispatch(
 
 - **定位即库**：仅协议建模与交互状态机，不含协议端点服务、编码侧与 UI；服务端组装属上层应用。
 - 协议核心 **sans-I/O**：不感知传输；传输扩展覆盖 TCP NDJSON 与 TLS（对端 SHA-256 指纹钉扎）。
-- **不含**：MQ 分发、国密套件（SM2/SM3/SM4）互联安全层——0.5.0 候选（见 CHANGELOG / roadmap）。
+- **不含**：国密套件（SM2/SM3/SM4）互联安全层——0.5.0 候选（见 CHANGELOG / roadmap）。
+- MQ 分发（0.5.0）：sans-I/O 队列模型（`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队）；真实 MQ 后端接入属上层。
 - mTLS 双向客户端证书受 @tls API 限制，以对端证书 SHA-256 指纹钉扎等效实现（GAP-2）。
-- Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，证明验证走 WSL/CI（GAP-1）。
+- Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，本地 WSL 工具链已丢失（2026-12-03 实测），证明验证走 CI prove job（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
-- **覆盖率口径**：native 插桩点 1376/1425 = 96.6%（2026-12-03），排除 `transport_async`/`playground`/`examples`；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
+- **覆盖率口径**：native 插桩点 1470/1519 = 96.8%（2026-12-03，核心 9 包求和口径），排除 `transport_async`/`playground`/`examples`；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
 - 完整真话台账见 [docs/known-gaps.md](docs/known-gaps.md)；适用：需要 GB/Z 185-2026 协议建模的 MoonBit 智能体/多智能体项目。
 
 ## 常见问题 / FAQ
@@ -130,7 +132,7 @@ let env = @aip.AipProtocol::dispatch(
 
 ### 如何切换传输方式？
 
-协议核心（`aip` 包）为 **sans-I/O** 设计，不感知传输。当前内置 `FakeTransport`（内存直连）与 `TcpChannel`/`TlsTcpChannel`（transport_async，TCP NDJSON/TLS trust 三模式）。mTLS 双向客户端证书受 @tls API 限制，以对端证书 SHA256 指纹钉扎等效实现。
+协议核心（`aip` 包）为 **sans-I/O** 设计，不感知传输。当前内置 `FakeTransport`（内存直连）、`MqBroker` 队列模型（MQ 分发，sans-I/O，真实后端由上层接入）与 `TcpChannel`/`TlsTcpChannel`（transport_async，TCP NDJSON/TLS trust 三模式）。mTLS 双向客户端证书受 @tls API 限制，以对端证书 SHA256 指纹钉扎等效实现。
 
 ### 群组消息序号会冲突吗？
 
@@ -157,7 +159,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
 | [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（217 用例）· 形式化验证（20 obligations）· 基准实测 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（231 用例）· 形式化验证（21 obligations）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/known-gaps.md](docs/known-gaps.md) | 真话台账：已知边界与缺口（诚实记录） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更（Keep a Changelog） |
@@ -184,7 +186,7 @@ MoonBit implementation of the **GB/Z 185-2026 "AI Agent Interconnection" nationa
              GB/Z 185-2026 protocol stack (top-down calls)
  ──────────────────────────────────────────────────────
   GB/Z 185.7   tooling/      ToolDescriptor single source · ToolRegistry
-  GB/Z 185.6   aip/          AIP envelope · session · group routing · FakeTransport
+  GB/Z 185.6   aip/          AIP envelope · session · group routing · MQ dispatch · FakeTransport
   GB/Z 185.5   discovery/    ADP discovery · AgentNode · match_nodes
   GB/Z 185.4   capability/   ACS capability set · covers
   GB/Z 185.3   registry/     ATR registry · auth · lifecycle · audit
@@ -203,7 +205,7 @@ MoonBit implementation of the **GB/Z 185-2026 "AI Agent Interconnection" nationa
 | GB/Z 185.3 | `registry/` | **ATR**: register (AIC assignment), credentials, authentication (CAIVerifier injection), lifecycle (lock/unlock/revoke, reason codes), identity update (AIC unchanged), unregister | ✅ |
 | GB/Z 185.4 | `capability/` | **ACS**: capability metadata, input/output types, constraints, match primitive; `AgentDescription` (Table 1, 15 attributes) / `AgentSkill` (Table 2) + strict wire codecs | ✅ |
 | GB/Z 185.5 | `discovery/` | **ADP**: search, capability matching, `discoverable` visibility filtering, `DiscoveryFilter` multi-dimensional conditions (description/name/identity code) | ✅ |
-| GB/Z 185.6 | `aip/` | **AIP**: envelope, monotonic-sequence anti-replay, group URN routing (fanout excludes sender), content plane (Tables 2-5: data/message/task/session), FakeTransport (sans-I/O) | ✅ (MQ & SM-suite at 0.5.0 candidate) |
+| GB/Z 185.6 | `aip/` | **AIP**: envelope, monotonic-sequence anti-replay, group URN routing (fanout excludes sender), content plane (Tables 2-5: data/message/task/session), MQ dispatch (`MqBroker` sans-I/O queues: FIFO / capacity backpressure / dead-letter / atomic fanout publish), FakeTransport (sans-I/O) | ✅ (SM-suite at 0.5.0 candidate) |
 | GB/Z 185.7 | `tooling/` | Tool invocation: `ToolDescriptor` single-source model (Table 1, six attributes), Tables 2-6 message formats + wire codecs, invocation flow, binding contract | ✅ |
 
 Common layers: `wire/` (**ProtocolError** unified error trait + JSON helpers + envelope constants), `transport_async/` (transport extension: TCP NDJSON + TLS peer fingerprint pinning, MQ at 0.5.0 candidate), `verify/` (`proof_enabled` formal verification: **13 verified functions / 20 proof obligations all machine-proved** — anti-replay chain, clamp guard, ATR state-machine core, cross-machine composition, capacity guard, JS precision safe domain).
@@ -243,6 +245,7 @@ let env = @aip.AipProtocol::dispatch(
 | Discovery & matching (185.5) | `@discovery.AgentNode::from_frontmatter` · `AgentNode::matches` · `match_nodes` · `DiscoveryFilter` (optional description/name/identity-code dimensions) |
 | Send / receive (185.6) | `@aip.AipProtocol::dispatch / receive` · `is_registered` · `outbox_seq` · `inbox_watermark` · `peer_urns` · `AipContentMessage` / `AipTask` / `AipSessionInfo` (Tables 3/4/5) |
 | Group routing & fanout | `@aip.RouteTable::add_group` · `resolve` · `is_member` · `fanout` (excludes sender) |
+| MQ dispatch (185.6 interconnect surface) | `@aip.MqBroker::new` · `publish` / `front` / `pop_next` · `requeue` · `dead_letter` · `publish_fanout` (atomic capacity pre-check) · `queue_urns` / `pending_count` / `total_pending` |
 | Envelope JSON codec | `@aip.AipEnvelope::to_json / from_json` · `message_id` (`sender#seq` single source) |
 | Tool single source (185.7) | `@tooling.ToolDescriptor::validate` · `ToolRegistry::invoke_tool` · `is_registered` · `names` · `to_mcp_entry` · `ToolDescription` / `ToolInvokeRequest` / `ToolInvokeResult` (Tables 1-6 wire codecs) |
 | Unified error contract | `@wire.ProtocolError` trait (typed suberrors across the stack) |
@@ -254,10 +257,10 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --deny-warn --target all` | zero warnings on 4 targets |
-| `moon test --target native` | **217/217 green (measured 2026-12-03)**; js / wasm / wasm-gc **210/210** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
-| Formal verification | `verify/` with `proof_enabled` — **moon prove 20 obligations proved (13 verified functions)** (Z3 4.8.12/WSL, 2026-11-19; API additions did not touch proof functions) |
-| Coverage | **1376/1425 = 96.6%** (native instrumentation-point basis, 2026-12-03; 0.3.0: 1284/1378 = 93.2%; baseline 811/883 = 91.8%; transport_async/playground/examples excluded) |
-| Mutation testing | **19/19 KILLED** (100% kill rate) |
+| `moon test --target native` | **231/231 green (measured 2026-12-03)**; js / wasm / wasm-gc **224/224** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
+| Formal verification | `verify/` with `proof_enabled` — **21 proof obligations (14 verified functions)**: 20 machine-proved (Z3 4.8.12/WSL, 2026-11-19); the new MQ capacity obligation `mq_publish_within_capacity` (isomorphic to proved `register_within_capacity`, really called by `publish`/`requeue`/`publish_fanout`) awaits the CI prove job (local WSL toolchain lost, GAP-1) |
+| Coverage | **1470/1519 = 96.8%** (native instrumentation-point basis, 2026-12-03; 0.4.0: 1376/1425 = 96.6%; 0.3.0: 1284/1378 = 93.2%; baseline 811/883 = 91.8%; 9 core packages summed, transport_async/playground/examples excluded) |
+| Mutation testing | **24/24 KILLED** (100% kill rate) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **159 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
 | Unified error contract | `ProtocolError` trait (part/code/message), typed suberrors across the stack |
@@ -266,11 +269,12 @@ let env = @aip.AipProtocol::dispatch(
 
 - **Library only**: protocol modeling and interaction state machines; no protocol endpoint services, encoding side, or UI — server assembly belongs to the host application.
 - The protocol core is **sans-I/O**: transport-agnostic; the transport extension covers TCP NDJSON and TLS (peer SHA-256 fingerprint pinning).
-- **Not included**: MQ fan-out, SM-suite (SM2/SM3/SM4) interconnect security — 0.5.0 candidate (see CHANGELOG / roadmap).
+- **Not included**: SM-suite (SM2/SM3/SM4) interconnect security — 0.5.0 candidate (see CHANGELOG / roadmap).
+- MQ dispatch (0.5.0): sans-I/O queue model (`MqBroker` per-recipient FIFO / capacity backpressure / dead-letter / atomic fanout publish); real MQ backend wiring belongs to the host application.
 - mTLS mutual client certificates are limited by the @tls API; implemented equivalently via peer certificate SHA-256 fingerprint pinning (GAP-2).
-- Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; proof verification runs on WSL/CI (GAP-1).
+- Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; the local WSL toolchain is gone (measured 2026-12-03) — proof verification runs in the CI prove job (GAP-1).
 - **Ordering semantics**: `urn_list` / `peer_urns` / `names` use MoonBit's native `Compare` (shortlex: length first); equal-length URNs are lexicographic. Use a custom comparator when strict lexicographic order is required (GAP-5).
-- **Coverage basis**: native instrumentation points 1376/1425 = 96.6% (2026-12-03), excluding `transport_async`/`playground`/`examples`; the legacy 94.8% denominator is no longer reproducible and is retired (GAP-6).
+- **Coverage basis**: native instrumentation points 1470/1519 = 96.8% (2026-12-03, 9 core packages summed), excluding `transport_async`/`playground`/`examples`; the legacy 94.8% denominator is no longer reproducible and is retired (GAP-6).
 - Full honest ledger: [docs/known-gaps.md](docs/known-gaps.md). Suitable for MoonBit agent / multi-agent projects that need GB/Z 185-2026 protocol modeling.
 
 ### FAQ
@@ -279,7 +283,7 @@ let env = @aip.AipProtocol::dispatch(
 Monotonic increase from 1 is this stack's engineering anti-replay design (the GB/Z 185.6 text specifies no sequence-number clause; the attribution belongs to this stack) — each envelope's sequence must be strictly greater than the sender's historical max, formally proved by `verify/next_seq` via Z3 (see `docs/TEST_REPORT.md` §6).
 
 **How do I switch transports?**
-The protocol core (`aip`) is sans-I/O and transport-agnostic. Built-ins: `FakeTransport` (in-memory), `TcpChannel`/`TlsTcpChannel` (transport_async, TCP NDJSON / TLS with peer SHA256 fingerprint pinning).
+The protocol core (`aip`) is sans-I/O and transport-agnostic. Built-ins: `FakeTransport` (in-memory), the `MqBroker` queue model (MQ dispatch, sans-I/O — real backends wired by the host application), `TcpChannel`/`TlsTcpChannel` (transport_async, TCP NDJSON / TLS with peer SHA256 fingerprint pinning).
 
 **Do group-message sequences collide?**
 No — each peer's inbox has an independent sequence space; same-sequence envelopes fanned out to different members never interfere (`aip/fanout`).

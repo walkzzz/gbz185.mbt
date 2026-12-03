@@ -7,7 +7,7 @@
 
 | 编号 | 描述 | 影响面 | 状态/规避 |
 | --- | --- | --- | --- |
-| GAP-1 | Windows 本地 `moon prove` 触发 moon 工具链 `\\?` mkdir 平台 bug（EACCES/EINVAL） | Windows 开发者本地跑 prove | **规避：WSL 通道**（Z3 4.8.12）+ CI ubuntu；待工具链修复 |
+| GAP-1 | Windows 本地 `moon prove` 触发 moon 工具链 `\\?` mkdir 平台 bug（EACCES/EINVAL） | Windows 开发者本地跑 prove | **规避：CI prove job**（ubuntu + Z3）；本地 WSL 通道不可用（2026-12-03 实测：WSL moon 工具链已丢失）；待工具链修复 |
 | GAP-2 | mTLS 双向客户端证书受 `@tls` API 限制 | transport_async 安全面 | 等效实现：对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
 | GAP-5 | MoonBit `Compare for String` 为 shortlex（先长度后逐字符），`sort()` 不是字典序 | `urn_list` / `peer_urns` / `names` 的排序 | 文档明示 shortlex；需要字典序时自定义比较 |
 | GAP-6 | 旧覆盖率「94.8%（78/1503）」分母不可复现 | 质量数字口径 | 已统一为 native 插桩点口径：**1376/1425 = 96.6%**（2026-12-03；基线 2026-11-24：811/883 = 91.8%） |
@@ -17,10 +17,10 @@
 
 | 编号 | 描述 | 影响面 | 状态 |
 | --- | --- | --- | --- |
-| GAP-3 | 互联模式 MQ 分发与国密套件（SM2/SM3/SM4）未实现 | 185.6 生产部署 | 0.5.0 候选（mooncry 原语已就绪，见 roadmap） |
+| GAP-3 | 国密套件（SM2/SM3/SM4）未实现；MQ 分发（0.5.0）为 sans-I/O 队列模型（`aip/mq.mbt` `MqBroker`），真实 MQ 后端接入属上层 | 185.6 生产部署 | MQ 模型已交付（2026-12-03）；国密仍为 0.5.0 候选（mooncry 原语已就绪，见 roadmap） |
 | GAP-4 | 协议栈为库形态：不含协议端点服务、编码侧与 UI | 集成方预期 | 定位即库；服务端组装属上层应用 |
 | GAP-8 | 审计事件为内存数组，进程退出即失 | 生产审计 | 持久化属上层职责 |
-| GAP-9 | 覆盖率未覆盖的 49 个插桩点（1425-1376）集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支，另有 4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）（0.4.0 回填后自 94 收敛口径） | 覆盖率上限 | 0.4.0 实测 **96.6%（1376/1425）**，达成 ≥95% 目标（0.3.0：93.2%；基线 91.8%）；剩余为深层错误渲染分支，不影响已测语义 |
+| GAP-9 | 覆盖率未覆盖的 49 个插桩点（1519-1470）集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支，另有 4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）（0.4.0 回填后自 94 收敛口径） | 覆盖率上限 | 0.5.0 实测 **96.8%（1470/1519）**，达成 ≥95% 目标（0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；剩余为深层错误渲染分支，不影响已测语义 |
 | GAP-10 | 演示层数字参数为 **int32 范围**（seq 1..2147483646 / timestamp 0..2147483647）；越界由页面与 playground 双侧拒绝，不回绕 | 浏览器演示数值边界 | 文案标注「int32 演示范围」；i64 语义由 `verify` 证明覆盖（0.2.1 修复 `|0` 截断） |
 | GAP-11 | 演示层 URN 校验为 **RFC 8141 简化子集**（`urn:` 前缀、≤256、`[A-Za-z0-9._:-]`），不含完整 NSS 解析 | 演示输入校验强度 | 0.2.2 起编码/校验/流程/元数据四处统一；完整 URN 解析属上层应用 |
 | GAP-12 | 185.1 五概念域 + FRAI-01~10 接口清单为**描述性架构**（标准概念模型/接口列举），非可类型化的协议构型——本库以十包协作落地功能实质，`arch.mbt` 仅承载上游衍生 3 枚举（ArchitectureMode/GlobalModelEntity/InterconnectRole）+ `stack_part` 门面；FRAI 接口清单不作类型建模、无逐条映射表 | 期望在 arch 找到 FRAI 类型级接口的读者 | 0.3.0 定性（2026-12-02 条款级审计 Top10 #10）；不改 arch.mbt（文档动作） |

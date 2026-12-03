@@ -61,3 +61,9 @@ test "capacity and JS safe-domain guards" {
   assert_true(@verify.safe_domain_no_overflow(1000L))
   assert_true(@verify.aic_alloc_guard(100L, 999999L))
 }
+
+///|
+test "mq queue capacity guard" {
+  assert_true(@verify.mq_publish_within_capacity(0, 1))
+  assert_true(@verify.mq_publish_within_capacity(9, 10))
+}

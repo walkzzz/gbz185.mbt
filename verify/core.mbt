@@ -293,6 +293,24 @@ pub fn register_within_capacity(
 }
 
 ///|
+/// 第二档 5：MQ 队列容量防护（GB/Z 185.6 互联面分发）。
+///
+/// 证明义务：count < max 时入队裁决 count + 1 <= max——
+/// 容量计数在合法入队下永不过冲（与 register_within_capacity 同构；
+/// 队列满拒绝路径的存在性由实现保证）。
+/// Tier-2 #5: MQ queue capacity guard — one publish inside capacity keeps the queue
+/// count within max; the queue-full rejection path exists by construction.
+pub fn mq_publish_within_capacity(
+  count : Int32,
+  max : Int32,
+) -> Bool where {
+  proof_require: count < max,
+  proof_ensure: res => res == true,
+} {
+  after_register(count) <= max
+}
+
+///|
 /// 第三档 1：JS 精度安全域（wire 数值字段的 Int64→Json::number 路径）。
 ///
 /// JS_SAFE_BOUND = 2^53：wire 数字字段（信封序号等）经 double 编解码的精确边界——

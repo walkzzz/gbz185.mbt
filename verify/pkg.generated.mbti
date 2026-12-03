@@ -36,6 +36,8 @@ pub fn inbox_monotonic(Int64, Int64, Bool) -> Bool
 
 pub fn inbox_update(Int64, Int64, Bool) -> Int64
 
+pub fn mq_publish_within_capacity(Int32, Int32) -> Bool
+
 pub fn next_seq(Int64) -> Int64
 
 pub fn register_accepts_enables_dispatch() -> Bool

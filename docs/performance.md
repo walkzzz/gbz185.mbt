@@ -47,8 +47,8 @@ moon bench --target native
 ## 4. 覆盖率口径
 
 - 命令：`moon test --target native --enable-coverage --no-parallelize`，
-  然后 `moon coverage report -f full_summary`（仅传核心包 trace）。
-- 结果：**1376 / 1425 插桩点 = 96.6%**（2026-12-03；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%）。
+  然后 `moon coverage report -f full_summary`（全量输出中取 9 个核心包求和）。
+- 结果：**1470 / 1519 插桩点 = 96.8%**（2026-12-03；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%）。
 - 排除：`transport_async`（Windows 下 `moon coverage` 对含连字符包名的路径拼接缺陷）、`playground`、`examples`（演示层不参与核心覆盖率）。
 - 未覆盖点集中：`toolcall`（15）/`registry`（17）/`codec`（12）深层错误渲染分支与 4 个已核实死分支（见 [TEST_REPORT.md](TEST_REPORT.md) §2 / GAP-9）。
 
