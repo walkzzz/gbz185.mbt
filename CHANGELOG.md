@@ -13,18 +13,27 @@
 - `AipError` 新增 `Mq(String)` 子错误变体（code `AIP-6006`，part / error_domain `gbz185.6`）——**破坏性**：对 `AipError` 的穷尽 `match` 需补 `Mq` 分支（先例：0.3.0 `RegistryEvent` 变体扩展）；`catch { _ => }` 通配不受影响。
 - `verify` 新增证明函数 `mq_publish_within_capacity`（第二档 5，与 `register_within_capacity` 同构；证明义务 20 → 21 / 验证函数 13 → 14）。
 
+### Added — 国密 sm 包（SM2/SM3/SM4，`sm/`，native-only，mooncry 0.95.0 薄包装，零新增依赖，2026-12-04）
+
+- **SM3**（GB/T 32905）：`sm3(data) -> Bytes` / `sm3_hex(data) -> String`（小写 hex，复用 `@wire.bytes_hex`）。
+- **SM4**（GB/T 32907）：GCM 认证加密 `sm4_gcm_encrypt`（16B key / 12B IV → `GcmResult{ciphertext, tag}` + 16B tag）/ `sm4_gcm_decrypt`（先验证 tag，验证失败 → `AuthFailed`）；CBC + PKCS7 `sm4_cbc_encrypt` / `sm4_cbc_decrypt`（填充非法 → `InvalidPadding`）。
+- **SM2**（GB/T 32918）：`sm2_public_key`（未压缩 65B：`0x04 || x || y`）/ `sm2_sign`（`rand : (Int) -> Bytes` 注入 nonce，sans-I/O）/ `sm2_sign_with_k`（显式 k，国标/KAT 可复现）/ `sm2_verify`（输入形状错误 → raise，曲线点无效或签名无效 → `false`，绝不 abort）。
+- mooncry 原语对非法输入一律 `abort`，包装层前置边界校验并统一转类型化错误：SM2 sk 32B（`d ∈ [1, n-2]`）/ k（`∈ [1, n-1]`）/ ID 1..8191B（ENTL 双字节编码上限，对齐 mooncry 验签契约）、SM4 key 16B、GCM IV 12B / tag 16B、CBC IV 16B / 密文 16 倍数非零。
+- `SmError` 8 变体 suberror（code `SM-1001`~`SM-1008`，part / error_domain `gbz185.sm`），与 `AipError` / `JsonWireError` 同构（Show + ToJson + ProtocolError + extend）；**纯加法**（新包，既有 API 零变更）。
+- `sm/moon.pkg` 声明 `supported_targets = "native"`（与 `transport_async` 同口径，mooncry 与便携目标隔离）；KAT 向量取 GB/T 32918 国标例（sk→pk、固定 k 签名）+ GB/T 32905「abc」/「abcd」×16 + GB/T 32907 单块向量，与 mooncry 自身 KAT 及 openssl 核对一致。
+
 ### Docs
 
-- `architecture.md` §2 决策表补 MQ 行 + 新增 §3.5 MQ 分发数据流（投递语义钉扎）；`TEST_REPORT.md` 矩阵 0.5.0 行；`migration.md` §8 升级指南；`known-gaps.md` GAP-3 拆分（MQ 已交付 / 国密仍候选）。
+- `architecture.md` §2 决策表补 MQ 行 + 新增 §3.5 MQ 分发数据流（投递语义钉扎）；`TEST_REPORT.md` 矩阵 0.5.0 行（MQ + sm）；`migration.md` §8 升级指南；`known-gaps.md` GAP-3 更新（MQ 与国密均已交付，生产传输接入属上层）；`roadmap.md` 0.5.0 国密 ✅。
 
 ### Quality
 
-- 测试：native 217 → **231**；js / wasm / wasm-gc 各 210 → **224**（新增 `aip/mq_test.mbt` 11 例 + `aip/mq_prop_test.mbt` 2 属性例（seed 2035/2036）+ `verify/verify_cover_test.mbt` 1 例，另补 `max_queue_length` / 错误契约断言；2026-12-03 实测）。
-- 覆盖率：96.6%（1376/1425）→ **96.8%（1470/1519）**，维持 ≥95% 目标（新增代码全绿：`aip/mq.mbt` 87/87、`aip/errors.mbt` 47/47、`verify/core.mbt` 35/35）。
-- 变异矩阵 19 → **24 点**（M20 pop 尾部 / M21 容量 off-by-one / M22 requeue 尾部 / M23 扇出发送者排除 / M24 扇出去重），**24/24 KILLED**；四目标 `--deny-warn` 零警告维持。
-- 页面门禁：页面版本与数字检查随本版本同步（`check_pages.mjs` / `index.html` 0.5.0 口径），159 项 PASS 复验。
-- 公开契约：加法 + 1 处破坏性加法（`AipError::Mq` 变体，AIP-6006）；`.mbti` 同提交更新（维护纪律 §2）。
-- 形式化验证：证明义务 20 → 21（`verify.mq_publish_within_capacity`，与 `register_within_capacity` 同构，由 `publish`/`requeue`/`publish_fanout` 真实调用）；既有 20 条义务不受影响、结论维持；第 21 条待 CI prove job 证明（本地 WSL moon 工具链丢失，GAP-1）。
+- 测试：native 217 → 231 → **246**；js / wasm / wasm-gc 各 210 → **224**（不变，sm 包 native-only）。新增 `aip/mq_test.mbt` 11 例 + `aip/mq_prop_test.mbt` 2 属性例（seed 2035/2036）+ `verify/verify_cover_test.mbt` 1 例 + `sm/sm_test.mbt` 15 例（国标 KAT / 往返 / 篡改 / 形状边界 / 错误契约；2026-12-04 实测）。
+- 覆盖率：96.6%（1376/1425）→ 96.8%（1470/1519）→ **96.4%（1631/1692）**，维持 ≥95% 目标（sm 计入 10 核心包求和：161/173——`sm/errors.mbt` 50/50、`sm/sm3.mbt` 3/3、`sm/sm4.mbt` 57/62、`sm/sm2.mbt` 51/58；未覆盖 12 点全为防御分支：`bytes_lt` 长度不等臂（调用点均固定 32 字节）、前置校验后不可达的 `Err` 兜底臂等）。
+- 变异矩阵 19 → 24 → **29 点**（M20–M24 MQ：pop 尾部 / 容量 off-by-one / requeue 尾部 / 扇出发送者排除 / 扇出去重；M25–M29 sm：PKCS7 pad off-by-one / unpad 上限放宽 / SM2 sk 范围放宽 / `bytes_lt` 取反 / code 值），**29/29 KILLED**；矩阵判据改显式 `--target native`（本工具链裸 `moon test` 默认便携目标 224 例、不含 native-only 包——M25–M29 曾全 SURVIVED，2026-12-04 修复）。
+- 四目标 `--deny-warn` 零警告维持；页面门禁 159 项 PASS 复验（数字更新 246 / 96.4% / 29 / 29，2026-12-04）。
+- 公开契约：加法 + 1 处破坏性加法（`AipError::Mq` 变体，AIP-6006）；sm 包纯加法新包；`.mbti` 同提交更新（维护纪律 §2）——sm 包无 `.mbti`（当前工具链 `moon info` 不覆盖 native-only 包，2026-12-04 实测，GAP-7 已更新为实测结论）。
+- 形式化验证：证明义务 20 → 21（`verify.mq_publish_within_capacity`，与 `register_within_capacity` 同构，由 `publish`/`requeue`/`publish_fanout` 真实调用）；既有 20 条义务不受影响、结论维持；第 21 条待 CI prove job 证明（本地 WSL moon 工具链丢失，GAP-1）；sm 为薄包装、无新增证明义务。
 
 ## [0.4.1] - 2026-12-03
 

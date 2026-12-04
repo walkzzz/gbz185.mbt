@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告（0.5.0）
 
-> 日期：2026-12-03 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，10 包）
+> 日期：2026-12-04 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，11 包）
 > 工具：`moon check --deny-warn --target all` / `moon test --target {native,js,wasm,wasm-gc}` / `moon coverage report` / `moon bench` / `scripts/mutation_test.mbtx` / `node scripts/check_pages.mjs`
 
 ## 1. 测试矩阵
@@ -31,10 +31,11 @@
 | 全面修复（0.4.0，185.7 schema/metadata 严格对象校验联动） | `tooling/tooling_errors_test.mbt`、`tooling/toolcall_errors_test.mbt`、`aip/content_errors_test.mbt` 增补 | 4 |
 | 覆盖率回填（0.4.0，协议状态机深度测试 + helpers 非对象根拒绝 + tooling/descriptor/route/identity/discovery/capability 错误分支） | `aip/protocol_deep_test.mbt` 新增 + 8 处测试文件增补 | 15 |
 | MQ 分发模型（0.5.0，185.6 互联面：`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队 + `verify.mq_publish_within_capacity` 容量防护） | `aip/mq_test.mbt`、`aip/mq_prop_test.mbt` 新增 + `verify/verify_cover_test.mbt` 增补 | 14 |
+| 国密 sm 包（0.5.0，SM2/SM3/SM4：GB 国标 KAT + GCM/CBC 往返/篡改/形状边界 + `SmError` 错误契约） | `sm/sm_test.mbt` 新增 | 15 |
 | 示例/演示包 | `examples/echo_demo`、`playground` 测试 | 12 |
-| **合计（native，实测）** | | **231 / 231 全绿**（2026-12-03） |
+| **合计（native，实测）** | | **246 / 246 全绿**（2026-12-04） |
 
-js / wasm / wasm-gc：各 **224 / 224**（差额为 `transport_async` 的 native-only 用例，7 项）。
+js / wasm / wasm-gc：各 **224 / 224**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -68,14 +69,18 @@ moon coverage report -f full_summary
 | `tooling/tooling.mbt` | 112/112 |
 | `tooling/toolcall.mbt` | 173/188 |
 | `verify/core.mbt` | 35/35 |
+| `sm/errors.mbt` | 50/50 |
+| `sm/sm3.mbt` | 3/3 |
+| `sm/sm4.mbt` | 57/62 |
+| `sm/sm2.mbt` | 51/58 |
 | mock 数据生成器 | 41/42 |
-| **合计** | **1470/1519 = 96.8%**（2026-12-03 实测；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%） |
+| **合计** | **1631/1692 = 96.4%**（2026-12-04 实测；0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%） |
 
-剩余 49 个未覆盖插桩点集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支与 4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂——首字段助手先行抛出、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂），见 known-gaps GAP-9。
+剩余 61 个未覆盖插桩点集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支、4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂——首字段助手先行抛出、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）与 0.5.0 新增 sm 包的 12 个防御分支（`sm2` 7：`bytes_lt` 长度不等臂等——调用点均固定 32 字节；`sm4` 5：前置校验后不可达的 `Err` 兜底臂等），见 known-gaps GAP-9。
 
-口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 9 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
+口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 10 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify/sm）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
-## 3. 变异测试（24 点，全部 KILLED）
+## 3. 变异测试（29 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -103,10 +108,15 @@ moon coverage report -f full_summary
 | M22 | MQ requeue 改追加尾部 | aip/mq | KILLED |
 | M23 | fanout 发送者排除禁用 | aip/route | KILLED |
 | M24 | MQ 扇出成员去重禁用 | aip/mq | KILLED |
+| M25 | PKCS7 pad 值 off-by-one（15 代 16） | sm/sm4 | KILLED |
+| M26 | PKCS7 unpad 上限放宽（15 代 16） | sm/sm4 | KILLED |
+| M27 | SM2 sk 范围放宽至 n-1（应为 n-2） | sm/sm2 | KILLED |
+| M28 | SM2 `bytes_lt` 比较取反 | sm/sm2 | KILLED |
+| M29 | SmError code 值变异 | sm/errors | KILLED |
 
-**结果：killed=24 / survived=0（击杀率 100%）**；基线恢复后 231/231 绿（2026-12-03）。
+**结果：killed=29 / survived=0（击杀率 100%）**；基线恢复后 246/246 绿（2026-12-04）。
 
-变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。
+变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认为便携目标（224 例），不含 native-only 包（transport_async / sm），2026-12-04 实测 M25–M29 曾全 SURVIVED 后暴露并修复。
 
 ## 4. 基准（native release，2026-12-03）
 
@@ -165,6 +175,6 @@ moon coverage report -f full_summary
 
 ## 7. 结论
 
-- 231/231（native）与 224/224（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-03）。
-- 覆盖率 96.8%（1470/1519 插桩点，口径可复算；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 24/24 KILLED；21 条证明义务机器可查。
-- 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）。
+- 246/246（native）与 224/224（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-04）。
+- 覆盖率 96.4%（1631/1692 插桩点，口径可复算；0.5.0-MQ：96.8%；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 29/29 KILLED；21 条证明义务机器可查。
+- 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）。

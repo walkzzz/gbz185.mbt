@@ -58,8 +58,8 @@
 ## 0.5.0 — 候选（进行中，2026-12-03 启动）
 
 - ✅ MQ 分发（185.6 互联面）设计评审与实现：`aip/mq.mbt` sans-I/O 队列模型（`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队）+ `AipError::Mq`（AIP-6006）+ `verify.mq_publish_within_capacity`（证明义务 20 → 21）；设计见 architecture §3.5；
-- ⬜ 国密套件（SM2/SM3/SM4）与 `mooncry` 集成评估；
-- ⬜ `transport_async` mbti 契约缺口（async API 导出）跟踪工具链修复。
+- ✅ 国密 sm 包（`sm/`，2026-12-04）：SM3（GB/T 32905）/ SM4-GCM + CBC/PKCS7（GB/T 32907）/ SM2 公钥/签名/验签（GB/T 32918）——mooncry 0.95.0 薄包装 + 前置边界校验（abort → 类型化错误）+ `SmError`（SM-1001~1008，`gbz185.sm`）；native-only（与 transport_async 同口径）；15 黑盒用例（国标 KAT / 往返 / 篡改 / 形状边界 / 错误契约）；
+- ⬜ `transport_async` mbti 契约缺口（async API 导出）跟踪工具链修复（GAP-7）。
 
 ## 1.0 — 稳定化条件
 

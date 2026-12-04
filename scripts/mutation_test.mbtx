@@ -7,7 +7,9 @@ import {
 ---
 
 // GB/Z 185 协议栈变异测试（gbz185 仓版；运行：moon run scripts/mutation_test.mbtx）
-// 对每个变异：生成变异源文件 → moon test → 判定 KILLED/SURVIVED → 恢复 → 汇总报告
+// 对每个变异：生成变异源文件 → moon test --target native → 判定 KILLED/SURVIVED → 恢复 → 汇总报告
+// 注：显式 --target native——本工具链裸 `moon test` 默认为便携目标（224 例），不含
+// native-only 包（transport_async / sm），会漏判 sm 包变异（2026-12-04 实测 M25-M29 全 SURVIVED）
 
 ///|
 struct Mutation {
@@ -188,6 +190,41 @@ let mutations : Array[Mutation] = [
     new_sub: "if true {",
     desc: "MQ fanout member dedup disabled",
   },
+  {
+    id: "M25",
+    file: "sm/sm4.mbt",
+    old_sub: "let pad = 16 - n % 16",
+    new_sub: "let pad = 15 - n % 16",
+    desc: "PKCS7 pad value off-by-one (15 instead of 16)",
+  },
+  {
+    id: "M26",
+    file: "sm/sm4.mbt",
+    old_sub: "guard pad >= 1 && pad <= 16 else {",
+    new_sub: "guard pad >= 1 && pad <= 15 else {",
+    desc: "PKCS7 unpad max pad relaxed (15 instead of 16)",
+  },
+  {
+    id: "M27",
+    file: "sm/sm2.mbt",
+    old_sub: "guard bytes_lt(sk, sm2_sk_max) else {",
+    new_sub: "guard bytes_lt(sk, sm2_k_max) else {",
+    desc: "SM2 secret key range relaxed to n-1 (should be n-2)",
+  },
+  {
+    id: "M28",
+    file: "sm/sm2.mbt",
+    old_sub: "return x < y",
+    new_sub: "return x > y",
+    desc: "SM2 bytes_lt comparison inverted",
+  },
+  {
+    id: "M29",
+    file: "sm/errors.mbt",
+    old_sub: "InvalidKey(_) => \"SM-1001\"",
+    new_sub: "InvalidKey(_) => \"SM-9999\"",
+    desc: "SmError code value mutated",
+  },
 ]
 
 ///|
@@ -208,7 +245,7 @@ fn replace_all(s : String, old : String, new : String) -> String {
 
 ///|
 async fn run_tests() -> Int {
-  let (code, _out, _err) = @proc.collect_output("moon", ["test"], cwd=".") catch {
+  let (code, _out, _err) = @proc.collect_output("moon", ["test", "--target", "native"], cwd=".") catch {
     _ => panic()
   }
   code
@@ -228,6 +265,9 @@ async fn main raise {
     "registry/registry.mbt",
     "discovery/discovery.mbt",
     "tooling/tooling.mbt",
+    "sm/sm2.mbt",
+    "sm/sm4.mbt",
+    "sm/errors.mbt",
   ]
   let sources : Map[String, String] = Map([])
   for f in files {

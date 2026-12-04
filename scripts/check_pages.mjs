@@ -97,9 +97,9 @@ const mod = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
 const version = (mod.match(/version\s*=\s*"([^"]+)"/) || [])[1] || '';
 check('version matches moon.mod', version.length > 0 && html.includes(version), version);
 check('version is 0.5.0', version === '0.5.0', version);
-check('badge numbers: tests 231 / 224 x 3', html.includes('231') && html.includes('224'));
-check('badge numbers: mutation 24 / 24', html.includes('24 / 24'));
-check('coverage number 96.8%', html.includes('96.8%'));
+check('badge numbers: tests 246 / 224 x 3', html.includes('246') && html.includes('224'));
+check('badge numbers: mutation 29 / 29', html.includes('29 / 29'));
+check('coverage number 96.4%', html.includes('96.4%'));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
 
 /* ---------- 构建 playground JS 并复制 ---------- */

@@ -1,6 +1,6 @@
 # gbz185.mbt Agent Guide
 
-MoonBit 项目：**walkzzz/gbz185.mbt** —— GB/Z 185-2026《人工智能 智能体互联》协议栈（10 包：wire/arch 根包/identity/registry/capability/discovery/aip/tooling/transport_async/verify）。依赖：moonbitlang/async@0.22.9、cc06b/mooncry@0.95.0（仅 transport_async 使用）；核心包零 mooncakes 依赖。
+MoonBit 项目：**walkzzz/gbz185.mbt** —— GB/Z 185-2026《人工智能 智能体互联》协议栈（11 包：wire/arch 根包/identity/registry/capability/discovery/aip/tooling/transport_async/verify/sm）。依赖：moonbitlang/async@0.22.9、cc06b/mooncry@0.95.0（transport_async 与 sm 使用）；核心协议包零 mooncakes 依赖（sm 为 native-only，依赖 mooncry + wire）。
 
 ## One-Line Summary
 
@@ -17,10 +17,10 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
-moon test --target native             # 124/124（seed 固定可复现）
-moon test --target js                 # 117/117；wasm / wasm-gc 同（transport_async 为 native-only）
+moon test --target native             # 246/246（seed 固定可复现）
+moon test --target js                 # 224/224；wasm / wasm-gc 同（transport_async / sm 为 native-only）
 moon fmt                              # 格式化
-moon info                             # 更新 .mbti 契约（git 入库，diff 必查）
+moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
 node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，159 项）
 ```
@@ -39,8 +39,9 @@ moon coverage report -f full_summary \
   _build/native/debug/test/discovery/discovery.trace.source \
   _build/native/debug/test/aip/aip.trace.source \
   _build/native/debug/test/tooling/tooling.trace.source \
-  _build/native/debug/test/verify/verify.trace.source
-# 目标：>= 95%（当前 1376/1425 = 96.6%，2026-12-03 实测）
+  _build/native/debug/test/verify/verify.trace.source \
+  _build/native/debug/test/sm/sm.trace.source
+# 目标：>= 95%（当前 1631/1692 = 96.4%，2026-12-04 实测）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：
@@ -62,8 +63,8 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/gbz185.mbt && ~/.moon/bin/moon pr
 - 函数值字段调用必须括号：`(entry.handler)(inv)`。
 - 注释纪律：中英双语 doc 只写非自明语义，禁止零价值注释。
 - 文档即实现：任何协议语义变更先改 `docs/TEST_REPORT.md` 对应节，再动实现。
-- 变异基线：`scripts/mutation_test.mbtx` 19 变异点全 KILLED（击杀率 100%）是回归红线；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
+- 变异基线：`scripts/mutation_test.mbtx` 29 变异点全 KILLED（击杀率 100%）是回归红线（判据为显式 `--target native`——本工具链裸 `moon test` 默认便携目标，不含 native-only 包）；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
 - 已知边界见 `docs/known-gaps.md`（真话台账），README 只写能力不写尚未兑现的承诺。
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（`full_summary`），排除 transport_async/playground/examples；数字变更须同步 README / docs / TEST_REPORT 三处。
-- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 19 点全部有对应断言）。
+- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 29 点全部有对应断言）。
