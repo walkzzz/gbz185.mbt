@@ -2,6 +2,39 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.6.0] - 2026-12-08
+
+### Added — 控制回路增强层（`control/`，12 包，四目标，零新增依赖，非 GB/Z 185 条文）
+
+依据 `软件工程本体方法论与控制论可靠性理论融合框架`（2026-12-08）：软件工程是本体，控制论仅为**受约束的增强层**——只有「对象可测量 + 模型假设可检验 + 控制动作可执行 + 副作用可限界」四条件同时成立才允许定量控制，否则只能启发式治理，且必须在类型上显式声明、不得伪装成精确控制。
+
+- `ControlTier{Fast, Delivery, Slow}` + `of_window_seconds`（≤3600s 秒-分钟级 / ≤2592000s 天-周级 / 更长季度-年级；负窗口 raise `InvalidWindow`）；常量 `FAST_TIER_MAX_SECONDS` / `DELIVERY_TIER_MAX_SECONDS`。回路层级由观察窗口推导，不允许人工指定。
+- `ControlCard`（§9.1 控制卡十三项字段 → 15 结构字段 + 可检验假设 + 定量声明位（共 17 字段））+ `Observable`（signal/unit/window/source/latency + `measurable()`）+ `ControlAction`（reversible / manual_only）+ `SafetyEnvelope`（max_change_ratio_per_mille 0..=1000 + budget + permission，`bounded()`）；`ControlDefect` 12 变体 + `name()` 稳定串。
+- `ControlCard::audit() -> CardAudit{verdict, defects}`（**四档**）：结构缺失 → `Incomplete`；观察时延 > 观察窗口 → `HeuristicOnly`（数据到得比决策慢，闭环不成立）；无 `model_basis` 却声明定量 → `Incomplete + ClaimWithoutEvidence`；有可检验假设 `hypothesis` → `Verifiable`（只允许条件性实验，`allows_conditional_experiment()`）；其余 → `Quantitative`。`allows_quantitative_control()` 是唯一放行闸——**「不可测即不可控」写成类型，而非注释**。
+- `SloSpec`（1..=999‰、窗口 > 0）+ `allowed_bad_seconds()` + `ErrorBudget`（consumed/elapsed/windows_spent → `policy()`）：`Proceed / ThrottleRisky / Freeze / Reassess / InvestInArchitecture` 五档，rank 单调（`budget_policy_monotone` 证明义务）；窗口连烧 → 升级为架构投入，避免「靠加班换 SLO」。
+- `RetryBudget`（毫令牌记账，`capacity` 上限 1e6）：**非幂等请求不消耗令牌、直接拒绝并计 `denials`**——重试风暴的第一个受害者是幂等性假设，故闸门放在令牌之前。
+- `CircuitBreaker{Closed, Open, HalfOpen}`：`min_samples` 前提 + 连续失败阈值 + 冷却 tick；HalfOpen 仅放行一个探测（`breaker_permits`）；成功清零连续失败（`breaker_trips`）。
+- `ReplicaProfile` + `common_causes()` + `effective_redundancy()` + `claim_supported()`：把「N 模冗余 = 可靠」改写为「共享依赖先去重，再看有效冗余」；`claim_supported` 只承认被有效冗余支撑的副本数声明。
+- `EvidencePack`（§9.4 最小证据包 11 位，`missing()` 固定顺序 + `complete_per_mille()`）：证据不全时 `residual_risk_accepted()` 强制显式承担残余风险，而不是默认「已可靠」。
+- `ControlError` 5 变体 suberror（`CTL-1001`~`CTL-1005`，part `gbz185.control`），与既有错误族同构（Show + ToJson + ProtocolError + extend）；**纯加法**（新包，既有 API 零变更）。
+- `verify` 第四档 8 个投影函数（`budget_remaining` / `budget_policy_rank` / `budget_policy_monotone` / `retry_after_charge` / `retry_refill` / `breaker_trips` / `breaker_permits` / `redundancy_effective`），全部由 `control/` 真实调用（「已证明 = 已使用」）：证明义务 21 → **29 / 验证函数 14 → 22**。
+
+### Docs
+
+- 新增 `docs/control-loop.md`：理论条款 → 代码映射、四档审计判定表、错误预算政策表、边界声明（不做组织治理 / 不做因果推断 / 不执行限流回滚）。
+- `architecture.md`（0.6.0 标题、层级图增强层、依赖 `control → verify + wire`、§2 决策表控制回路行、§5 不变量 3 条）；`README.md`（徽章 / 协议栈图 / 包表 / 质量门禁 / API 速览 / 中英双语数字）；`TEST_REPORT.md` / `known-gaps.md`（GAP-16/GAP-17）/ `roadmap.md` / `AGENTS.md` / `comparison.md` 同步；`migration.md` §9 补纯加法升级与回滚；`docs/index.html` 版本与指标更新并新增控制回路特性卡（13 卡），`scripts/check_pages.mjs` 期望值同步（161 项 PASS）。
+- 新增 `docs/fusion-review-0.6.0.md`：按 v1.3 框架做融合评审（四问闸门逐机制、偏差表、自评控制卡、17/20 评分、FCR 候选）；`known-gaps.md` 增 GAP-18。
+- 新增 `docs/production-readiness.md`：五域（形态/协议/安全/运行时/发布）34 项生产就绪门禁，逐项标 ✅/⚠️/❌/⛔ 与责任方，给出试点与正式放行的判定规则及签字表；`docs/index.html` 增「上线就绪」文档卡，`check_pages.mjs` 文档链接检查扩至 161 项。
+- 新增 `docs/proposal-osc2026.md`（28 行提交版申报书）与 `docs/osc2026-review.md`（按 osc2026-guide 自查：4 项提交前问题、证据表）；`moon fmt --check` 通过（`control/control_test.mbt` 长行折行）。
+- 新增 `docs/acceptance.md`：验收材料（16 项申报承诺 ↔ 实测证据、复算命令、偏离 D1–D6、签署页）；`assessment.md` 复评至 0.6.0（93.6/100），`GATE_REPORT.md` 追加 §7（0.6.0，94/100，0/7 否决），`proposal.md` 同步 0.6.0 现状（12 包 / 298 / 276×3 / 96.8% / 39 / 29 条）。
+
+### Quality
+
+- 测试：native 246 → **298**；js / wasm / wasm-gc 各 224 → **276**（差额 22 = `transport_async` 7 + `sm` 15，native-only）。新增 `control/control_test.mbt` 42 例 + `control_prop_test.mbt` 5 属性例 + `control_errors_test.mbt` 4 错误契约例 + `verify/verify_cover_test.mbt` 1 例（2026-12-08 实测）。
+- 覆盖率：96.4%（1631/1692）→ **96.8%（2010/2076）**（11 核心包含 `sm`/`control` 求和：`control/card` 109/112、`control/tier` 12/12、`control/retry` 23/23、`control/budget` 61/63、`control/errors` 34/34、`control/breaker` 43/43、`control/evidence` 53/53、`control/independence` 23/23；未覆盖 5 点为防御/不可达分支）。
+- 变异矩阵 29 → **39 点**（M30–M39：控制卡 takeover 取反 / `too_slow` 短路 / freeze 阈值塌缩 / 预算边界 `>=` / 幂等闸取反 / 百份比上界放宽 / 成功不清零失败 / 冗余阈值 off-by-one / 假设不升级 Verifiable / 实验闸门恒假），全部 KILLED；判据继续固定 `--target native`；并纳入 CI `mutation` job 硬门禁（`survived=0` + `baseline restored` 双条件，`git diff --exit-code -- '*.mbt'` 防残留变异）。
+- 四目标 `--deny-warn` 零警告维持；`moon info` 生成 `control/pkg.generated.mbti`（入库）。
+
 ## [0.5.0] - 2026-12-03
 
 ### Added — 185.6 互联面 MQ 分发模型（`aip/mq.mbt`，sans-I/O，四目标，零新增依赖）

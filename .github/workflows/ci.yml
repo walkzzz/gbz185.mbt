@@ -162,3 +162,39 @@ jobs:
           # 可见性优先：报告生成即通过；未覆盖行数不如硬门禁（新代码会波动）
           grep -q "Total: .*uncovered" coverage.log || { echo "::error::coverage report missing"; exit 1; }
           echo "coverage analyze exit code: $RC"
+
+  mutation:
+    name: mutation matrix (scripts/mutation_test.mbtx)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit + update registry (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+            "$HOME/.moon/bin/moon" update
+      - name: Run mutation matrix, require 100% KILLED and restored baseline
+        run: |
+          set +e
+          moon run scripts/mutation_test.mbtx | tee mutation.log
+          RC=${PIPESTATUS[0]}
+          grep -E "^(killed=|=== mutation summary)" mutation.log || true
+          grep -q "baseline restored: tests green" mutation.log || { echo "::error::baseline tests not green after mutation run"; exit 1; }
+          grep -q "survived=0" mutation.log || { echo "::error::mutation survivors found (see mutation.log)"; exit 1; }
+          echo "mutation run exit code: $RC (non-zero may be a stderr warning; gated by summary checks above)"
+      - name: Fail if any mutated source left dirty
+        run: git diff --exit-code -- '*.mbt'
+      - name: Upload mutation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-log
+          path: mutation.log
+          if-no-files-found: ignore
+

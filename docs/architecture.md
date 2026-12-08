@@ -1,4 +1,4 @@
-# 架构设计（gbz185.mbt 0.4.0）
+# 架构设计（gbz185.mbt 0.6.0）
 
 > 范围：`walkzzz/gbz185.mbt` —— GB/Z 185-2026《人工智能 智能体互联》第 1-7 部分协议栈。
 > 本文描述包边界、依赖方向、关键决策与数据流；数字口径见 [TEST_REPORT.md](TEST_REPORT.md)。
@@ -19,9 +19,10 @@
   公共层  wire/            ProtocolError 特征 · JSON helpers · 常量
           verify/          moon prove 证明函数（Z3）
           transport_async/ TCP NDJSON · TLS 指纹钉扎（native-only 扩展）
+  增强层  control/         三层回路 · 控制卡 · 错误预算 · 重试熔断 · 证据包
 ```
 
-依赖方向固定：`aip → discovery → capability → identity → wire`；`registry → discovery`；`tooling → wire`；`transport_async → aip + wire`。**不存在反向依赖**，因此核心包可在 js / wasm / wasm-gc / native 四目标编译。
+依赖方向固定：`aip → discovery → capability → identity → wire`；`registry → discovery`；`tooling → wire`；`transport_async → aip + wire`；`control → verify + wire`（增强层单向，协议包不依赖 control）。**不存在反向依赖**，因此核心包可在 js / wasm / wasm-gc / native 四目标编译。
 
 ## 2. 关键设计决策
 
@@ -34,6 +35,7 @@
 | **消息标识单源** | `AipEnvelope::message_id` 定义 `sender#seq`；接收侧 `AipMessage` 复用 | 禁止在别处拼接 ID |
 | **mbti 契约入库** | `moon info` 生成 `.mbti` 并提交，CI 检查漂移 | 任何公开签名变更须同提交 |
 | **MQ 分发模型** | `MqBroker` / `MqQueue` 按收件人 FIFO 队列：publish / pop / requeue / 死信；容量背压显式拒绝（默认 1024，与注册表同量级）；broker 不裁决 seq | sans-I/O 内存队列模型，真实 MQ 后端（RabbitMQ/RocketMQ 等）接入属上层；防重放裁决保持在 `AipProtocol::receive`（Z3 证明） |
+| **控制回路为增强层** | `control/` 提供控制卡审计、错误预算、重试预算、熔断、冗余独立性与证据包；`card.audit` 四档（Incomplete/HeuristicOnly/Verifiable/Quantitative）决定是否允许定量控制或条件性实验 | 非 GB/Z 185 条文；不反向依赖协议包；真实执行器与组织治理属上层（见 [control-loop.md](control-loop.md)） |
 
 ## 3. 核心数据流
 
@@ -78,6 +80,9 @@ MoonBit 的 `Compare for String` 是 **shortlex（先长度、后逐字符）**�
 - 防重放：同一发送者的序号严格递增（Z3 证明 `next_seq` / `inbox_advance`，并被真实调用）。
 - 注册容量：`register` 在 `count >= max_entries` 时拒绝（`verify.register_within_capacity`）。
 - 能力检索剪枝：候选能力条目数 < 去重需求数时必然不覆盖（严格等价优化，见 [performance.md](performance.md)）。
+- 错误预算：`remaining ∈ [0, total]`（`verify.budget_remaining`）；政策随消耗单调不放松（`budget_policy_monotone`）。
+- 重试预算：毫令牌恒在 `[0, capacity×1000]`；非幂等请求不消耗令牌（`allow_retry`）。
+- 冗余：存在共同原因时有效冗余度为 1（`verify.redundancy_effective`）。
 
 ## 6. 包边界与不做的部分
 
@@ -86,3 +91,4 @@ MoonBit 的 `Compare for String` 是 **shortlex（先长度、后逐字符）**�
 - `transport_async` 为扩展包，`supported_targets = "native"`；核心不依赖它。
 - 不含协议端点服务、编码侧 UI、国密套件（0.5.0 候选，见 [known-gaps.md](known-gaps.md)）。
 - MQ 分发（0.5.0）提供 sans-I/O 队列模型（§3.5）；真实 MQ 后端接入属上层职责。
+- `control`（0.6.0）只提供判据与证据结构：不执行限流/回滚，不做组织治理与因果推断（[control-loop.md](control-loop.md) §9）。

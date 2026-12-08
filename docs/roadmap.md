@@ -55,11 +55,22 @@
 - ✅ 覆盖率回填达成 ≥95%：93.2% → **96.6%（1376/1425）**（协议状态机深度测试 + 8 文件错误分支回填）。
 - ✅ 测试 185 → 217（native）/ 178 → 210 × 3（便携）；变异 19/19 KILLED；页检 159 项 PASS；契约纯加法（`.mbti` diff 已评审）。
 
-## 0.5.0 — 候选（进行中，2026-12-03 启动）
+## 0.5.0 — 已完成（2026-12-04 交付）
 
 - ✅ MQ 分发（185.6 互联面）设计评审与实现：`aip/mq.mbt` sans-I/O 队列模型（`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队）+ `AipError::Mq`（AIP-6006）+ `verify.mq_publish_within_capacity`（证明义务 20 → 21）；设计见 architecture §3.5；
 - ✅ 国密 sm 包（`sm/`，2026-12-04）：SM3（GB/T 32905）/ SM4-GCM + CBC/PKCS7（GB/T 32907）/ SM2 公钥/签名/验签（GB/T 32918）——mooncry 0.95.0 薄包装 + 前置边界校验（abort → 类型化错误）+ `SmError`（SM-1001~1008，`gbz185.sm`）；native-only（与 transport_async 同口径）；15 黑盒用例（国标 KAT / 往返 / 篡改 / 形状边界 / 错误契约）；
 - ⬜ `transport_async` mbti 契约缺口（async API 导出）跟踪工具链修复（GAP-7）。
+
+## 0.6.0 — 控制回路增强层（2026-12-08，已完成）
+
+依据融合框架（本体 + 受约束的增强层）：只在「可测量 + 可检验 + 可执行 + 可限界」时放行定量控制，否则降级为启发式并显式声明。
+
+- ✅ `control/` 新包（12 包，纯加法，**非 GB/Z 185 条文**）：`ControlTier` 三档回路由观察窗口推导；`ControlCard` 17 字段 + `audit()` 三档判定（`Incomplete` / `HeuristicOnly` / `Quantitative`）+ 12 类缺陷；
+- ✅ 错误预算：`SloSpec` + `ErrorBudget::policy()` 五档（Proceed / ThrottleRisky / Freeze / Reassess / InvestInArchitecture）+ 政策单调性证明义务；
+- ✅ 可靠性构件：`RetryBudget`（非幂等先拒、令牌后扣）、`CircuitBreaker`（min_samples + 半开单探测）、`ReplicaProfile` 共因去重与有效冗余、`EvidencePack` 11 位证据；
+- ✅ `verify` 第四档 8 函数（证明义务 21 → 29 / 验证函数 14 → 22，全部被真实调用）；
+- ✅ 质量：native 246 → 298、便携 224 → 276×3、覆盖率 96.4% → 96.8%（2010/2076）、变异 29 → 39 全 KILLED、四目标零警告；文档 control-loop.md 新增 + README/architecture/TEST_REPORT/known-gaps/AGENTS 同步；
+- ⬜ 第四档 8 条证明待 CI prove job（GAP-16）。
 
 ## 1.0 — 稳定化条件
 

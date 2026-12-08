@@ -14,6 +14,16 @@ pub fn after_register(Int32) -> Int32
 
 pub fn aic_alloc_guard(Int64, Int64) -> Bool
 
+pub fn breaker_permits(Bool, Bool) -> Bool
+
+pub fn breaker_trips(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn budget_policy_monotone(Int64, Int64, Int64) -> Bool
+
+pub fn budget_policy_rank(Int64, Int64) -> Int32
+
+pub fn budget_remaining(Int64, Int64) -> Int64
+
 pub fn clamp_i64(Int64, Int64, Int64) -> Int64
 
 pub fn clamp_keeps_above(Int64, Int64, Int64, Int64) -> Bool
@@ -40,11 +50,17 @@ pub fn mq_publish_within_capacity(Int32, Int32) -> Bool
 
 pub fn next_seq(Int64) -> Int64
 
+pub fn redundancy_effective(Int32, Int32) -> Int32
+
 pub fn register_accepts_enables_dispatch() -> Bool
 
 pub fn register_within_capacity(Int32, Int32) -> Bool
 
 pub fn replay_chain(Int64, Int64, Int64) -> Bool
+
+pub fn retry_after_charge(Int32) -> Int32
+
+pub fn retry_refill(Int32, Int32, Int32) -> Int32
 
 pub fn safe_domain_no_overflow(Int64) -> Bool
 

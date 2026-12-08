@@ -360,3 +360,205 @@ pub fn aic_alloc_guard(
 } {
   clamp_i64(next_seq(prev), 0, seg_hi) == next_seq(prev)
 }
+
+///|
+/// 第四档 1：错误预算剩余（融合框架 §4.6；控制回路层 control 包真实调用）。
+///
+/// 证明义务：total >= 0 且 consumed >= 0 时，剩余恒在 [0, total]：
+/// 预算可被超支消耗，但“剩余”永不取负、永不凭空增加——
+/// 这是「预算余额驱动动作」这条政策的算术前提。
+/// Tier-4 #1: remaining error budget — for total/consumed >= 0 the remainder
+/// stays inside [0, total]; overspend shows in consumption, never as a negative
+/// remainder. Really called by the control package.
+pub fn budget_remaining(
+  total : Int64,
+  consumed : Int64,
+) -> Int64 where {
+  proof_require: total >= 0,
+  proof_require: consumed >= 0,
+  proof_ensure: res => {
+    res >= 0 &&
+    res <= total &&
+    (
+      (consumed <= total && res == total - consumed) ||
+      (consumed > total && res == 0)
+    )
+  },
+} {
+  if consumed >= total {
+    0L
+  } else {
+    total - consumed
+  }
+}
+
+///|
+/// 第四档 2：预算政策秩（0 交付 / 2 收缩 / 3 冻结；1、4 由慢回路证据决定）。
+///
+/// 证明义务：秩与消耗/允许额的分段关系逐段对应——燃烧超过允许额两倍即冻结，
+/// 超过一倍即收缩，否则按节奏交付。秩是单调比较的载体
+/// （见 budget_policy_monotone），control 包据此把“消耗更多”翻译成“动作不更松”。
+/// Tier-4 #2: budget policy rank (0 proceed / 2 throttle / 3 freeze); the
+/// piecewise relation is proved segment by segment.
+pub fn budget_policy_rank(
+  consumed : Int64,
+  allowed : Int64,
+) -> Int32 where {
+  proof_require: consumed >= 0,
+  proof_require: allowed >= 0,
+  proof_require: allowed <= 4000000000000000000L,
+  proof_ensure: res => {
+    (consumed > allowed + allowed && res == 3) ||
+    (consumed <= allowed + allowed && consumed > allowed && res == 2) ||
+    (consumed <= allowed && res == 0)
+  },
+} {
+  if consumed > allowed + allowed {
+    3
+  } else if consumed > allowed {
+    2
+  } else {
+    0
+  }
+}
+
+///|
+/// 第四档 3：政策单调性（融合框架 §一“关键偏差可观察、动作可预测”）。
+///
+/// 证明义务：同一允许额下，消耗更多的窗口得到的政策秩不低于消耗更少的窗口——
+/// 违反单调性意味着“故障更严重反而更松懈”，那就不配称为控制回路。
+/// Tier-4 #3: policy monotonicity — under the same allowance, a window that
+/// consumed more never yields a looser action rank.
+pub fn budget_policy_monotone(
+  c1 : Int64,
+  c2 : Int64,
+  allowed : Int64,
+) -> Bool where {
+  proof_require: c1 >= 0,
+  proof_require: c1 <= c2,
+  proof_require: allowed >= 0,
+  proof_require: allowed <= 4000000000000000000L,
+  proof_ensure: res => res == true,
+} {
+  budget_policy_rank(c1, allowed) <= budget_policy_rank(c2, allowed)
+}
+
+///|
+/// 第四档 4：重试令牌扣减（融合框架 §五“重试放大”根因的算术闸门）。
+///
+/// 证明义务：毫令牌非负时，扣减后仍在 [0, 扣减前]：
+/// 不足一个令牌不扣款、不落入负数——重试预算不会被“透支成无限重试”。
+/// Tier-4 #4: retry token charge — from non-negative milli-tokens the result
+/// stays within [0, before], so an exhausted budget never goes negative.
+pub fn retry_after_charge(
+  millis : Int32,
+) -> Int32 where {
+  proof_require: millis >= 0,
+  proof_ensure: res => {
+    res >= 0 &&
+    res <= millis &&
+    ((millis >= 1000 && res == millis - 1000) || (millis < 1000 && res == 0))
+  },
+} {
+  if millis >= 1000 {
+    millis - 1000
+  } else {
+    0
+  }
+}
+
+///|
+/// 第四档 5：重试令牌补充封顶（成功按比例回补，但不产生“利息”）。
+///
+/// 证明义务：回补后不低于回补前且不超容量——令牌桶只有两种结局：
+/// 原样或变多，且永远封顶；容量不会因连续成功而漂移。
+/// Tier-4 #5: retry token refill — never below the previous balance, never
+/// above capacity.
+pub fn retry_refill(
+  millis : Int32,
+  capacity_millis : Int32,
+  refill : Int32,
+) -> Int32 where {
+  proof_require: millis >= 0,
+  proof_require: millis <= capacity_millis,
+  proof_require: refill >= 0,
+  proof_require: refill <= capacity_millis,
+  proof_ensure: res => {
+    res >= millis &&
+    res <= capacity_millis &&
+    (
+      (millis + refill <= capacity_millis && res == millis + refill) ||
+      (millis + refill > capacity_millis && res == capacity_millis)
+    )
+  },
+} {
+  if millis + refill > capacity_millis {
+    capacity_millis
+  } else {
+    millis + refill
+  }
+}
+
+///|
+/// 第四档 6：熔断判定（最小样本 + 连续失败阈值）。
+///
+/// 证明义务：熔断当且仅当样本数达门槛且连续失败达阈值——两个条件缺一不熔断，
+/// 小流量下的偶发失败不会触发全局拒绝（control 包真实调用）。
+/// Tier-4 #6: trip decision — trips iff samples reach the minimum and
+/// consecutive failures reach the threshold.
+pub fn breaker_trips(
+  failures : Int32,
+  samples : Int32,
+  threshold : Int32,
+  min_samples : Int32,
+) -> Bool where {
+  proof_require: failures >= 0,
+  proof_require: samples >= 0,
+  proof_require: failures <= samples,
+  proof_require: threshold >= 1,
+  proof_require: min_samples >= threshold,
+  proof_ensure: res => res == (samples >= min_samples && failures >= threshold),
+} {
+  samples >= min_samples && failures >= threshold
+}
+
+///|
+/// 第四档 7：熔断放行核（Open 隔离 + HalfOpen 单探测）。
+///
+/// 证明义务：放行恒等于“未熔断且无探测在途”——熔断期间没有任何调用能穿过，
+/// 半开期间最多一个探测在途，避免恢复瞬间被流量打回原形。
+/// Tier-4 #7: breaker permit — allowed iff not open and no probe in flight.
+pub fn breaker_permits(
+  open : Bool,
+  probe_in_flight : Bool,
+) -> Bool where {
+  proof_ensure: res => res == (!open && !probe_in_flight),
+} {
+  !open && !probe_in_flight
+}
+
+///|
+/// 第四档 8：冗余有效性（融合框架 §一 第三项主张的算术形式）。
+///
+/// 证明义务：只要存在共同原因，有效冗余度恒为 1；无共同原因时等于副本数。
+/// 三条同构副本共享同一配置时，可靠性收益不是 n 倍而是 1 倍——
+/// 这是对“直接套用串并联公式”的机器可查反驳（control 包真实调用）。
+/// Tier-4 #8: effective redundancy — with any common cause it is exactly 1;
+/// otherwise the copy count. A machine-checkable rebuttal of blindly applying
+/// series/parallel formulas to correlated software replicas.
+pub fn redundancy_effective(
+  common_count : Int32,
+  replicas : Int32,
+) -> Int32 where {
+  proof_require: common_count >= 0,
+  proof_require: replicas >= 0,
+  proof_ensure: res => {
+    (common_count > 0 && res == 1) || (common_count == 0 && res == replicas)
+  },
+} {
+  if common_count > 0 {
+    1
+  } else {
+    replicas
+  }
+}

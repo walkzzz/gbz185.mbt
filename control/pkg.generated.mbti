@@ -1,0 +1,317 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/gbz185.mbt/control"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "walkzzz/gbz185.mbt/wire",
+}
+
+// Values
+pub const DELIVERY_TIER_MAX_SECONDS : Int64 = 2592000
+
+pub const EVIDENCE_SLOTS : Int32 = 11
+
+pub const FAST_TIER_MAX_SECONDS : Int64 = 3600
+
+pub const RETRY_CAPACITY_MAX : Int32 = 1000000
+
+pub fn claim_supported(ArrayView[ReplicaProfile], Int32) -> Bool
+
+pub fn common_causes(ArrayView[ReplicaProfile]) -> Array[String]
+
+pub fn effective_redundancy(ArrayView[ReplicaProfile]) -> Int32
+
+// Errors
+pub(all) suberror ControlError {
+  InvalidWindow(String)
+  InvalidSlo(String)
+  InvalidBudget(String)
+  InvalidRetry(String)
+  InvalidBreaker(String)
+}
+pub fn ControlError::code(Self) -> String
+pub fn ControlError::message(Self) -> String
+pub fn ControlError::output(Self, &Logger) -> Unit
+pub fn ControlError::part(Self) -> String
+pub fn ControlError::to_json(Self) -> @json.Json
+pub fn ControlError::to_string(Self) -> String
+pub impl Show for ControlError
+pub impl @json.ToJson for ControlError
+pub impl @wire.ProtocolError for ControlError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum BreakerState {
+  Closed
+  Open
+  HalfOpen
+}
+pub fn BreakerState::as_str(Self) -> String
+pub fn BreakerState::equal(Self, Self) -> Bool
+pub fn BreakerState::not_equal(Self, Self) -> Bool
+pub fn BreakerState::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BudgetAction {
+  Proceed
+  ThrottleRisky
+  Freeze
+  Reassess
+  InvestInArchitecture
+}
+pub fn BudgetAction::as_str(Self) -> String
+pub fn BudgetAction::equal(Self, Self) -> Bool
+pub fn BudgetAction::not_equal(Self, Self) -> Bool
+pub fn BudgetAction::rank(Self) -> Int32
+pub fn BudgetAction::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardAudit {
+  verdict : ControlVerdict
+  defects : Array[ControlDefect]
+}
+pub fn CardAudit::equal(Self, Self) -> Bool
+pub fn CardAudit::not_equal(Self, Self) -> Bool
+pub fn CardAudit::to_repr(Self) -> @debug.Repr
+
+pub struct CircuitBreaker {
+  failure_threshold : Int32
+  min_samples : Int32
+  cooldown_ticks : Int32
+  mut state : BreakerState
+  mut samples : Int32
+  mut failures : Int32
+  mut open_ticks_left : Int32
+  mut probe_in_flight : Bool
+}
+pub fn CircuitBreaker::allow(Self) -> Bool
+pub fn CircuitBreaker::consecutive_failures(Self) -> Int32
+pub fn CircuitBreaker::new(failure_threshold? : Int32, min_samples? : Int32, cooldown_ticks? : Int32) -> Self raise ControlError
+pub fn CircuitBreaker::on_failure(Self) -> Unit
+pub fn CircuitBreaker::on_success(Self) -> Unit
+pub fn CircuitBreaker::open_ticks_left(Self) -> Int32
+pub fn CircuitBreaker::reset(Self) -> Unit
+pub fn CircuitBreaker::samples(Self) -> Int32
+pub fn CircuitBreaker::state(Self) -> BreakerState
+pub fn CircuitBreaker::tick(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ControlAction {
+  name : String
+  reversible : Bool
+  manual_only : Bool
+}
+pub fn ControlAction::equal(Self, Self) -> Bool
+pub fn ControlAction::new(String, reversible? : Bool, manual_only? : Bool) -> Self
+pub fn ControlAction::not_equal(Self, Self) -> Bool
+pub fn ControlAction::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ControlCard {
+  mut target : String
+  objectives : Array[String]
+  invariants : Array[String]
+  boundaries : Array[String]
+  observables : Array[Observable]
+  disturbances : Array[String]
+  actions : Array[ControlAction]
+  mut model_basis : String
+  mut hypothesis : String
+  mut envelope : SafetyEnvelope
+  stop_conditions : Array[String]
+  failure_modes : Array[String]
+  mut takeover : String
+  learning : Array[String]
+  mut owner : String
+  mut review_due : String
+  mut quantitative_claim : Bool
+}
+pub fn ControlCard::add_action(Self, ControlAction) -> Unit
+pub fn ControlCard::add_boundary(Self, String) -> Unit
+pub fn ControlCard::add_disturbance(Self, String) -> Unit
+pub fn ControlCard::add_failure_mode(Self, String) -> Unit
+pub fn ControlCard::add_invariant(Self, String) -> Unit
+pub fn ControlCard::add_learning(Self, String) -> Unit
+pub fn ControlCard::add_objective(Self, String) -> Unit
+pub fn ControlCard::add_observable(Self, Observable) -> Unit
+pub fn ControlCard::add_stop_condition(Self, String) -> Unit
+pub fn ControlCard::allows_conditional_experiment(Self) -> Bool
+pub fn ControlCard::allows_quantitative_control(Self) -> Bool
+pub fn ControlCard::audit(Self) -> CardAudit
+pub fn ControlCard::claim_quantitative(Self) -> Unit
+pub fn ControlCard::equal(Self, Self) -> Bool
+pub fn ControlCard::loop_tier(Self) -> ControlTier raise ControlError
+pub fn ControlCard::new(String) -> Self
+pub fn ControlCard::not_equal(Self, Self) -> Bool
+pub fn ControlCard::set_envelope(Self, SafetyEnvelope) -> Unit
+pub fn ControlCard::set_hypothesis(Self, String) -> Unit
+pub fn ControlCard::set_model_basis(Self, String) -> Unit
+pub fn ControlCard::set_owner(Self, String) -> Unit
+pub fn ControlCard::set_review_due(Self, String) -> Unit
+pub fn ControlCard::set_takeover(Self, String) -> Unit
+pub fn ControlCard::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ControlDefect {
+  NoObject
+  NoObjective
+  NoInvariant
+  NoObservable
+  ObservableNotMeasurable(String)
+  ObservableTooSlow(String)
+  NoAction
+  EnvelopeNotBounded
+  NoStopCondition
+  NoTakeover
+  NoOwner
+  ClaimWithoutEvidence
+}
+pub fn ControlDefect::equal(Self, Self) -> Bool
+pub fn ControlDefect::name(Self) -> String
+pub fn ControlDefect::not_equal(Self, Self) -> Bool
+pub fn ControlDefect::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ControlTier {
+  Fast
+  Delivery
+  Slow
+}
+pub fn ControlTier::as_str(Self) -> String
+pub fn ControlTier::equal(Self, Self) -> Bool
+pub fn ControlTier::not_equal(Self, Self) -> Bool
+pub fn ControlTier::of_window_seconds(Int64) -> Self raise ControlError
+pub fn ControlTier::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ControlVerdict {
+  Incomplete
+  HeuristicOnly
+  Verifiable
+  Quantitative
+}
+pub fn ControlVerdict::as_str(Self) -> String
+pub fn ControlVerdict::equal(Self, Self) -> Bool
+pub fn ControlVerdict::not_equal(Self, Self) -> Bool
+pub fn ControlVerdict::to_repr(Self) -> @debug.Repr
+
+pub struct ErrorBudget {
+  spec : SloSpec
+  mut consumed_seconds : Int64
+  mut elapsed_seconds : Int64
+  mut windows_spent : Int32
+}
+pub fn ErrorBudget::bad_seconds(Self) -> Int64
+pub fn ErrorBudget::burn_per_mille(Self) -> Int32
+pub fn ErrorBudget::close_window(Self) -> Unit
+pub fn ErrorBudget::new(SloSpec) -> Self
+pub fn ErrorBudget::policy(Self) -> BudgetAction
+pub fn ErrorBudget::record_bad(Self, Int64) -> Unit raise ControlError
+pub fn ErrorBudget::remaining_seconds(Self) -> Int64
+pub fn ErrorBudget::spec(Self) -> SloSpec
+pub fn ErrorBudget::spent_windows(Self) -> Int32
+pub fn ErrorBudget::tick(Self, Int64) -> Unit raise ControlError
+pub fn ErrorBudget::total_seconds(Self) -> Int64
+pub fn ErrorBudget::window_elapsed(Self) -> Int64
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvidencePack {
+  mut decision : String
+  alternatives : Array[String]
+  stakeholders : Array[String]
+  assumptions : Array[String]
+  mut baseline : String
+  changes : Array[String]
+  tests : Array[String]
+  release_evidence : Array[String]
+  mut residual_risk : String
+  mut acceptor : String
+  mut review_due : String
+}
+pub fn EvidencePack::add_alternative(Self, String) -> Unit
+pub fn EvidencePack::add_assumption(Self, String) -> Unit
+pub fn EvidencePack::add_change(Self, String) -> Unit
+pub fn EvidencePack::add_release_evidence(Self, String) -> Unit
+pub fn EvidencePack::add_stakeholder(Self, String) -> Unit
+pub fn EvidencePack::add_test(Self, String) -> Unit
+pub fn EvidencePack::complete_per_mille(Self) -> Int32
+pub fn EvidencePack::equal(Self, Self) -> Bool
+pub fn EvidencePack::is_complete(Self) -> Bool
+pub fn EvidencePack::missing(Self) -> Array[String]
+pub fn EvidencePack::new(String) -> Self
+pub fn EvidencePack::not_equal(Self, Self) -> Bool
+pub fn EvidencePack::residual_risk_accepted(Self) -> Bool
+pub fn EvidencePack::set_acceptor(Self, String) -> Unit
+pub fn EvidencePack::set_baseline(Self, String) -> Unit
+pub fn EvidencePack::set_residual_risk(Self, String) -> Unit
+pub fn EvidencePack::set_review_due(Self, String) -> Unit
+pub fn EvidencePack::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Observable {
+  signal : String
+  unit : String
+  window_seconds : Int64
+  source : String
+  latency_seconds : Int64
+}
+pub fn Observable::equal(Self, Self) -> Bool
+pub fn Observable::measurable(Self) -> Bool
+pub fn Observable::new(String, String, Int64, String, latency_seconds? : Int64) -> Self
+pub fn Observable::not_equal(Self, Self) -> Bool
+pub fn Observable::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReplicaProfile {
+  name : String
+  shared_dependencies : Array[String]
+}
+pub fn ReplicaProfile::equal(Self, Self) -> Bool
+pub fn ReplicaProfile::new(String, Array[String]) -> Self
+pub fn ReplicaProfile::not_equal(Self, Self) -> Bool
+pub fn ReplicaProfile::to_repr(Self) -> @debug.Repr
+
+pub struct RetryBudget {
+  capacity : Int32
+  replace_per_mille : Int32
+  mut millis : Int32
+  mut denials : Int32
+}
+pub fn RetryBudget::allow_retry(Self, Bool) -> Bool
+pub fn RetryBudget::available_millis(Self) -> Int32
+pub fn RetryBudget::available_tokens(Self) -> Int32
+pub fn RetryBudget::capacity(Self) -> Int32
+pub fn RetryBudget::denials(Self) -> Int32
+pub fn RetryBudget::exhausted(Self) -> Bool
+pub fn RetryBudget::new(capacity? : Int32, replace_per_mille? : Int32) -> Self raise ControlError
+pub fn RetryBudget::on_success(Self) -> Unit
+pub fn RetryBudget::replace_per_mille(Self) -> Int32
+pub fn RetryBudget::try_retry(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SafetyEnvelope {
+  max_change_ratio_per_mille : Int32
+  budget : String
+  permission : String
+}
+pub fn SafetyEnvelope::bounded(Self) -> Bool
+pub fn SafetyEnvelope::equal(Self, Self) -> Bool
+pub fn SafetyEnvelope::new(Int32, String, String) -> Self
+pub fn SafetyEnvelope::not_equal(Self, Self) -> Bool
+pub fn SafetyEnvelope::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SloSpec {
+  objective_per_mille : Int32
+  window_seconds : Int64
+}
+pub fn SloSpec::allowed_bad_seconds(Self) -> Int64
+pub fn SloSpec::equal(Self, Self) -> Bool
+pub fn SloSpec::new(Int32, Int64) -> Self raise ControlError
+pub fn SloSpec::not_equal(Self, Self) -> Bool
+pub fn SloSpec::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

@@ -10,7 +10,7 @@
 | GAP-1 | Windows 本地 `moon prove` 触发 moon 工具链 `\\?` mkdir 平台 bug（EACCES/EINVAL） | Windows 开发者本地跑 prove | **规避：CI prove job**（ubuntu + Z3）；本地 WSL 通道不可用（2026-12-03 实测：WSL moon 工具链已丢失）；待工具链修复 |
 | GAP-2 | mTLS 双向客户端证书受 `@tls` API 限制 | transport_async 安全面 | 等效实现：对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
 | GAP-5 | MoonBit `Compare for String` 为 shortlex（先长度后逐字符），`sort()` 不是字典序 | `urn_list` / `peer_urns` / `names` 的排序 | 文档明示 shortlex；需要字典序时自定义比较 |
-| GAP-6 | 旧覆盖率「94.8%（78/1503）」分母不可复现 | 质量数字口径 | 已统一为 native 插桩点口径：**1376/1425 = 96.6%**（2026-12-03；基线 2026-11-24：811/883 = 91.8%） |
+| GAP-6 | 旧覆盖率「94.8%（78/1503）」分母不可复现 | 质量数字口径 | 已统一为 native 插桩点口径：**2010/2076 = 96.8%**（2026-12-08；基线 2026-11-24：811/883 = 91.8%） |
 | GAP-7 | `moon info` 不覆盖 native-only 包：当前工具链（0.1.20261126）对 `supported_targets = "native"` 的包**完全不生成 `.mbti`**（2026-12-04 实测：删除 `transport_async` 的 `.mbti` 后重跑 `moon info` 未再生成，跨目标包 wire 则正常再生成）；`transport_async` 现存 `.mbti` 为旧工具链遗留 stub（仅 `package_id`，async API 缺失），`sm` 包无 `.mbti` | 下游阅读公开契约（transport_async / sm） | 以源码 doc 为准；核心不受影响；待工具链修复后补契约 |
 
 ## 功能边界
@@ -20,19 +20,22 @@
 | GAP-3 | 国密已以 sm 包交付（0.5.0，native-only，国标 KAT 验证）；MQ 分发（0.5.0）为 sans-I/O 队列模型（`aip/mq.mbt` `MqBroker`），真实 MQ 后端/传输接入属上层 | 185.6 生产部署 | sm 包 + MQ 模型均已交付（2026-12-03/04）；生产传输与后端接入属上层应用 |
 | GAP-4 | 协议栈为库形态：不含协议端点服务、编码侧与 UI | 集成方预期 | 定位即库；服务端组装属上层应用 |
 | GAP-8 | 审计事件为内存数组，进程退出即失 | 生产审计 | 持久化属上层职责 |
-| GAP-9 | 覆盖率未覆盖的 61 个插桩点（1692-1631）集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支、4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）与 0.5.0 新增 sm 包的 12 个防御分支（`sm2` 7：`bytes_lt` 长度不等臂等——调用点均固定 32 字节；`sm4` 5：前置校验后不可达的 `Err` 兜底臂等）（0.4.0 回填后自 94 收敛口径） | 覆盖率上限 | 0.5.0 实测 **96.4%（1631/1692）**（10 核心包含 sm），达成 ≥95% 目标（0.5.0-MQ：96.8%（1470/1519）；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；剩余为深层错误渲染/防御分支，不影响已测语义 |
+| GAP-9 | 覆盖率未覆盖的 66 个插桩点（2076-2010）集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支、4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）与 0.5.0 新增 sm 包的 12 个防御分支（`sm2` 7：`bytes_lt` 长度不等臂等——调用点均固定 32 字节；`sm4` 5：前置校验后不可达的 `Err` 兜底臂等）（0.4.0 回填后自 94 收敛口径） | 覆盖率上限 | 0.6.0 实测 **96.8%（2010/2076）**（11 核心包含 sm/control），达成 ≥95% 目标（0.5.0-MQ：96.8%（1470/1519）；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；剩余为深层错误渲染/防御分支，不影响已测语义 |
 | GAP-10 | 演示层数字参数为 **int32 范围**（seq 1..2147483646 / timestamp 0..2147483647）；越界由页面与 playground 双侧拒绝，不回绕 | 浏览器演示数值边界 | 文案标注「int32 演示范围」；i64 语义由 `verify` 证明覆盖（0.2.1 修复 `|0` 截断） |
 | GAP-11 | 演示层 URN 校验为 **RFC 8141 简化子集**（`urn:` 前缀、≤256、`[A-Za-z0-9._:-]`），不含完整 NSS 解析 | 演示输入校验强度 | 0.2.2 起编码/校验/流程/元数据四处统一；完整 URN 解析属上层应用 |
 | GAP-12 | 185.1 五概念域 + FRAI-01~10 接口清单为**描述性架构**（标准概念模型/接口列举），非可类型化的协议构型——本库以十包协作落地功能实质，`arch.mbt` 仅承载上游衍生 3 枚举（ArchitectureMode/GlobalModelEntity/InterconnectRole）+ `stack_part` 门面；FRAI 接口清单不作类型建模、无逐条映射表 | 期望在 arch 找到 FRAI 类型级接口的读者 | 0.3.0 定性（2026-12-02 条款级审计 Top10 #10）；不改 arch.mbt（文档动作） |
 | GAP-13 | 185.1「描述管理」方审核/更新/描述级注销流程未实现（注册表侧身份更新已于 0.3.0 按 185.3 §7.2 补齐，描述管理侧生命周期属 ACPs/描述管理系统职责） | 集成方的描述管理面 | 属上层应用（见 GAP-4 库形态）；0.3.0 补录 |
 | GAP-14 | 185.3 §9 鉴别断言模型（过程凭证包/动态挑战）未实现（0.3.0 C 批补的是 §7.2/§7.3/§8.4a 更新/解锁/原因代码主干） | 生产鉴权断言强度 | 超出本轮完善范围（方案 §5 C 批注）；路线图待定 |
+| GAP-16 | 0.6.0 `control/` 第四档 8 条证明义务（预算剩余/政策排序/政策单调/令牌扣减/成功回填/熔断判定/半开探测/有效冗余）**尚未机器证明**——本地 WSL moon 工具链丢失（2026-12-03 实测），`moon prove` 无法本地执行 | 依赖「已证明 = 已使用」链条的读者 | 8 个函数均已由 `control/` 真实调用并有单测/属性测试覆盖；证明由 CI prove job 补齐（与 GAP-1 同口径），未证前不得宣称全部机器证明 |
+| GAP-17 | `control/` 为**工程增强层，非 GB/Z 185 条文**：只提供判据与证据结构（控制卡审计/错误预算/重试预算/熔断/冗余独立性/证据包），**不做**组织治理、因果推断、真实执行器（限流/回滚/网关接线）；未覆盖 5 个防御分支（card 3、budget 2） | 期望「库 = 自动治理系统」的读者 | README/architecture/control-loop.md 均显式标注「非国标条文」；理论边界见融合框架 §9 与 control-loop.md §9 |
+| GAP-18 | `control/` 的四项已登记边界（0.6.0 融合评审 17/20 的扣分点）：① `ControlDefect` 未建模“反馈操纵”（被控对象因控制动作改变行为，如限流引发用户重试）；② `audit` 不强制“至少一条可逆动作或人工接管覆盖”（`reversible` 仅标注）；③ `EvidencePack` 只判非空，无统一关联 ID（框架要求可查找/可关联/可重现/可审计）；④ L1—L5 成熟度不入库（属组织状态判据，库只提供 L3/L4 构件） | 期望“库内自带治理完备性”的读者 | 均登记为 FCR 候选（FCR-1/2/3），按“同类失败 ≥2 次才新增条款”的纪律暂不实施；详见 [fusion-review-0.6.0.md](fusion-review-0.6.0.md) §4/§10 |
 | GAP-15 | message_id 双口径并存：协议层信封 `sender_urn#seq`（`aip/envelope.mbt`）与会话层 `session_id#seq`（`aip/session.mbt`）——两标识**有意不统一**（会话域标识保留会话关联，协议层单源为 `AipEnvelope::message_id`） | 解析 message_id 的消费方 | 0.3.0 补录（2026-12-02 审计 Top10 #9）；0.4.0 在 `AipSession::recv` 代码注释钉扎双口径定性；README FAQ「防重放契约」过度归因随 0.3.0 文档同步修正 |
 
 ## 测试口径
 
-- 测试：**native 246/246**；**js / wasm / wasm-gc 各 224/224**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。2026-12-04 实测。
-- 覆盖率：**1631/1692 = 96.4%**（native 插桩点；`moon coverage report -f full_summary` 显式传 10 个核心 trace（含 sm）；排除 transport_async/playground/examples；0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%）。
-- 变异：**29/29 KILLED**（`scripts/mutation_test.mbtx`；判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
+- 测试：**native 298/298**；**js / wasm / wasm-gc 各 276/276**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。2026-12-08 实测。
+- 覆盖率：**2010/2076 = 96.8%**（native 插桩点；`moon coverage report -f full_summary` 显式传 11 个核心 trace（含 sm/control）；排除 transport_async/playground/examples；0.5.0：1631/1692 = 96.4%；0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%）。
+- 变异：**39/39 KILLED**（`scripts/mutation_test.mbtx`；判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
-- 证明：**21 obligations / 14 verified functions**（前 20：2026-11-19，WSL + Z3 4.8.12；第 21 条 MQ 容量义务待 CI prove job，GAP-1）。
-- 页面：`node scripts/check_pages.mjs` **159 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。
+- 证明：**29 obligations / 22 verified functions**（前 20：2026-11-19，WSL + Z3 4.8.12；第 21 条 MQ 容量义务与 0.6.0 新增 8 条控制回路义务待 CI prove job，GAP-1）。
+- 页面：`node scripts/check_pages.mjs` **161 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。

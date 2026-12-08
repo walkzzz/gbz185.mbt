@@ -30,7 +30,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">185</span>
         <span class="brand-name">gbz185.mbt</span>
-        <span class="brand-ver">v0.5.0</span>
+        <span class="brand-ver">v0.6.0</span>
       </a>
       <nav id="site-nav" class="nav" aria-label="主导航">
         <a href="#features">能力</a>
@@ -64,10 +64,10 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>246 测试（native）</li>
-          <li>224 × 3 便携目标</li>
-          <li>覆盖 96.4%</li>
-          <li>变异 29 / 29</li>
+          <li>298 测试（native）</li>
+          <li>276 × 3 便携目标</li>
+          <li>覆盖 96.8%</li>
+          <li>变异 39 / 39</li>
         </ul>
       </div>
 
@@ -92,7 +92,7 @@
       <div class="section-head">
         <p class="kicker">Capabilities</p>
         <h2>协议栈该有的边界与证明</h2>
-        <p class="lede">十一个包（十个对应国标分部与公共层，sm 为国密横切包）；鉴权、工具绑定与传输全部 trait/闭包注入，协议语义不因扩展而漂移。</p>
+        <p class="lede">十二个包（七个国标分部 + 公共层 + <code>sm</code> 国密横切包 + <code>control</code> 控制回路增强层）；鉴权、工具绑定与传输全部 trait/闭包注入，协议语义不因扩展而漂移。</p>
       </div>
       <div class="feature-grid">
         <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/architecture.md" target="_blank" rel="noreferrer">
@@ -126,10 +126,13 @@
           <span class="feature-no">10</span><h3>传输扩展</h3><p>TCP NDJSON 与 TLS 对端指纹钉扎；核心 sans-I/O 零改动。</p><code>TcpChannel · TlsTcpChannel</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/migration.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">11</span><h3>形式化验证</h3><p>moon prove + Z3：14 函数 / 21 条证明义务。</p><code>@verify</code>
+          <span class="feature-no">11</span><h3>形式化验证</h3><p>moon prove + Z3：22 函数 / 29 条证明义务。</p><code>@verify</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">12</span><h3>质量门禁</h3><p>246 测试（native）/ 224 × 3 便携、覆盖率与 29/29 变异见质量节。</p><code>test · mutation</code>
+          <span class="feature-no">12</span><h3>质量门禁</h3><p>298 测试（native）/ 276 × 3 便携、覆盖率与 39/39 变异见质量节。</p><code>test · mutation</code>
+        </a>
+        <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/control-loop.md" target="_blank" rel="noreferrer">
+          <span class="feature-no">13</span><h3>控制回路（增强层，非国标）</h3><p>控制卡四档审计（可建模/可验证/仅可启发）、错误预算、重试/熔断、冗余独立性与证据包；不可测即不可控。</p><code>@control</code>
         </a>
       </div>
     </section>
@@ -355,7 +358,7 @@
         <div class="start-col">
           <div class="code">
             <div class="code-head"><span>安装</span><button type="button" class="copy" data-copy-target="cmd-install">复制</button></div>
-            <pre id="cmd-install"><code>moon add walkzzz/gbz185.mbt@0.5.0
+            <pre id="cmd-install"><code>moon add walkzzz/gbz185.mbt@0.6.0
 moon update</code></pre>
           </div>
           <div class="code">
@@ -453,17 +456,17 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <p class="lede">四目标严格模式零警告；覆盖率、变异与形式化证明均有明确口径，数字附实测日期。</p>
       </div>
       <div class="stat-grid">
-        <div class="stat"><strong>246</strong><span>测试（native）</span></div>
-        <div class="stat"><strong>224 × 3</strong><span>js / wasm / wasm-gc</span></div>
-        <div class="stat"><strong>96.4%</strong><span>核心覆盖（1631/1692）</span></div>
-        <div class="stat"><strong>29 / 29</strong><span>变异点 KILLED</span></div>
-        <div class="stat"><strong>21</strong><span>证明义务</span></div>
-        <div class="stat"><strong>10</strong><span>包（7 分部 + 公共层）</span></div>
+        <div class="stat"><strong>298</strong><span>测试（native）</span></div>
+        <div class="stat"><strong>276 × 3</strong><span>js / wasm / wasm-gc</span></div>
+        <div class="stat"><strong>96.8%</strong><span>核心覆盖（2010/2076）</span></div>
+        <div class="stat"><strong>39 / 39</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>29</strong><span>证明义务</span></div>
+        <div class="stat"><strong>11</strong><span>包（7 分部 + 公共/增强层）</span></div>
         <div class="stat"><strong>0</strong><span>核心运行时依赖</span></div>
         <div class="stat"><strong>4</strong><span>编译目标同源</span></div>
       </div>
       <div class="quality-notes">
-        <p><strong>覆盖率口径</strong>：native 插桩点 1631/1692 = 96.4%（0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%），排除 <code>transport_async</code>（Windows 路径 bug）、<code>playground</code>、<code>examples</code>；<code>moon coverage report -f full_summary</code> 实测（2026-12-04）。</p>
+        <p><strong>覆盖率口径</strong>：native 插桩点 2010/2076 = 96.8%（0.5.0：1631/1692 = 96.4%；0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%），排除 <code>transport_async</code>（Windows 路径 bug）、<code>playground</code>、<code>examples</code>；<code>moon coverage report -f full_summary</code> 实测（2026-12-08）。</p>
         <p><strong>性能实测</strong>：dispatch 113.76 ns、registry_lookup 70.75 ns、envelope 往返 1.96 µs、能力检索（1000 节点 × 8 需求）103.63 µs（native release，2026-12-03）。</p>
         <p><strong>防重放</strong>：<code>next_seq</code> 与 <code>inbox_advance</code> 由 Z3 证明，并在 <code>dispatch</code> / <code>receive</code> 真实调用；群组扇出各对端序号空间独立。</p>
         <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 导出（12 个函数），与库同一份源码；发布后另有真实浏览器验收。</p>
@@ -487,6 +490,8 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/security.md"><h3>安全说明</h3><p>威胁模型、防重放与凭证边界。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/known-gaps.md"><h3>已知边界</h3><p>真话台账：平台限制与未实现项。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/TEST_REPORT.md"><h3>测试报告</h3><p>测试矩阵、覆盖率、变异与基准。</p></a>
+        <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/production-readiness.md"><h3>上线就绪</h3><p>五域检查清单：库侧/使用方责任与放行判定。</p></a>
+        <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/acceptance.md"><h3>验收材料</h3><p>申报承诺 ↔ 实测证据对照与偏离清单。</p></a>
       </div>
     </section>
 
@@ -499,7 +504,7 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，用 <code>#export_name</code> 导出 12 个非 raise 包装函数（错误折叠为 <code>{"ok":false}</code> / false / -1）。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；同一份源码也可构建为 <code>wasm-gc</code> / <code>native</code>。</p></li>
         <li><span class="step-no">3</span><p>页面直接 <code>import</code> 并调用：编码、校验、扇出、完整流程、能力/发现匹配、AIC、路由、工具描述全部在本地完成。</p></li>
-        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 21 条证明义务、246 项测试与 29 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
+        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 29 条证明义务、298 项测试与 39 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
       </ol>
     </section>
   </main>

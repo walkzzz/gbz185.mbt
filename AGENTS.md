@@ -1,6 +1,6 @@
 # gbz185.mbt Agent Guide
 
-MoonBit 项目：**walkzzz/gbz185.mbt** —— GB/Z 185-2026《人工智能 智能体互联》协议栈（11 包：wire/arch 根包/identity/registry/capability/discovery/aip/tooling/transport_async/verify/sm）。依赖：moonbitlang/async@0.22.9、cc06b/mooncry@0.95.0（transport_async 与 sm 使用）；核心协议包零 mooncakes 依赖（sm 为 native-only，依赖 mooncry + wire）。
+MoonBit 项目：**walkzzz/gbz185.mbt** —— GB/Z 185-2026《人工智能 智能体互联》协议栈（12 包：wire/arch 根包/identity/registry/capability/discovery/aip/tooling/transport_async/verify/sm/control）。依赖：moonbitlang/async@0.22.9、cc06b/mooncry@0.95.0（transport_async 与 sm 使用）；核心协议包零 mooncakes 依赖（sm 为 native-only，依赖 mooncry + wire）。
 
 ## One-Line Summary
 
@@ -17,12 +17,12 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
-moon test --target native             # 246/246（seed 固定可复现）
-moon test --target js                 # 224/224；wasm / wasm-gc 同（transport_async / sm 为 native-only）
+moon test --target native             # 298/298（seed 固定可复现）
+moon test --target js                 # 276/276；wasm / wasm-gc 同（transport_async / sm 为 native-only）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
-node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，159 项）
+node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，161 项）
 ```
 
 覆盖率（Windows 下 `moon coverage report` 对 `transport-async` 连字符包名有路径拼接缺陷，故显式传核心 trace）：
@@ -40,8 +40,9 @@ moon coverage report -f full_summary \
   _build/native/debug/test/aip/aip.trace.source \
   _build/native/debug/test/tooling/tooling.trace.source \
   _build/native/debug/test/verify/verify.trace.source \
-  _build/native/debug/test/sm/sm.trace.source
-# 目标：>= 95%（当前 1631/1692 = 96.4%，2026-12-04 实测）
+  _build/native/debug/test/sm/sm.trace.source \
+  _build/native/debug/test/control/control.trace.source
+# 目标：>= 95%（当前 2010/2076 = 96.8%，2026-12-08 实测）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：

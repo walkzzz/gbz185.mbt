@@ -42,7 +42,7 @@ check('skip link for a11y', html.includes('class="skip-link"'));
 check('footer with project links', html.includes('class="footer"') && html.includes('mooncakes.io/docs/walkzzz/gbz185.mbt'));
 check('no external script/style CDN', !/<script[^>]+src="https?:/.test(html) && !/<link[^>]+href="https?:/.test(html));
 check('hero card live status', html.includes('id="hero-status"') && html.includes('id="hero-envelope"'));
-check('12 capability cards', (html.match(/class="feature"/g) || []).length === 12, `${(html.match(/class="feature"/g) || []).length}`);
+check('13 capability cards', (html.match(/class="feature"/g) || []).length === 13, `${(html.match(/class="feature"/g) || []).length}`);
 check('10 demo cards', (html.match(/<article class="card">/g) || []).length === 10, `${(html.match(/<article class="card">/g) || []).length}`);
 check('copy targets >= 6', (html.match(/data-copy-target="/g) || []).length >= 6);
 check('mobile nav toggle present', html.includes('id="nav-toggle"') && html.includes('aria-controls="site-nav"') && html.includes('id="site-nav"'));
@@ -84,7 +84,7 @@ for (const run of ['meta', 'flow', 'caps', 'match', 'aic', 'route', 'tool', 'her
 
 /* ---------- 文档链接与本地锚点 ---------- */
 
-for (const doc of ['architecture', 'performance', 'comparison', 'assessment', 'proposal', 'migration', 'security', 'known-gaps', 'TEST_REPORT']) {
+for (const doc of ['architecture', 'performance', 'comparison', 'assessment', 'proposal', 'migration', 'security', 'known-gaps', 'TEST_REPORT', 'production-readiness', 'acceptance']) {
   check(`docs link: ${doc}.md`, html.includes(`docs/${doc}.md`));
 }
 for (const anchor of ['features', 'demo', 'start', 'api', 'quality', 'docs', 'how', 'top']) {
@@ -96,10 +96,10 @@ for (const anchor of ['features', 'demo', 'start', 'api', 'quality', 'docs', 'ho
 const mod = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
 const version = (mod.match(/version\s*=\s*"([^"]+)"/) || [])[1] || '';
 check('version matches moon.mod', version.length > 0 && html.includes(version), version);
-check('version is 0.5.0', version === '0.5.0', version);
-check('badge numbers: tests 246 / 224 x 3', html.includes('246') && html.includes('224'));
-check('badge numbers: mutation 29 / 29', html.includes('29 / 29'));
-check('coverage number 96.4%', html.includes('96.4%'));
+check('version is 0.6.0', version === '0.6.0', version);
+check('badge numbers: tests 298 / 276 x 3', html.includes('298') && html.includes('276'));
+check('badge numbers: mutation 39 / 39', html.includes('39 / 39'));
+check('coverage number 96.8%', html.includes('96.8%'));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
 
 /* ---------- 构建 playground JS 并复制 ---------- */

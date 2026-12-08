@@ -104,3 +104,10 @@ moon update
 - **破坏性**：`AipError` 新增 `Mq(String)` 变体（code `AIP-6006`）——对 `AipError` 做穷尽 `match` 的下游编译失败，需补 `Mq` 分支；`catch { _ => }` 通配捕获不受影响。
 - `AipProtocol` / `RouteTable` / `AipEnvelope` / wire JSON 契约不变；`.mbti` diff 限于 aip 包新增与 `AipError` 变体。
 - 回滚：0.5.x 钉回 0.4.1 即得（MQ 为独立新文件，既有 API 无语义变化）。
+
+## 9. 从 0.5.x 升级到 0.6.0（纯加法新包）
+
+- 新包 `control/`（**工程增强层，非 GB/Z 185 条文**）：`ControlTier` / `ControlCard` / `Observable` / `ControlAction` / `SafetyEnvelope` / `CardAudit` / `SloSpec` / `ErrorBudget` / `BudgetAction` / `RetryBudget` / `CircuitBreaker` / `BreakerState` / `ReplicaProfile` / `EvidencePack` / `ControlError`；均需显式 `@control` 导入。
+- `verify` 追加 8 个函数（`budget_remaining` / `budget_policy_rank` / `budget_policy_monotone` / `retry_after_charge` / `retry_refill` / `breaker_trips` / `breaker_permits` / `redundancy_effective`）——纯加法。
+- 既有 11 包 API 与 wire 契约**零变更**；`control → verify + wire` 单向依赖，`aip` / `tooling` 不反向依赖，接入与否由使用方决定。
+- 回滚：0.6.x 钉回 0.5.0 即得（新包与既有 API 无耦合）。

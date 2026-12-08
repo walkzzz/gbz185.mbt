@@ -67,3 +67,26 @@ test "mq queue capacity guard" {
   assert_true(@verify.mq_publish_within_capacity(0, 1))
   assert_true(@verify.mq_publish_within_capacity(9, 10))
 }
+
+///|
+test "tier-4 control-loop cores project their specifications" {
+  assert_eq(@verify.budget_remaining(10L, 3L), 7L)
+  assert_eq(@verify.budget_remaining(10L, 10L), 0L)
+  assert_eq(@verify.budget_remaining(10L, 12L), 0L)
+  assert_eq(@verify.budget_policy_rank(0L, 5L), 0)
+  assert_eq(@verify.budget_policy_rank(6L, 5L), 2)
+  assert_eq(@verify.budget_policy_rank(11L, 5L), 3)
+  assert_true(@verify.budget_policy_monotone(1L, 9L, 5L))
+  assert_true(@verify.budget_policy_monotone(6L, 11L, 5L))
+  assert_eq(@verify.retry_after_charge(2500), 1500)
+  assert_eq(@verify.retry_after_charge(500), 0)
+  assert_eq(@verify.retry_refill(100, 1000, 250), 350)
+  assert_eq(@verify.retry_refill(900, 1000, 250), 1000)
+  assert_true(@verify.breaker_trips(3, 5, 3, 5))
+  assert_false(@verify.breaker_trips(3, 4, 3, 5))
+  assert_true(@verify.breaker_permits(false, false))
+  assert_false(@verify.breaker_permits(true, false))
+  assert_false(@verify.breaker_permits(false, true))
+  assert_eq(@verify.redundancy_effective(1, 3), 1)
+  assert_eq(@verify.redundancy_effective(0, 3), 3)
+}
