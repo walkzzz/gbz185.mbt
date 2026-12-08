@@ -57,7 +57,7 @@
 | 4. 版本号与变更日志 | ✅ `0.2.0` + CHANGELOG |
 | 5. 版本标签 | ⬜ 待打 `v0.2.0` |
 | 6. 正式发布 | ⬜ **由 walkzzz 亲自执行**（既定约定） |
-| 7. 版本文档更新 | ⬜ 发布后同步 mooncakes.io/docs |
+| 7. 版本文档更新 | ⬜ 待同步 mooncakes.io/docs 页面 |
 
 ## 5. 测试手段清单
 
@@ -92,11 +92,11 @@
 - 规模：**12 包**（新增 sm、control），四目标 --deny-warn 零警告
 - 测试：native **298/298**，js / wasm / wasm-gc 各 **276/276**（差额 22 = 	ransport_async 7 + sm 15，native-only）
 - 覆盖率：**2010/2076 = 96.8%**（11 包插桩点；control/card 109/112 等，未覆盖 66 点为防御/不可达分支）
-- 变异：**39/39 KILLED**，并已入 CI mutation job 硬门禁（survived=0 + aseline restored 双条件 + git diff --exit-code -- '*.mbt'）
+- 变异：**39/39 KILLED**，并已入 CI mutation job 硬门禁（survived=0 + baseline restored 双条件 + git diff --exit-code -- '*.mbt'）
 - 证明：**29 条义务 / 22 个函数**（20 条已于 2026-11-19 机器证明；9 条待 CI prove job 首跑，GAP-16）
 - 页面：**161 项 PASS**（含 12 导出、URN/MCP 语义、13 特性卡、文档链接含 production-readiness）
 - 契约：moon info 后 .mbti 纯加法，CI contract job 守护
-- 新增评审：usion-review-0.6.0.md（17/20 可实施，公开 3 处扣分）
+- 新增评审：fusion-review-0.6.0.md（17/20 可实施，公开 3 处扣分）
 
 ### 7.1 九维评分（0.6.0）
 
@@ -131,8 +131,8 @@
 | --- | --- |
 | 1. 全量自动化测试 | ✅ 298 native / 276×3 |
 | 2. 代码质量门禁 | ✅ 本报告 PASS（94/100） |
-| 3. 产物构建与校验 | ⬜ 待 moon publish --dry-run（维护者执行） |
+| 3. 产物构建与校验 | ✅ `moon publish` 已执行（2026-12-08，发布 0.6.0） |
 | 4. 版本号与变更日志 | ✅ 0.6.0 + CHANGELOG |
-| 5. 版本标签 | ⬜ 待打 0.6.0 |
-| 6. 正式发布 | ⬜ 由维护者经 elease.yml 手动触发 |
-| 7. 版本文档更新 | ⬜ 发布后同步 mooncakes.io/docs |
+| 5. 版本标签 | ⬜ 待打 `v0.6.0`（GitHub Release 走 `release.yml`） |
+| 6. 正式发布 | ✅ 0.6.0 已发布至 mooncakes.io（2026-12-08） |
+| 7. 版本文档更新 | ⬜ 待同步 mooncakes.io/docs 页面 |
