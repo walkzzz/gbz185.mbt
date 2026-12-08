@@ -1,12 +1,6 @@
 MIT License
 
 Copyright (c) 2026 蒋本雄 (walkzzz)
-Portions copyright (c) Huawei, Inc. and its affiliates.
-
-This project is a MoonBit port of protocol assets extracted from
-[UCToo/agentskills-runtime](https://atomgit.com/UCToo/agentskills-runtime)
-(Cangjie implementation, MIT License); copyright, license and attribution
-are retained in accordance with the original license.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
