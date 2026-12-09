@@ -6,6 +6,9 @@ package "walkzzz/gbz185.mbt/examples/echo_demo"
 // Errors
 
 // Types and methods
+type AcceptAnyCredential
+
+type DemoSigner
 
 // Type aliases
 

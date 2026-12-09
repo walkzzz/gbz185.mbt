@@ -1,49 +1,92 @@
-# gbz185.mbt 项目申报书（MoonBit 开源大赛 · 十二月黑客松 · 整改重报版）
+# gbz185.mbt 项目申报书（MoonBit 开源大赛・十二月黑客松・整改重报版）
 
-> 本版重点回应组委会《未通过报名初审》所列四项关切（§2–§3）。本次仅改许可与分发合规、构建链与文档，**库代码零改动**，版本仍 `0.6.0`（未重新发布 mooncakes）。
+> 本版在 0.6.0 的基础上分两批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47。
 
 ## 1. 基础信息
 
-- **项目名称**：gbz185.mbt — GB/Z 185-2026《人工智能 智能体互联》七部分协议栈的 MoonBit 实现。
-- **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
-- **仓库与提交**：<https://github.com/walkzzz/gbz185.mbt>，`main` = `c40500c`（本次整改提交 `bc6b8d7`、`d3a3e07`）。
-- **版本与演示**：`0.6.0`（mooncakes.io，2026-12-08）；在线演示 <https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
-- **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
-- **许可证**：本项目代码 MIT；分发产物中的 `moonbitlang/core` 编译输出按 Apache-2.0 随附正文与 NOTICE；行为准则 `CODE_OF_CONDUCT.md` 适用 CC BY 4.0。
-- **项目简介**：按 GB/Z 185.1–185.7 逐分部建模，落成 12 个 MoonBit 包——身份码、注册鉴权、能力描述与匹配、发现、信封与防重放、群组扇出、工具调用、国密套件（SM2/SM3/SM4）、统一错误契约与形式化证明函数；0.6.0 增一层受约束的控制回路增强层（SLO / 错误预算 / 重试预算 / 熔断 / 冗余独立性 / 证据包，明确标注非国标条文）。核心 sans-I/O、零第三方运行时依赖，同一份源码四目标（native / js / wasm / wasm-gc）编译，并直接产出浏览器演示页。
 
-## 2. 对组委会四项关切的逐条回应
+
+* **项目名称**：gbz185.mbt — GB/Z 185-2026《人工智能 智能体互联》七部分协议栈的 MoonBit 实现。
+
+* **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
+
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = `6953483`（许可整改 `bc6b8d7`、`d3a3e07` → `6953483`；0.6.1 鉴别断言提交见仓库最新 commit）。
+
+* **版本与演示**：源码 `0.6.1`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+
+* **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
+
+* **许可证**：本项目代码 MIT；分发产物中的 `moonbitlang/core` 编译输出按 Apache-2.0 随附正文与 NOTICE；行为准则 `CODE_OF_CONDUCT.md` 适用 CC BY 4.0。
+
+* **项目简介**：按 GB/Z 185.1–185.7 逐分部建模，落成 12 个 MoonBit 包 —— 身份码、注册鉴权、能力描述与匹配、发现、信封与防重放、群组扇出、工具调用、国密套件（SM2/SM3/SM4）、统一错误契约与形式化证明函数；0.6.0 增一层受约束的控制回路增强层（SLO / 错误预算 / 重试预算 / 熔断 / 冗余独立性 / 证据包，明确标注非国标条文）。核心 sans-I/O、零第三方运行时依赖，同一份源码四目标（native /js/wasm /wasm-gc）编译，并直接产出浏览器演示页。
+
+## 2. 对组委会关切的逐条回应
 
 **汇总**
 
-| # | 组委会关切 | 处置状态 | 落点 | 复验 |
-| --- | --- | --- | --- | --- |
-| 1 | `docs/playground.js` 分发 core 编译代码，未携带 Apache-2.0 正文与适用的 IDEA NOTICE 归属（根 MIT + 依赖名表 ≠ §4(a)(d)） | 已闭环 | `LICENSES/Apache-2.0.txt`、`NOTICE`、`docs/licenses/`、产物许可头 | `node scripts/check_licensing.mjs` |
-| 2 | 上游 MIT 版权文字已从根 LICENSE 移除，仅存于 `proposal.md` / `CHANGELOG.md`（本轮未据此判定遗漏，属提示） | 已闭环 | `THIRD_PARTY_NOTICES.md` §3 | LIC9 |
-| 3 | `CODE_OF_CONDUCT.md` 改编来源已标明，但未明示适用 CC BY 4.0 | 已闭环 | 该文件「归属」节 | LIC6 |
-| 4 | 未找到覆盖上述缺项的另行授权 | 已闭环（不依赖授权，补齐缺项本身） | §2.1–§2.3 全部落点 | LIC1–LIC9 |
 
-### 2.1 分发合规：Apache-2.0 §4(a) 正文与 §4(d) NOTICE
 
-- **事实确认（接受关切）**：`docs/playground.js`（427 KB）由 `moon build --target js --release playground` 生成，正文含 `_M0TPC28internal7strconv9FloatInfo` 等 core 符号，原文件无任何许可声明；`THIRD_PARTY_NOTICES.md` 当时只有一张依赖名表，确实不构成 §4(a)/(d) 的履行。
-- **整改（四件套 + 一条链）**：
-  1. `LICENSES/Apache-2.0.txt`：11,367 B，取自工具链 `~/.moon/lib/core/LICENSE` 的逐字原文，未改写。
-  2. 根 `NOTICE`：12,710 B = 适用范围声明 + `moonbitlang/core` NOTICE 正文 11,834 B（含 `This product includes software developed at International Digital Economy Academy (https://www.idea.edu.cn/).` 及 fdlibm/v8/Go/musl/Arm/FreeBSD 改编声明与各自许可证全文），逐字保留。
-  3. `docs/licenses/`：站点即产物分发目录，放同一组文件（Apache 正文 / NOTICE / 本项目 MIT / 第三方声明 / `notice-source.json`），使接收者拿到 JS 的同级即可拿到正文与归属；`playground.wasm` 无法内嵌注释，以此方式满足 §4(a)/(d)。
-  4. 产物许可头：`docs/playground.js` 首部注入 `/*! @license gbz185.mbt */`（声明含 core 编译输出、Apache-2.0、正文与 NOTICE 路径），由 `scripts/license_banner.mjs` 幂等注入——`check_pages.mjs` 在每次 `copyFileSync` 后调用，`pages.yml` 在复制到 `_site/` 后再调用一次，重建不丢头。
-- **§4(b) 不适用声明**：未修改 `moonbitlang/core` 任何文件，仅调用其公开 API 并由官方工具链编译，故无「修改文件声明」义务。
-- **复验**：`node scripts/check_licensing.mjs`（LIC1/LIC2/LIC4/LIC5）＋线上核实：`https://walkzzz.github.io/gbz185.mbt/licenses/Apache-2.0.txt` 200 / 11,367 B / 含 END OF TERMS；`.../licenses/NOTICE` 200 / 12,710 B / 含 IDEA 行；`.../playground.js` 200 且首行为许可头。
+| # | 组委会关切                                                                                            | 处置状态              | 落点                                                        | 复验                                 |
+| - | ------------------------------------------------------------------------------------------------ | ----------------- | --------------------------------------------------------- | ---------------------------------- |
+| 1 | `docs/playground.js` 分发 core 编译代码，未携带 Apache-2.0 正文与适用的 IDEA NOTICE 归属（根 MIT + 依赖名表 ≠ §4 (a)(d)） | 已闭环               | `LICENSES/Apache-2.0.txt`、`NOTICE`、`docs/licenses/`、产物许可头 | `node scripts/check_licensing.mjs` |
+| 2 | 上游 MIT 版权文字已从根 LICENSE 移除，仅存于 `proposal.md` / `CHANGELOG.md`（本轮未据此判定遗漏，属提示）                      | 已闭环               | `THIRD_PARTY_NOTICES.md` §3                               | LIC9                               |
+| 3 | `CODE_OF_CONDUCT.md` 改编来源已标明，但未明示适用 CC BY 4.0                                                    | 已闭环               | 该文件「归属」节                                                  | LIC6                               |
+| 4 | 未找到覆盖上述缺项的另行授权                                                                                   | 已闭环（不依赖授权，补齐缺项本身） | §2.1–§2.3 全部落点                                            | LIC1–LIC9                          |
+| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.6.1 实现 + 承诺进入路线图） | `registry/assertion.mbt`（§9 三段式）、`examples/echo_demo` 端到端 | `registry/assertion_test.mbt` 10 条；`moon test` 308/308 |
+
+### 2.5 身份鉴别断言（185.3 §9）：从「范围外」改为「已实现」
+
+**接受驳回理由**：上一版申报书 §8「未做」明确写着「185.3 §9 鉴别断言（GAP-14）」，注册鉴权接口只到 `authenticate(urn, cai_ref) -> Bool` ——**凭证验证与会话之间没有断言载体**，「验过凭证」这件事无法传递到「允许这条会话」的判定上。驳回成立。
+
+**0.6.1 实现（`registry/assertion.mbt`，三段式）**：
+
+1. **过程凭证验证**：`issue_assertion` 先查主体 Active、凭证未过期（`now > expires_at` 即 `CredentialExpired`）、`CAIVerifier.verify(cai_ref)` 通过（否则 `CredentialDenied`），失败一律记 `AuthenticationDenied` 审计事件。
+2. **鉴别断言签发**：`AuthAssertion` 携带主体 URN、AIC、会话 ID、nonce、`iat`/`exp`、`auth_epoch` 与 MAC；签名对象是固定字段顺序的规范串 `gbz185.3/assertion@1\nsubject=…\naic=…\nsession=…\nnonce=…\niat=…\nexp=…\nepoch=…`，通过注入的 `AssertionSigner`（HMAC-SM3 / SM2 均可接入）签署。断言有效期必须有界：`ttl <= 0` 直接拒绝。
+3. **会话授权衔接**：`authorize_session(assertion, signer, session_id, now)` 依次校验签名 → 有效期（边界时刻有效，与凭证同口径）→ 主体仍在册且 Active → 世代一致 → 会话绑定 → nonce 未消耗，全通过才消耗 nonce（单次使用，重放记为 `Replayed`）。生命周期变更（`lock`/`unlock`/`update`/`revoke`/`renew`）推进 `auth_epoch`，**已签发的旧断言立即失效**，无需等过期。
+
+**可复现证据**：`moon run examples/echo_demo` 输出 `Assertion: subject=… session=demo-session exp=1300` / `Authorized session: true` / `Replay rejected: true`；`registry/assertion_test.mbt` 10 条覆盖正例、凭证拒绝、有效期边界、会话绑定、重放、篡改签名、锁定/注销后失效、未注册/未激活、非正 ttl、凭证过期。
+
+**仍不做的部分（明示边界，不藏）**：动态挑战（challenge-response）与非确定性随机源不在库内生成——本库 sans-I/O，时钟/签名/随机数全部注入，挑战由接入方产生后随 `session_id`/`nonce` 绑定校验；与 GAP-2（mTLS 交接入方）同一处置口径，登记于 `known-gaps.md` GAP-14 边界栏。
+
+**承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。0.6.x 计划补 challenge-response 的**结构**（挑战对象 + 一次性应答位），不承诺在库内实现密码学随机源。
+
+### 2.1 分发合规：Apache-2.0 §4 (a) 正文与 §4 (d) NOTICE
+
+
+
+* **事实确认（接受关切）**：`docs/playground.js`（427 KB）由 `moon build --target js --release playground` 生成，正文含 `_M0TPC28internal7strconv9FloatInfo` 等 core 符号，原文件无任何许可声明；`THIRD_PARTY_NOTICES.md` 当时只有一张依赖名表，确实不构成 §4 (a)/(d) 的履行。
+
+* **整改（四件套 + 一条链）**：
+
+1. `LICENSES/Apache-2.0.txt`：11,367 B，取自工具链 `~/.moon/lib/core/LICENSE` 的逐字原文，未改写。
+
+2. 根 `NOTICE`：12,710 B = 适用范围声明 + `moonbitlang/core` NOTICE 正文 11,834 B（含 `This product includes software developed at International Digital Economy Academy (https://www.idea.edu.cn/).` 及 fdlibm/v8/Go/musl/Arm/FreeBSD 改编声明与各自许可证全文），逐字保留。
+
+3. `docs/licenses/`：站点即产物分发目录，放同一组文件（Apache 正文 / NOTICE / 本项目 MIT / 第三方声明 / `notice-source.json`），使接收者拿到 JS 的同级即可拿到正文与归属；`playground.wasm` 无法内嵌注释，以此方式满足 §4 (a)/(d)。
+
+4. 产物许可头：`docs/playground.js` 首部注入 `/*! @license gbz185.mbt */`（声明含 core 编译输出、Apache-2.0、正文与 NOTICE 路径），由 `scripts/license_banner.mjs` 幂等注入 ——`check_pages.mjs` 在每次 `copyFileSync` 后调用，`pages.yml` 在复制到 `_site/` 后再调用一次，重建不丢头。
+
+* **§4 (b) 不适用声明**：未修改 `moonbitlang/core` 任何文件，仅调用其公开 API 并由官方工具链编译，故无「修改文件声明」义务。
+
+* **复验**：`node scripts/check_licensing.mjs`（LIC1/LIC2/LIC4/LIC5）＋线上核实：`https://walkzzz.github.io/gbz185.mbt/licenses/Apache-2.0.txt` 200 / 11,367 B / 含 END OF TERMS；`.../licenses/NOTICE` 200 / 12,710 B / 含 IDEA 行；`.../playground.js` 200 且首行为许可头。
 
 ### 2.2 上游 MIT 署名与许可全文
 
-- **事实确认**：提交 `f564db7` 为让 GitHub 识别标准 MIT，把上游版权行移出根 `LICENSE`，此后上游 MIT 仅以一句话形式散落在 `docs/proposal.md` 第 52 行，缺少许可全文——不满足 MIT「在所有副本或实质性部分中保留版权声明与许可声明」。
-- **整改**：`THIRD_PARTY_NOTICES.md` §3 新增专节，含上游项目名与链接、`Copyright (c) Huawei, Inc. and its affiliates.`、MIT 许可全文（代码块逐字）、以及自有部分（`Copyright (c) 2026 蒋本雄 (walkzzz)`）与上游部分的许可关系。根 `LICENSE` 保持标准 MIT 文本不动（避免破坏 GitHub 许可识别）。
-- **复验**：LIC9 断言该版权行在 `THIRD_PARTY_NOTICES.md` 中有权威落点；LIC3 断言 MIT 全文（`Permission is hereby granted, free of charge`）在位。
+
+
+* **事实确认**：提交 `f564db7` 为让 GitHub 识别标准 MIT，把上游版权行移出根 `LICENSE`，此后上游 MIT 仅以一句话形式散落在 `docs/proposal.md` 第 52 行，缺少许可全文 —— 不满足 MIT「在所有副本或实质性部分中保留版权声明与许可声明」。
+
+* **整改**：`THIRD_PARTY_NOTICES.md` §3 新增专节，含上游项目名与链接、`Copyright (c) Huawei, Inc. and its affiliates.`、MIT 许可全文（代码块逐字）、以及自有部分（`Copyright (c) 2026 蒋本雄 (walkzzz)`）与上游部分的许可关系。根 `LICENSE` 保持标准 MIT 文本不动（避免破坏 GitHub 许可识别）。
+
+* **复验**：LIC9 断言该版权行在 `THIRD_PARTY_NOTICES.md` 中有权威落点；LIC3 断言 MIT 全文（`Permission is hereby granted, free of charge`）在位。
 
 ### 2.3 行为准则的 CC BY 4.0 明示
 
-- **整改**：`CODE_OF_CONDUCT.md` 归属节补充——Contributor Covenant 2.1 原文以 CC BY 4.0 发布，**本改编文本同样以 CC BY 4.0 授权**（附许可链接），未附加非商业 / `NoDerivatives` / `ShareAlike` 限制；并声明该许可仅覆盖本文件，不改变代码与文档的 MIT。
-- **复验**：LIC6 断言 `CC BY 4.0` 字样存在。
+
+
+* **整改**：`CODE_OF_CONDUCT.md` 归属节补充 ——Contributor Covenant 2.1 原文以 CC BY 4.0 发布，**本改编文本同样以 CC BY 4.0 授权**（附许可链接），未附加非商业 / `NoDerivatives` / `ShareAlike` 限制；并声明该许可仅覆盖本文件，不改变代码与文档的 MIT。
+
+* **复验**：LIC6 断言 `CC BY 4.0` 字样存在。
 
 ### 2.4 关于「另行授权」
 
@@ -53,70 +96,144 @@
 
 `scripts/check_licensing.mjs`，**LIC1–LIC9 / 27 条判据**，已接入 CI `check` job 与 Pages 部署前校验：
 
-| 判据 | 内容 |
-| --- | --- |
-| LIC1 | Apache-2.0 正文存在且完整（含 `END OF TERMS AND CONDITIONS`，>10 KB） |
-| LIC2 | NOTICE 与 `docs/licenses/notice-source.json` 记录的 sha256 一致（正文 + 全文双校验，防静默改动）；且当前工具链 `~/.moon/lib/core/NOTICE` 提到的**每个改编文件路径**都已收入本 NOTICE |
-| LIC3 | `THIRD_PARTY_NOTICES.md` 含 §4(a)/§4(d) 落点映射、组件表、上游 MIT 全文 |
-| LIC4 | `docs/licenses/` 四件套与根文件**字节一致**（防止只改一处的半更新） |
-| LIC5 | 产物首部许可头在位，且指向 `./licenses/Apache-2.0.txt` 与 `./licenses/NOTICE` |
-| LIC6–LIC9 | CoC 明示 CC BY 4.0；首页可见归属；`moon.mod` 与 `LICENSE` 自洽；上游版权行有权威落点 |
 
-> 边界：LIC2 **不承诺**「与工具链副本逐字相同」——工具链升级会让逐字比对必然变红；它承诺的是「不漏任何改编文件路径」。该判据已用临时 `HOME` 注入 `newpkg/newfile.mbt` 反证：缺则 26/27 FAIL。首次 CI 运行正是因逐字比对在 runner 的新工具链上变红，遂改为路径覆盖判定（`d3a3e07`）。
+
+| 判据        | 内容                                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| LIC1      | Apache-2.0 正文存在且完整（含 `END OF TERMS AND CONDITIONS`，>10 KB）                                                                               |
+| LIC2      | NOTICE 与 `docs/licenses/notice-source.json` 记录的 sha256 一致（正文 + 全文双校验，防静默改动）；且当前工具链 `~/.moon/lib/core/NOTICE` 提到的**每个改编文件路径**都已收入本 NOTICE |
+| LIC3      | `THIRD_PARTY_NOTICES.md` 含 §4 (a)/§4 (d) 落点映射、组件表、上游 MIT 全文                                                                              |
+| LIC4      | `docs/licenses/` 四件套与根文件**字节一致**（防止只改一处的半更新）                                                                                             |
+| LIC5      | 产物首部许可头在位，且指向 `./licenses/Apache-2.0.txt` 与 `./licenses/NOTICE`                                                                          |
+| LIC6–LIC9 | CoC 明示 CC BY 4.0；首页可见归属；`moon.mod` 与 `LICENSE` 自洽；上游版权行有权威落点                                                                             |
+
+> 边界：LIC2 
+>
+> **不承诺**
+>
+> 「与工具链副本逐字相同」—— 工具链升级会让逐字比对必然变红；它承诺的是「不漏任何改编文件路径」。该判据已用临时 
+>
+> `HOME`
+>
+>  注入 
+>
+> `newpkg/newfile.mbt`
+>
+>  反证：缺则 26/27 FAIL。首次 CI 运行正是因逐字比对在 runner 的新工具链上变红，遂改为路径覆盖判定（
+>
+> `d3a3e07`
+>
+> ）。
 
 ## 4. 工程证据（可复跑）
 
-| 门禁 | 结果 | 命令 |
-| --- | --- | --- |
-| 四目标零警告 | 通过 | `moon check --deny-warn --target all` |
-| 测试 | native **298/298**；js/wasm/wasm-gc 各 **276/276**（差 22 = `transport_async` 7 + `sm` 15） | `moon test --target <t>` |
-| 覆盖率 | **2010/2076 = 96.8%**（11 包插桩点，口径可复算） | `moon coverage analyze` |
-| 变异矩阵 | **39/39 KILLED**（CI 硬门禁） | `moon run scripts/mutation_test.mbtx` |
-| 形式化验证 | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16） | `moon prove` |
-| 页面门禁 | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP·URN·MCP 语义 / 产物许可头） | `node scripts/check_pages.mjs` |
-| 许可与分发 | **27 条判据 PASS** | `node scripts/check_licensing.mjs` |
 
-CI `ci.yml` **11 job 全绿**：run [`48273475203`](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
+
+| 门禁     | 结果                                                                                     | 命令                                    |
+| ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
+| 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
+| 测试     | native **308/308**；js/wasm/wasm-gc 各 **286/286**（差 22 = `transport_async` 7 + `sm` 15） | `moon test --target <t>`              |
+| 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 复算；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口；新增 `registry/assertion.mbt` 67/76 = 88.2%） | `moon coverage report -f summary`     |
+| 变异矩阵   | **47/47 KILLED**（含 §9 新增 M40–M47 八点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性） | `moon run scripts/mutation_test.mbtx` |
+| 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
+| 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
+| 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |
+
+CI `ci.yml` **11 job 全绿**：run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)（0.6.0 时期；0.6.1 的本地门禁复跑于 2026-12-09，CI 将在本次提交后重跑）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
 
 ## 5. 国标七部分 → 代码映射
 
-| 分册 | 包 | 关键 API / 机制 |
-| --- | --- | --- |
-| 185.1 总体 | `arch` | 分层单向依赖、`ProtocolError(part/code/message)` 统一契约 |
-| 185.2 身份码 | `identity` | `aic_parse` / `aic_validate`：逐字符状态机、标准形态、栈段前缀 |
-| 185.3 注册鉴权 | `registry` | AIC 分配、凭证有效期与续期、容量防护、审计事件、长度剪枝检索 |
-| 185.4 能力描述 | `capability` | `covers` / `covers_any` / `missing` / `count`，剪枝与覆盖判定等价 |
-| 185.5 发现 | `discovery` | 可见性 + 能力双过滤，单节点原子判定与批量检索同源 |
-| 185.6 信封分发 | `aip` | 信封编解码、单调序号防重放、独立序号空间会话、`MqBroker` FIFO + 背压不静默丢消息 |
-| 185.7 工具调用 | `tooling` | `ToolDescriptor` 单源模型、`ToolRegistry` 调用日志、MCP 视图、表 1–6 格式 |
-| 公共层 | `wire` `verify` `sm` `transport_async` `control` | 严格 JSON 三分型、29 条证明义务、国密 KAT、TLS 指纹钉扎、控制卡四档审计 |
+
+
+| 分册         | 包                                                | 关键 API / 机制                                               |
+| ---------- | ------------------------------------------------ | --------------------------------------------------------- |
+| 185.1 总体   | `arch`                                           | 分层单向依赖、`ProtocolError(part/code/message)` 统一契约            |
+| 185.2 身份码  | `identity`                                       | `aic_parse` / `aic_validate`：逐字符状态机、标准形态、栈段前缀             |
+| 185.3 注册鉴权 | `registry`                                       | AIC 分配、凭证有效期与续期、容量防护、审计事件、长度剪枝检索、**§9 鉴别断言**（`issue_assertion` → `authorize_session`，epoch/nonce/签名） |
+| 185.4 能力描述 | `capability`                                     | `covers` / `covers_any` / `missing` / `count`，剪枝与覆盖判定等价   |
+| 185.5 发现   | `discovery`                                      | 可见性 + 能力双过滤，单节点原子判定与批量检索同源                                |
+| 185.6 信封分发 | `aip`                                            | 信封编解码、单调序号防重放、独立序号空间会话、`MqBroker` FIFO + 背压不静默丢消息         |
+| 185.7 工具调用 | `tooling`                                        | `ToolDescriptor` 单源模型、`ToolRegistry` 调用日志、MCP 视图、表 1–6 格式 |
+| 公共层        | `wire` `verify` `sm` `transport_async` `control` | 严格 JSON 三分型、29 条证明义务、国密 KAT、TLS 指纹钉扎、控制卡四档审计              |
 
 ## 6. 移植与本次变更
 
-- **上游**：`agentskills-runtime`（仓颉），<https://gitcode.com/UCToo/agentskills-runtime>，MIT，`Copyright (c) Huawei, Inc. and its affiliates.`；仅取协议要素，**不移植**调度 / skills 体系 / 端点服务。
-- **修改**：MoonBit 原生包结构；改 sans-I/O（时间戳/传输/`CAIVerifier` 注入）；错误改为 `ProtocolError` 类型化契约（错误码稳定，含 `CTL-1001`~`CTL-1005`）；Int64 字段显式 `Json::number`；新增上游没有的形式化验证、变异矩阵、覆盖率管线、页面门禁、`.mbti` 漂移检查、控制回路四档判据。
-- **本次提交**：`bc6b8d7`（许可整改主体，`check_pages` 161→162）、`d3a3e07`（NOTICE 改用上游 core main 190 行 + `notice-source.json`，LIC2 改判定）、`c40500c`（本申报书 + README 索引）。**未改动**任何 `*.mbt`、版本号与已发布产物行为。
+
+
+* **上游**：`agentskills-runtime`（仓颉），[https://gitcode.com/UCToo/agentskills-runtime](https://gitcode.com/UCToo/agentskills-runtime)，MIT，`Copyright (c) Huawei, Inc. and its affiliates.`；仅取协议要素，**不移植**调度 /skills 体系 / 端点服务。
+
+* **修改**：MoonBit 原生包结构；改 sans-I/O（时间戳 / 传输 /`CAIVerifier` 注入）；错误改为 `ProtocolError` 类型化契约（错误码稳定，含 `CTL-1001`\~`CTL-1005`）；Int64 字段显式 `Json::number`；新增上游没有的形式化验证、变异矩阵、覆盖率管线、页面门禁、`.mbti` 漂移检查、控制回路四档判据。
+
+* **本次提交**：`bc6b8d7`（许可整改主体，`check_pages` 161→162）、`d3a3e07`（NOTICE 改用上游 core main 190 行 + `notice-source.json`，LIC2 改判定）、`c40500c`（本申报书 + README 索引）。**未改动**任何 `*.mbt`、版本号与已发布产物行为。
 
 ## 7. 复现
 
-```bash
+
+
+```
 git clone https://github.com/walkzzz/gbz185.mbt.git && cd gbz185.mbt
-moon run examples/echo_demo                 # 30 秒：identity → capability → aip → 扇出 → 会话状态
-node scripts/check_licensing.mjs            # 27 条许可判据（本次整改）
-node scripts/license_banner.mjs --check docs/playground.js
-node scripts/check_pages.mjs                # 162 项（会重建 docs/playground.js）
+
+moon run examples/echo\_demo                 # 30 秒：identity → capability → aip → 扇出 → 会话状态
+
+node scripts/check\_licensing.mjs            # 27 条许可判据（本次整改）
+
+node scripts/license\_banner.mjs --check docs/playground.js
+
+node scripts/check\_pages.mjs                # 162 项（会重建 docs/playground.js）
+
 moon check --deny-warn --target all && moon test --target native
-bash scripts/local_ci.sh                    # 全套（含变异矩阵，慢）
+
+bash scripts/local\_ci.sh                    # 全套（含变异矩阵，慢）
 ```
 
 ## 8. 计划与边界
 
-- **计划**：0.6.x 补齐 CI 9 条待证义务（GAP-16）、`transport_async` `.mbti` 缺口跟踪（GAP-7）；1.0 前完成跨版本升级/回滚实证与一轮外部互操作一致性测试（当前全部为自测口径）。
-- **未做**：mTLS 双向证书（以证书 SHA-256 指纹钉扎等效，GAP-2）；185.1 描述管理侧流程（GAP-13）、185.3 §9 鉴别断言（GAP-14）；控制层组织侧（GAP-17）。
-- **不承诺**：96.8% 覆盖率不是正确性证明；`moon prove` 尚有 9 条未转绿。
+
+
+* **计划**：0.6.x 补齐 CI 9 条待证义务（GAP-16）、`transport_async` `.mbti` 缺口跟踪（GAP-7）；1.0 前完成跨版本升级 / 回滚实证与一轮外部互操作一致性测试（当前全部为自测口径）。
+
+* **未做**：mTLS 双向证书（以证书 SHA-256 指纹钉扎等效，GAP-2）；185.1 描述管理侧流程（GAP-13）；§9 断言内的动态挑战与非确定性随机源（结构与边界见 §2.5，GAP-14 已改为「已实现 + 边界明示」）；控制层组织侧（GAP-17）。
+
+* **不承诺**：96.8% 覆盖率不是正确性证明；`moon prove` 尚有 9 条未转绿。
 
 ## 9. AI 使用说明
 
-架构、实现、测试补全与文档撰写使用 AI 辅助（MoonBit 官方助手 + 通用大模型）；标准条文核对（七部分 237 条）、工具链事实确认、门禁与验收结论由人工拍板；验收以实测门禁为准（逐条对照见 `acceptance.md`）。未提交任何未经授权的私有/闭源/商业代码或来源不明内容。
+架构、实现、测试补全与文档撰写使用 AI 辅助（MoonBit 官方助手 + 通用大模型）；标准条文核对（七部分 237 条）、工具链事实确认、门禁与验收结论由人工拍板；验收以实测门禁为准（逐条对照见 `acceptance.md`）。未提交任何未经授权的私有 / 闭源 / 商业代码或来源不明内容。
 
-> 附件：`README.md`、`architecture.md`、`acceptance.md`、`GATE_REPORT.md`、`TEST_REPORT.md`、`performance.md`、`known-gaps.md`（GAP-1…18）、`licensing-review.md`、`../THIRD_PARTY_NOTICES.md`。
+> 附件：
+>
+> `README.md`
+>
+> 、
+>
+> `architecture.md`
+>
+> 、
+>
+> `acceptance.md`
+>
+> 、
+>
+> `GATE_REPORT.md`
+>
+> 、
+>
+> `TEST_REPORT.md`
+>
+> 、
+>
+> `performance.md`
+>
+> 、
+>
+> `known-gaps.md`
+>
+> （GAP-1…18）、
+>
+> `licensing-review.md`
+>
+> 、
+>
+> `../THIRD_PARTY_NOTICES.md`
+>
+> 。

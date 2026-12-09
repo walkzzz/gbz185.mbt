@@ -33,6 +33,34 @@ pub impl @wire.ProtocolError for RegistryError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) enum AssertionRejection {
+  BadSignature
+  Expired
+  UnknownSubject
+  SubjectNotActive
+  SessionMismatch
+  StaleEpoch
+  Replayed
+}
+pub fn AssertionRejection::equal(Self, Self) -> Bool
+pub fn AssertionRejection::not_equal(Self, Self) -> Bool
+pub fn AssertionRejection::to_repr(Self) -> @debug.Repr
+
+pub(all) struct AuthAssertion {
+  // private fields
+}
+pub fn AuthAssertion::aic(Self) -> String
+pub fn AuthAssertion::claims(Self) -> String
+pub fn AuthAssertion::epoch(Self) -> Int32
+pub fn AuthAssertion::expires_at(Self) -> Int64
+pub fn AuthAssertion::is_expired(Self, now? : Int64) -> Bool
+pub fn AuthAssertion::issued_at(Self) -> Int64
+pub fn AuthAssertion::mac(Self) -> String
+pub fn AuthAssertion::nonce(Self) -> String
+pub fn AuthAssertion::session_id(Self) -> String
+pub fn AuthAssertion::subject_urn(Self) -> String
+
+#derive(Eq, @debug.Debug)
 pub(all) enum RegistryEvent {
   Registered(String, String)
   Locked(String, String)
@@ -40,6 +68,8 @@ pub(all) enum RegistryEvent {
   Unregistered(String)
   CredentialRenewed(String)
   AuthenticationDenied(String)
+  Asserted(String, String)
+  AuthorizationDenied(String)
   Unlocked(String, String)
   Updated(String)
 }
@@ -51,13 +81,19 @@ pub struct TokenRegistry {
   // private fields
 }
 pub fn TokenRegistry::aic_of(Self, String) -> String?
+pub fn TokenRegistry::assertion_epoch_of(Self, String) -> Int32?
 pub fn TokenRegistry::authenticate(Self, String, String, &CAIVerifier, now? : Int64) -> Bool raise RegistryError
+pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64) -> Bool raise RegistryError
 pub fn TokenRegistry::capacity(Self) -> Int32
+pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::clear_events(Self) -> Unit
+pub fn TokenRegistry::consumed_nonce_count(Self) -> Int32
 pub fn TokenRegistry::count(Self) -> Int32
+pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::events(Self) -> Array[RegistryEvent]
 pub fn TokenRegistry::find_by_capability(Self, ArrayView[String]) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::is_registered(Self, String) -> Bool
+pub fn TokenRegistry::issue_assertion(Self, String, String, &CAIVerifier, &AssertionSigner, session_id~ : String, now? : Int64, ttl? : Int64) -> AuthAssertion raise RegistryError
 pub fn TokenRegistry::last_seen_of(Self, String) -> Int64?
 pub fn TokenRegistry::list_active(Self) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::lock(Self, String, reason? : String) -> Unit raise RegistryError
@@ -77,6 +113,11 @@ pub fn TokenRegistry::urn_list(Self) -> Array[String]
 // Type aliases
 
 // Traits
+pub(open) trait AssertionSigner {
+  fn sign(Self, String) -> String
+  fn verify(Self, String, String) -> Bool
+}
+
 pub(open) trait CAIVerifier {
   fn verify(Self, String) -> Bool
 }

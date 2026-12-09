@@ -2,6 +2,21 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.6.1] - 2026-12-09
+
+### Added — 185.3 §9 身份鉴别断言（回应十二月黑客松初审驳回）
+
+- `registry/assertion.mbt`：三段式落地 —— `CAIVerifier` 过程凭证验证 → `AuthAssertion` 签发（规范串 `gbz185.3/assertion@1` + 注入式 `AssertionSigner`，含主体/AIC/会话/nonce/iat/exp/epoch）→ `authorize_session` 会话授权衔接（签名 / 有效期 / 主体活性 / 世代 / 会话绑定 / nonce 单次）。
+- `TokenRegistry` 增 `assertion_seq` / `used_nonces` / 条目 `auth_epoch`；`lock` / `unlock` / `update` / `revoke` / `renew` 推进 `auth_epoch`，**已签发断言立即失效**；新增审计事件 `Asserted` / `AuthorizationDenied`。
+- 新查询面：`issue_assertion`、`check_assertion`、`authorize_session`、`diagnose_assertion`、`assertion_epoch_of`、`consumed_nonce_count`；`AuthAssertion` 提供 `subject_urn` / `aic` / `session_id` / `nonce` / `issued_at` / `expires_at` / `epoch` / `claims` / `mac` / `is_expired`。
+- `registry/assertion_test.mbt`：10 条黑盒测试（正例、凭证拒绝、有效期边界、会话绑定、重放、篡改签名、锁定/注销后失效、未注册/未激活、非正 ttl、凭证过期）。
+- `examples/echo_demo` 增端到端演示：`Assertion` → `Authorized session: true` → `Replay rejected: true`。
+
+### Changed
+
+- `moon.mod` 0.6.0 → 0.6.1；`docs/known-gaps.md` GAP-14 关闭（动态挑战边界保留）；申报书 §2.5 新增逐条回应，§5/§8 口径同步。
+- 测试 native 298 → **308**，js/wasm/wasm-gc 276 → **286**。
+
 ## [未发布]
 
 ### Strict lint alignment — `--warn-list +73 --deny-warn` 归零（2026-12-09，语义未变）

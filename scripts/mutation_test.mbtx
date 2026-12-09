@@ -1,6 +1,7 @@
 ---
 import {
   "moonbitlang/async",
+  "moonbitlang/core/env" @env,
   "moonbitlang/async/fs" @fs,
   "moonbitlang/async/process" @proc,
 }
@@ -295,6 +296,62 @@ let mutations : Array[Mutation] = [
     new_sub: "  v == Verifiable && v == Quantitative",
     desc: "conditional-experiment gate becomes never true",
   },
+  {
+    id: "M40",
+    file: "registry/assertion.mbt",
+    old_sub: "if now > exp {",
+    new_sub: "if false {",
+    desc: "§9 issuance ignores credential expiry",
+  },
+  {
+    id: "M41",
+    file: "registry/assertion.mbt",
+    old_sub: "if ttl <= 0L {",
+    new_sub: "if ttl < 0L {",
+    desc: "§9 assertions with ttl=0 (unbounded) are accepted",
+  },
+  {
+    id: "M42",
+    file: "registry/assertion.mbt",
+    old_sub: "self.assertion_seq += 1",
+    new_sub: "self.assertion_seq += 0",
+    desc: "§9 nonce never advances (replay window)",
+  },
+  {
+    id: "M43",
+    file: "registry/assertion.mbt",
+    old_sub: "if now > assertion.expires_at {",
+    new_sub: "if now >= assertion.expires_at {",
+    desc: "§9 validity window boundary shrunk by one tick",
+  },
+  {
+    id: "M44",
+    file: "registry/assertion.mbt",
+    old_sub: "} else if e.auth_epoch != assertion.epoch {",
+    new_sub: "} else if e.auth_epoch == assertion.epoch {",
+    desc: "§9 epoch comparison inverted (stale assertions accepted)",
+  },
+  {
+    id: "M45",
+    file: "registry/assertion.mbt",
+    old_sub: "self.used_nonces[assertion.nonce] = now",
+    new_sub: "let _unused_once = now",
+    desc: "§9 nonce is not consumed on success (replay allowed)",
+  },
+  {
+    id: "M46",
+    file: "registry/assertion.mbt",
+    old_sub: "if !signer.verify(assertion.claims, assertion.mac) {",
+    new_sub: "if false {",
+    desc: "§9 signature check disabled",
+  },
+  {
+    id: "M47",
+    file: "registry/assertion.mbt",
+    old_sub: "if !(e.state is Active) {",
+    new_sub: "if false {",
+    desc: "§9 inactive subject passes assertion check",
+  },
 ]
 
 ///|
@@ -333,6 +390,7 @@ async fn main raise {
     "capability/capability.mbt",
     "identity/identity.mbt",
     "registry/registry.mbt",
+    "registry/assertion.mbt",
     "discovery/discovery.mbt",
     "tooling/tooling.mbt",
     "control/card.mbt",
@@ -349,10 +407,22 @@ async fn main raise {
     let content = @fs.read_file(f).text() catch { _ => panic() }
     sources[f] = content
   }
+  // 只跑指定变异块：命令行里以 "M" 开头的短参数（如 M4 / M40）
+  let mut only = ""
+  for a in @env.args() {
+    if a.has_prefix("M") && a.length() <= 4 {
+      only = a.to_string()
+    }
+  }
+  let mut total_run = 0
   let mut killed = 0
   let mut survived = 0
   let results : Array[String] = []
   for m in mutations {
+    if only != "" && !m.id.contains(only) {
+      continue
+    }
+    total_run += 1
     let original = sources.get(m.file).unwrap_or("")
     let mutated = replace_all(original, m.old_sub, m.new_sub)
     if mutated == original {
@@ -375,7 +445,7 @@ async fn main raise {
     println(r)
   }
   println("=== mutation summary ===")
-  println("killed=\{killed} survived=\{survived} total=\{mutations.length()}")
+  println("killed=\{killed} survived=\{survived} run=\{total_run} total=\{mutations.length()}")
   if final_code == 0 {
     println("baseline restored: tests green")
   } else {

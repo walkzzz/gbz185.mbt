@@ -1,6 +1,7 @@
 import {
   "walkzzz/gbz185.mbt/aip",
   "walkzzz/gbz185.mbt/discovery",
+  "walkzzz/gbz185.mbt/registry",
 }
 
 pkgtype(kind: "executable")

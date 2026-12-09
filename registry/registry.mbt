@@ -108,6 +108,8 @@ pub(all) enum RegistryEvent {
   Unregistered(String)
   CredentialRenewed(String)
   AuthenticationDenied(String)
+  Asserted(String, String)
+  AuthorizationDenied(String)
   Unlocked(String, String)
   Updated(String)
 }
@@ -127,6 +129,8 @@ priv struct Entry {
   mut expires_at : Int64?
   registered_at : Int64
   mut last_seen : Int64
+  // §9 断言世代：状态/凭证变更即自增，旧断言随之失效
+  mut auth_epoch : Int32
 }
 
 ///|
@@ -137,6 +141,8 @@ pub struct TokenRegistry {
   priv mut seq : Int32
   priv max_entries : Int32
   priv aic_serial_max : Int32
+  priv mut assertion_seq : Int32
+  priv used_nonces : Map[String, Int64]
 }
 
 ///|
@@ -146,7 +152,15 @@ pub fn TokenRegistry::new(
   max_entries~ : Int32 = 1024,
   aic_serial_max~ : Int32 = 999999,
 ) -> TokenRegistry {
-  { entries: Map([]), events: [], seq: 0, max_entries, aic_serial_max, }
+  {
+    entries: Map([]),
+    events: [],
+    seq: 0,
+    max_entries,
+    aic_serial_max,
+    assertion_seq: 0,
+    used_nonces: Map([]),
+  }
 }
 
 ///|
@@ -375,6 +389,7 @@ pub fn TokenRegistry::register_with_validity(
     expires_at: expires,
     registered_at: now,
     last_seen: now,
+    auth_epoch: 0,
   }
   self.events.push(Registered(node.urn, aic))
   aic
@@ -391,6 +406,7 @@ pub fn TokenRegistry::lock(
     Some(e) =>
       if e.state is Active {
         e.state = Locked
+        e.auth_epoch += 1
         self.events.push(Locked(urn, reason))
       } else {
         raise NotActive(urn)
@@ -410,6 +426,7 @@ pub fn TokenRegistry::unlock(
     Some(e) =>
       if e.state is Locked {
         e.state = Active
+        e.auth_epoch += 1
         self.events.push(Unlocked(urn, reason))
       } else {
         raise NotActive(urn)
@@ -447,6 +464,7 @@ pub fn TokenRegistry::update(
           },
         }
         e.cai_ref = node.identity.cai_ref
+        e.auth_epoch += 1
         self.events.push(Updated(urn))
       } else {
         raise NotActive(urn)
@@ -463,6 +481,7 @@ pub fn TokenRegistry::revoke(
   match self.entries.get(urn) {
     Some(e) => {
       e.state = Revoked
+      e.auth_epoch += 1
       self.events.push(Revoked(urn))
     }
     None => raise UnknownAgent(urn)
@@ -512,6 +531,7 @@ pub fn TokenRegistry::renew(
         let new_exp = now + validity
         e.expires_at = Some(new_exp)
         e.last_seen = now
+        e.auth_epoch += 1
         self.events.push(CredentialRenewed(urn))
         new_exp
       } else {

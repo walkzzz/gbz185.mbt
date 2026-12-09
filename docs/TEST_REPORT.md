@@ -36,10 +36,11 @@
 | 控制回路属性测试（0.6.0，quickcheck） | `control/control_prop_test.mbt` 新增 | 5 |
 | 控制回路错误契约（0.6.0，`CTL-1001`~`CTL-1005`） | `control/control_errors_test.mbt` 新增 | 4 |
 | 第四档证明投影（0.6.0，8 函数可执行投影） | `verify/verify_cover_test.mbt` 增补 | 1 |
+| 身份鉴别断言（0.6.1，185.3 §9 三段式：签发 / 检查 / 会话授权 / 重放 / epoch） | `registry/assertion_test.mbt` 新增 | 10 |
 | 示例/演示包 | `examples/echo_demo`、`playground` 测试 | 12 |
-| **合计（native，实测）** | | **298 / 298 全绿**（2026-12-08） |
+| **合计（native，实测）** | | **308 / 308 全绿**（2026-12-09） |
 
-js / wasm / wasm-gc：各 **276 / 276**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。
+js / wasm / wasm-gc：各 **286 / 286**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 

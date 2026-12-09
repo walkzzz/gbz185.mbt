@@ -5,7 +5,7 @@
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="mooncakes" src="https://img.shields.io/badge/mooncakes-0.6.0-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-298%20native%20%C2%B7%20276%C3%973-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-308%20native%20%C2%B7%20286%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-29%20obligations-blue">
   <img alt="Mutation" src="https://img.shields.io/badge/mutation-39%2F39%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
@@ -107,10 +107,10 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | **298/298 全绿（2026-12-08 实测）**；js / wasm / wasm-gc 各 **276/276**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现；sm 包 native-only） |
+| `moon test --target native` | **308/308 全绿（2026-12-09 实测）**；js / wasm / wasm-gc 各 **286/286**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现；sm 包 native-only） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（22 个验证函数）**：20 条机器证明（Z3 4.8.12/WSL，2026-11-19），新增 MQ 容量义务 `mq_publish_within_capacity` 与已证明的 `register_within_capacity` 同构、由 `publish`/`requeue`/`publish_fanout` 真实调用，待 CI prove job 补齐证明（本地 WSL 工具链丢失，GAP-1） |
-| 覆盖率 | **2010/2076 = 96.8%**（native 插桩点口径，2026-12-08；0.5.0：1631/1692 = 96.4%，0.4.0：1376/1425 = 96.6%，0.3.0：1284/1378 = 93.2%，基线 811/883 = 91.8%；核心 11 包含 sm/control 求和，排除 transport_async/playground/examples） |
-| 变异测试 | **39/39 KILLED**（击杀率 100%） |
+| 覆盖率 | 核心 **1915/1979 = 96.8%**（native 插桩点口径，2026-12-09 复算；排除 `sm`/`transport_async`/`playground`/`examples` 四包——它们在本地 coverage 构建下 0 命中，`moon test -p …/sm` 单独 15/15 通过；含四包全仓 1915/2521 = 76.0%；0.6.0：2010/2076 = 96.8%） |
+| 变异测试 | **47/47 KILLED**（击杀率 100%；§9 新增 M40–M47 八点） |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
 | 页面门禁 | `node scripts/check_pages.mjs` **162 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
 | 许可与分发 | `node scripts/check_licensing.mjs` **LIC1–LIC9 全过**（Apache-2.0 正文与 NOTICE 逐字一致、站点副本字节一致、产物许可头、上游 MIT 全文、CC BY 4.0） |
@@ -127,7 +127,7 @@ let env = @aip.AipProtocol::dispatch(
 - mTLS 双向客户端证书受 @tls API 限制，以对端证书 SHA-256 指纹钉扎等效实现（GAP-2）。
 - Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，本地 WSL 工具链已丢失（2026-12-03 实测），证明验证走 CI prove job（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
-- **覆盖率口径**：native 插桩点 2010/2076 = 96.8%（2026-12-08，核心 11 包含 sm/control 求和口径），排除 `transport_async`/`playground`/`examples`；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
+- **覆盖率口径**：native 插桩点 1915/1979 = 96.8%（2026-12-09 复算），排除 `sm`/`transport_async`/`playground`/`examples`（四包在本地 coverage 构建下 0 命中，属采集缺口：sm 包单独 `moon test -p` 为 15/15）；含四包全仓 1915/2521 = 76.0%；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
 - 完整真话台账见 [docs/known-gaps.md](docs/known-gaps.md)；适用：需要 GB/Z 185-2026 协议建模的 MoonBit 智能体/多智能体项目。
 
 ## 常见问题 / FAQ
@@ -165,7 +165,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
 | [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（298 用例）· 形式化验证（29 obligations）· 基准实测 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（308 用例）· 形式化验证（29 obligations）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/control-loop.md](docs/control-loop.md) | 控制回路增强层：三档回路 · 控制卡审计 · 错误预算政策 · 重试/熔断 · 冗余独立性 · 证据包（非国标条文） |
 | [docs/fusion-review-0.6.0.md](docs/fusion-review-0.6.0.md) | 融合评审（v1.3 框架）：四问闸门逐机制 · 偏差表 · 自评控制卡 · 17/20 评分 · FCR 候选 |
@@ -281,10 +281,10 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --deny-warn --target all` | zero warnings on 4 targets |
-| `moon test --target native` | **298/298 green (measured 2026-12-08)**; js / wasm / wasm-gc **276/276** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds; sm package is native-only) |
+| `moon test --target native` | **308/308 green (measured 2026-12-09)**; js / wasm / wasm-gc **286/286** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds; sm package is native-only) |
 | Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (22 verified functions)**: 20 machine-proved (Z3 4.8.12/WSL, 2026-11-19); the new MQ capacity obligation `mq_publish_within_capacity` (isomorphic to proved `register_within_capacity`, really called by `publish`/`requeue`/`publish_fanout`) awaits the CI prove job (local WSL toolchain lost, GAP-1) |
-| Coverage | **2010/2076 = 96.8%** (native instrumentation-point basis, 2026-12-08; 0.5.0: 1631/1692 = 96.4%; 0.5.0-MQ: 1470/1519 = 96.8%; 0.4.0: 1376/1425 = 96.6%; 0.3.0: 1284/1378 = 93.2%; baseline 811/883 = 91.8%; 11 core packages (incl. sm/control) summed, transport_async/playground/examples excluded) |
-| Mutation testing | **39/39 KILLED** (100% kill rate) |
+| Coverage | core **1915/1979 = 96.8%** (native instrumentation points, recomputed 2026-12-09; `sm`/`transport_async`/`playground`/`examples` excluded — they record 0 hits under the local coverage build while `moon test -p …/sm` passes 15/15; whole-repo basis 1915/2521 = 76.0%; 0.6.0: 2010/2076 = 96.8%) |
+| Mutation testing | **47/47 KILLED** (100% kill rate; M40–M47 added for §9) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **162 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
 | Licensing gate | `node scripts/check_licensing.mjs` **LIC1–LIC9 all pass** (Apache-2.0 text & verbatim NOTICE, byte-identical site copies, artifact banner, upstream MIT full text, CC BY 4.0) |
@@ -300,7 +300,7 @@ let env = @aip.AipProtocol::dispatch(
 - mTLS mutual client certificates are limited by the @tls API; implemented equivalently via peer certificate SHA-256 fingerprint pinning (GAP-2).
 - Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; the local WSL toolchain is gone (measured 2026-12-03) — proof verification runs in the CI prove job (GAP-1).
 - **Ordering semantics**: `urn_list` / `peer_urns` / `names` use MoonBit's native `Compare` (shortlex: length first); equal-length URNs are lexicographic. Use a custom comparator when strict lexicographic order is required (GAP-5).
-- **Coverage basis**: native instrumentation points 2010/2076 = 96.8% (2026-12-08, 11 core packages (incl. sm/control) summed), excluding `transport_async`/`playground`/`examples`; the legacy 94.8% denominator is no longer reproducible and is retired (GAP-6).
+- **Coverage basis**: native instrumentation points 1915/1979 = 96.8% (recomputed 2026-12-09), excluding `sm`/`transport_async`/`playground`/`examples` (0 hits in the local coverage build; the `sm` package alone runs 15/15 via `moon test -p`); whole repo 1915/2521 = 76.0%; the legacy 94.8% denominator is no longer reproducible and is retired (GAP-6).
 - Full honest ledger: [docs/known-gaps.md](docs/known-gaps.md). Suitable for MoonBit agent / multi-agent projects that need GB/Z 185-2026 protocol modeling.
 
 ### FAQ

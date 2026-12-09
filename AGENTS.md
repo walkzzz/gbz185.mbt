@@ -17,8 +17,8 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
-moon test --target native             # 298/298（seed 固定可复现）
-moon test --target js                 # 276/276；wasm / wasm-gc 同（transport_async / sm 为 native-only）
+moon test --target native             # 308/308（seed 固定可复现）
+moon test --target js                 # 286/286；wasm / wasm-gc 同（transport_async / sm 为 native-only）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
@@ -44,7 +44,7 @@ moon coverage report -f full_summary \
   _build/native/debug/test/verify/verify.trace.source \
   _build/native/debug/test/sm/sm.trace.source \
   _build/native/debug/test/control/control.trace.source
-# 目标：>= 95%（当前 2010/2076 = 96.8%，2026-12-08 实测）
+# 目标：>= 95%（当前核心 1915/1979 = 96.8%，2026-12-09 复算）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：

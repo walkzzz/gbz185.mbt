@@ -25,7 +25,7 @@
 | GAP-11 | 演示层 URN 校验为 **RFC 8141 简化子集**（`urn:` 前缀、≤256、`[A-Za-z0-9._:-]`），不含完整 NSS 解析 | 演示输入校验强度 | 0.2.2 起编码/校验/流程/元数据四处统一；完整 URN 解析属上层应用 |
 | GAP-12 | 185.1 五概念域 + FRAI-01~10 接口清单为**描述性架构**（标准概念模型/接口列举），非可类型化的协议构型——本库以十包协作落地功能实质，`arch.mbt` 仅承载上游衍生 3 枚举（ArchitectureMode/GlobalModelEntity/InterconnectRole）+ `stack_part` 门面；FRAI 接口清单不作类型建模、无逐条映射表 | 期望在 arch 找到 FRAI 类型级接口的读者 | 0.3.0 定性（2026-12-02 条款级审计 Top10 #10）；不改 arch.mbt（文档动作） |
 | GAP-13 | 185.1「描述管理」方审核/更新/描述级注销流程未实现（注册表侧身份更新已于 0.3.0 按 185.3 §7.2 补齐，描述管理侧生命周期属 ACPs/描述管理系统职责） | 集成方的描述管理面 | 属上层应用（见 GAP-4 库形态）；0.3.0 补录 |
-| GAP-14 | 185.3 §9 鉴别断言模型（过程凭证包/动态挑战）未实现（0.3.0 C 批补的是 §7.2/§7.3/§8.4a 更新/解锁/原因代码主干） | 生产鉴权断言强度 | 超出本轮完善范围（方案 §5 C 批注）；路线图待定 |
+| GAP-14 | ~~185.3 §9 鉴别断言模型（过程凭证包/动态挑战）未实现~~ | 生产鉴权断言强度 | **0.6.1 已关闭**：`registry/assertion.mbt` 落地三段式——`CAIVerifier` 过程凭证验证 → `AuthAssertion` 签发（规范串 + `AssertionSigner`，含主体/AIC/会话/nonce/iat/exp/epoch）→ `authorize_session` 会话授权衔接（签名 / 有效期 / 主体活性 / 世代 / 会话绑定 / nonce 单次），`lock`·`unlock`·`update`·`revoke`·`renew` 推进 `auth_epoch` 使旧断言立即失效；10 条黑盒测试 + `examples/echo_demo` 端到端演示。**动态挑战（challenge-response）未做**：本库仍是 sans-I/O 断言签发/校验，挑战生成与非确定性随机源按 inversion-of-control 交由接入方注入（与 GAP-2 同口径），登记于 §9.2 边界 |
 | GAP-16 | 0.6.0 `control/` 第四档 8 条证明义务（预算剩余/政策排序/政策单调/令牌扣减/成功回填/熔断判定/半开探测/有效冗余）**尚未机器证明**——本地 WSL moon 工具链丢失（2026-12-03 实测），`moon prove` 无法本地执行 | 依赖「已证明 = 已使用」链条的读者 | 8 个函数均已由 `control/` 真实调用并有单测/属性测试覆盖；证明由 CI prove job 补齐（与 GAP-1 同口径），未证前不得宣称全部机器证明 |
 | GAP-17 | `control/` 为**工程增强层，非 GB/Z 185 条文**：只提供判据与证据结构（控制卡审计/错误预算/重试预算/熔断/冗余独立性/证据包），**不做**组织治理、因果推断、真实执行器（限流/回滚/网关接线）；未覆盖 5 个防御分支（card 3、budget 2） | 期望「库 = 自动治理系统」的读者 | README/architecture/control-loop.md 均显式标注「非国标条文」；理论边界见融合框架 §9 与 control-loop.md §9 |
 | GAP-18 | `control/` 的四项已登记边界（0.6.0 融合评审 17/20 的扣分点）：① `ControlDefect` 未建模“反馈操纵”（被控对象因控制动作改变行为，如限流引发用户重试）；② `audit` 不强制“至少一条可逆动作或人工接管覆盖”（`reversible` 仅标注）；③ `EvidencePack` 只判非空，无统一关联 ID（框架要求可查找/可关联/可重现/可审计）；④ L1—L5 成熟度不入库（属组织状态判据，库只提供 L3/L4 构件） | 期望“库内自带治理完备性”的读者 | 均登记为 FCR 候选（FCR-1/2/3），按“同类失败 ≥2 次才新增条款”的纪律暂不实施；详见 [fusion-review-0.6.0.md](fusion-review-0.6.0.md) §4/§10 |
@@ -33,9 +33,9 @@
 
 ## 测试口径
 
-- 测试：**native 298/298**；**js / wasm / wasm-gc 各 276/276**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。2026-12-08 实测。
-- 覆盖率：**2010/2076 = 96.8%**（native 插桩点；`moon coverage report -f full_summary` 显式传 11 个核心 trace（含 sm/control）；排除 transport_async/playground/examples；0.5.0：1631/1692 = 96.4%；0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%）。
-- 变异：**39/39 KILLED**（`scripts/mutation_test.mbtx`；判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
+- 测试：**native 308/308**；**js / wasm / wasm-gc 各 286/286**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。2026-12-09 实测。
+- 覆盖率：核心 **1915/1979 = 96.8%**（native 插桩点，`moon coverage report -f summary`，2026-12-09 复算；排除 `sm`/`transport_async`/`playground`/`examples` 四包——本地 coverage 构建下四包记录 0 命中，`moon test -p …/sm` 单独 15/15 通过，属采集缺口；含四包全仓 1915/2521 = 76.0%；新增 `registry/assertion.mbt` 67/76 = 88.2%；0.6.0：2010/2076 = 96.8%）。
+- 变异：**47/47 KILLED**（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
 - 证明：**29 obligations / 22 verified functions**（前 20：2026-11-19，WSL + Z3 4.8.12；第 21 条 MQ 容量义务与 0.6.0 新增 8 条控制回路义务待 CI prove job，GAP-1）。
 - 页面：`node scripts/check_pages.mjs` **162 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。
