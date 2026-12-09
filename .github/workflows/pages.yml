@@ -48,6 +48,9 @@ jobs:
           cp -r docs/. _site/
           cp _build/js/release/build/playground/playground.js _site/playground.js
           cp _build/wasm-gc/release/build/playground/playground.wasm _site/playground.wasm
+          cp NOTICE LICENSE _site/
+          node scripts/license_banner.mjs _site/playground.js
+          node scripts/check_licensing.mjs --site _site
           ls -la _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

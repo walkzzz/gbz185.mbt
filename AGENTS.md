@@ -22,7 +22,9 @@ moon test --target js                 # 276/276；wasm / wasm-gc 同（transport
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
-node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，161 项）
+node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，162 项）
+node scripts/check_licensing.mjs       # 许可与分发：LIC1–LIC9（Apache-2.0 §4(a)/(d) / 上游 MIT / CC BY 4.0）
+node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 ```
 
 覆盖率（Windows 下 `moon coverage report` 对 `transport-async` 连字符包名有路径拼接缺陷，故显式传核心 trace）：

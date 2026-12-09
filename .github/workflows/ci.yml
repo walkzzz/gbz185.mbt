@@ -31,6 +31,8 @@ jobs:
         run: moon check --deny-warn --target all
       - name: Pages demo self-check (assets / JS exports / AIP codec)
         run: node scripts/check_pages.mjs
+      - name: License & distribution gate (Apache-2.0 §4(a)/(d), upstream MIT, CC BY 4.0)
+        run: node scripts/check_licensing.mjs
 
   contract:
     name: .mbti contract drift check

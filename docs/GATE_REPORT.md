@@ -94,7 +94,7 @@
 - 覆盖率：**2010/2076 = 96.8%**（11 包插桩点；control/card 109/112 等，未覆盖 66 点为防御/不可达分支）
 - 变异：**39/39 KILLED**，并已入 CI mutation job 硬门禁（survived=0 + baseline restored 双条件 + git diff --exit-code -- '*.mbt'）
 - 证明：**29 条义务 / 22 个函数**（20 条已于 2026-11-19 机器证明；9 条待 CI prove job 首跑，GAP-16）
-- 页面：**161 项 PASS**（含 12 导出、URN/MCP 语义、13 特性卡、文档链接含 production-readiness）
+- 页面：**162 项 PASS**（含 12 导出、URN/MCP 语义、13 特性卡、文档链接含 production-readiness）
 - 契约：moon info 后 .mbti 纯加法，CI contract job 守护
 - 新增评审：fusion-review-0.6.0.md（17/20 可实施，公开 3 处扣分）
 

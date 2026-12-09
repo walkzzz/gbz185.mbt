@@ -12,6 +12,10 @@ run()  { echo "> $*"; "$@" || { echo "FAILED: $*"; FAIL=1; }; }
 step "check --deny-warn --target all"
 run moon check --deny-warn --target all
 
+step "licensing：许可与分发合规（Apache-2.0 §4(a)/(d) / 上游 MIT / CC BY 4.0）"
+run node scripts/check_licensing.mjs
+run node scripts/license_banner.mjs --check docs/playground.js
+
 step "test 四目标（native / js / wasm / wasm-gc）"
 for t in native js wasm wasm-gc; do
   run moon test --target $t

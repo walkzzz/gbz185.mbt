@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+import { ensureBanner, hasBanner } from './license_banner.mjs';
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const JS_BUILD = join(ROOT, '_build/js/release/build/playground/playground.js');
 const JS_DOCS = join(ROOT, 'docs/playground.js');
@@ -112,8 +114,17 @@ if (!existsSync(JS_BUILD)) {
   });
   check('build playground js', r.status === 0, (r.stderr ?? '').slice(0, 200));
 }
-if (existsSync(JS_BUILD)) copyFileSync(JS_BUILD, JS_DOCS);
+if (existsSync(JS_BUILD)) {
+  copyFileSync(JS_BUILD, JS_DOCS);
+  // 产物含 moonbitlang/core 编译代码（Apache-2.0）：复制后必须补许可头，
+  // 正文与 NOTICE 见 docs/licenses/，对应门禁 scripts/check_licensing.mjs。
+  ensureBanner(JS_DOCS);
+}
 check('docs/playground.js exists', existsSync(JS_DOCS));
+check(
+  'docs/playground.js carries license banner',
+  existsSync(JS_DOCS) && hasBanner(readFileSync(JS_DOCS, 'utf8')),
+);
 if (!existsSync(JS_DOCS)) {
   console.log(`\n=== pages check: FAIL (${failures}/${total}) ===`);
   process.exit(1);

@@ -166,7 +166,7 @@ moon coverage report -f full_summary
 
 ## 6. 页面与演示
 
-- `node scripts/check_pages.mjs`：**161 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / AIP 编解码、URN 格式、扇出去重、MCP 命名语义 / 版本与口径）。
+- `node scripts/check_pages.mjs`：**162 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / AIP 编解码、URN 格式、扇出去重、MCP 命名语义 / 版本与口径）。
 - `playground` 导出 12 个非 raise 函数：`aip_make_envelope`、`aip_validate`、`aip_fanout_count`、`aip_fanout_detail`、`aip_next_seq`、`aip_envelope_meta`、`aip_protocol_flow`、`capability_report`、`discovery_match`、`identity_aic_check`、`route_resolve`、`tool_descriptor_check`。
 
 ### 0.2.1 页面测试报告整改（F1–F4）

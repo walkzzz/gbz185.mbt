@@ -38,4 +38,4 @@
 - 变异：**39/39 KILLED**（`scripts/mutation_test.mbtx`；判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
 - 证明：**29 obligations / 22 verified functions**（前 20：2026-11-19，WSL + Z3 4.8.12；第 21 条 MQ 容量义务与 0.6.0 新增 8 条控制回路义务待 CI prove job，GAP-1）。
-- 页面：`node scripts/check_pages.mjs` **161 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。
+- 页面：`node scripts/check_pages.mjs` **162 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。

@@ -112,7 +112,9 @@ let env = @aip.AipProtocol::dispatch(
 | 覆盖率 | **2010/2076 = 96.8%**（native 插桩点口径，2026-12-08；0.5.0：1631/1692 = 96.4%，0.4.0：1376/1425 = 96.6%，0.3.0：1284/1378 = 93.2%，基线 811/883 = 91.8%；核心 11 包含 sm/control 求和，排除 transport_async/playground/examples） |
 | 变异测试 | **39/39 KILLED**（击杀率 100%） |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
-| 页面门禁 | `node scripts/check_pages.mjs` **161 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
+| 页面门禁 | `node scripts/check_pages.mjs` **162 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
+| 许可与分发 | `node scripts/check_licensing.mjs` **LIC1–LIC9 全过**（Apache-2.0 正文与 NOTICE 逐字一致、站点副本字节一致、产物许可头、上游 MIT 全文、CC BY 4.0） |
+| 产物许可头 | `node scripts/license_banner.mjs --check docs/playground.js`（复制/部署后自动注入，幂等） |
 | 统一错误契约 | `ProtocolError` 特征（part/code/message），全栈 suberror 分型 |
 
 ## 能力与边界
@@ -180,7 +182,16 @@ let env = @aip.AipProtocol::dispatch(
 
 ## 许可证
 
-MIT。上游参考：[UCToo/agentskills-runtime](https://atomgit.com/UCToo/agentskills-runtime)（仓颉实现）。
+| 对象 | 许可 | 文件 |
+| --- | --- | --- |
+| 本项目代码（根 `LICENSE`；`moon.mod` 的 `license = "MIT"` 与之一致） | MIT | [`LICENSE`](LICENSE) |
+| 分发产物 `docs/playground.js` / `playground.wasm` 中 MoonBit 标准库（moonbitlang/core）的编译输出 | Apache-2.0 | [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt) + [`NOTICE`](NOTICE) |
+| 行为准则 `CODE_OF_CONDUCT.md` | CC BY 4.0（改编自 Contributor Covenant 2.1） | `CODE_OF_CONDUCT.md` |
+| 上游移植来源 [UCToo/agentskills-runtime](https://gitcode.com/UCToo/agentskills-runtime)（仓颉实现，`Copyright (c) Huawei, Inc. and its affiliates.`） | MIT（版权行与全文保留） | [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) §3 |
+
+站点（GitHub Pages 的 `docs/`）随产物同址分发同一组许可文件：`docs/licenses/`。组件清单、Apache-2.0 §4(a)/§4(d) 义务映射与产物许可头的生成方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)；整改背景与逐条回应见 [`docs/licensing-review.md`](docs/licensing-review.md)。
+
+机器校验：`node scripts/check_licensing.mjs`（LIC1–LIC9，已接入 CI）；产物许可头：`node scripts/license_banner.mjs --check docs/playground.js`。
 
 ---
 
@@ -274,7 +285,8 @@ let env = @aip.AipProtocol::dispatch(
 | Coverage | **2010/2076 = 96.8%** (native instrumentation-point basis, 2026-12-08; 0.5.0: 1631/1692 = 96.4%; 0.5.0-MQ: 1470/1519 = 96.8%; 0.4.0: 1376/1425 = 96.6%; 0.3.0: 1284/1378 = 93.2%; baseline 811/883 = 91.8%; 11 core packages (incl. sm/control) summed, transport_async/playground/examples excluded) |
 | Mutation testing | **39/39 KILLED** (100% kill rate) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
-| Pages gate | `node scripts/check_pages.mjs` **161 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
+| Pages gate | `node scripts/check_pages.mjs` **162 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
+| Licensing gate | `node scripts/check_licensing.mjs` **LIC1–LIC9 all pass** (Apache-2.0 text & verbatim NOTICE, byte-identical site copies, artifact banner, upstream MIT full text, CC BY 4.0) |
 | Unified error contract | `ProtocolError` trait (part/code/message), typed suberrors across the stack |
 
 ### Capabilities & Boundaries

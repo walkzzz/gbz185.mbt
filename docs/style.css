@@ -200,6 +200,9 @@ tbody tr:hover { background: var(--panel-alt); }
 .footer-brand { margin: 0; color: var(--muted); font-size: 12.5px; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
 .footer-links a { color: var(--muted); font-size: 12.5px; }
+.footer-license { flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.footer-license code { font-size: 11px; }
+.footer-license a { color: inherit; text-decoration: underline; }
 
 /* 响应式 */
 @media (max-width: 960px) {

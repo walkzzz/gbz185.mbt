@@ -38,3 +38,5 @@
 
 本准则改编自 [Contributor Covenant](https://www.contributor-covenant.org) 2.1 版：
 https://www.contributor-covenant.org/version/2/1/code_of_conduct/
+
+Contributor Covenant 2.1 原文以 [Creative Commons Attribution 4.0 International（CC BY 4.0）](https://creativecommons.org/licenses/by/4.0/) 许可发布。据此，**本改编文本同样以 CC BY 4.0 授权**：允许复制、再分发与改编，条件仅为保留对本项目与上游 Contributor Covenant 的署名；本项目未附加任何非商业、`NoDerivatives` 或 `ShareAlike` 限制。本许可仅覆盖本文件（行为准则文本），不改变代码与文档的 MIT 许可。

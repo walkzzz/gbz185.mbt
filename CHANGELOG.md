@@ -8,6 +8,22 @@
 
 > 已于 2026-12-08 发布至 mooncakes.io（`walkzzz/gbz185.mbt@0.6.0`），仓库 `main` = commit `21dd5ea`。
 
+### License & distribution compliance — 许可与分发合规（2026-12-09，仓库侧补丁，库行为未变）
+
+起因：MoonBit 开源大赛-十二月黑客松报名初审驳回，理由为 `docs/playground.js` 分发 core 编译代码而仓库未携带 Apache-2.0 正文与 IDEA NOTICE 归属（§4(a)/(d)）、`CODE_OF_CONDUCT.md` 未明示 CC BY 4.0。逐条回应见 [`docs/licensing-review.md`](docs/licensing-review.md)。
+
+- 新增 `LICENSES/Apache-2.0.txt`：取自工具链 `~/.moon/lib/core/LICENSE` 的 Apache-2.0 逐字原文（11,367 字节）。
+- 新增根 `NOTICE`：适用范围声明 + `moonbitlang/core` NOTICE 逐字原文（8,505 字节），保留 IDEA 归属行与 fdlibm/v8/Go/musl/Arm/FreeBSD 改编声明及各自许可全文。
+- 新增 `docs/licenses/`（`Apache-2.0.txt` / `NOTICE` / `MIT-LICENSE.txt` / `THIRD_PARTY_NOTICES.md` / `README.md`）：站点即产物分发目录，随 `playground.js`、`playground.wasm` 同址分发正文与归属。
+- 新增 `scripts/license_banner.mjs`：给编译产物注入可追溯许可头（幂等，`--check` / `--strip`）；`scripts/check_pages.mjs` 在 `copyFileSync` 之后调用，`pages.yml` 在复制到 `_site` 之后调用，产物重建不丢头。
+- 新增 `scripts/check_licensing.mjs`（LIC1–LIC9）并接入 CI `check` job 与 Pages 部署前校验：正文完整性、NOTICE 与工具链原文 sha256 一致、§4 义务映射、站点副本字节一致、产物许可头、CC BY 4.0 声明、首页可见归属、`moon.mod`/`LICENSE` 自洽、上游版权行落点。
+- 重写 `THIRD_PARTY_NOTICES.md`：组件表 + §4(a)–(d) 逐条落点 + 上游 `UCToo/agentskills-runtime` 的 Huawei MIT 版权行与许可全文（此前仅有一句“MIT”）。
+- `CODE_OF_CONDUCT.md` 归属节明示改编文本适用 CC BY 4.0（附许可链接与“无额外限制”声明）。
+- `docs/index.html` 页脚新增可见归属（Apache-2.0 正文 / NOTICE / 本项目 MIT / 第三方声明四个链接），`docs/style.css` 同步。
+- `README.md` 许可段改为对象—许可—文件三列表，指向上述文件。
+- `scripts/check_pages.mjs` 增加“产物许可头在位”断言（161 → **162 项**），并更新 `README.md` / `AGENTS.md` / `docs/*.md` 中的门禁计数。
+- `scripts/local_ci.sh` 增加 licensing 步骤（`check_licensing.mjs` + 产物许可头）。
+
 ### Added — 控制回路增强层（`control/`，12 包，四目标，零新增依赖，非 GB/Z 185 条文）
 
 依据 `软件工程本体方法论与控制论可靠性理论融合框架`（2026-12-08）：软件工程是本体，控制论仅为**受约束的增强层**——只有「对象可测量 + 模型假设可检验 + 控制动作可执行 + 副作用可限界」四条件同时成立才允许定量控制，否则只能启发式治理，且必须在类型上显式声明、不得伪装成精确控制。
