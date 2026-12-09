@@ -10,7 +10,7 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = `6953483`（许可整改 `bc6b8d7`、`d3a3e07` → `6953483`；0.6.1 鉴别断言提交见仓库最新 commit）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = `713fc79`（0.6.1 鉴别断言实现；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
 * **版本与演示**：源码 `0.6.1`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
