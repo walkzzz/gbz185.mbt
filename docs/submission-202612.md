@@ -4,15 +4,13 @@
 
 ## 1. 基础信息
 
-| 项 | 内容 |
-| --- | --- |
-| 项目名称 | gbz185.mbt — GB/Z 185-2026《人工智能 智能体互联》七部分协议栈的 MoonBit 实现 |
-| 参赛者 | 蒋本雄（GitHub：walkzzz）· 13689047817 / 745244185@qq.com |
-| 仓库 / 提交 | <https://github.com/walkzzz/gbz185.mbt> · `main` = `c40500c`（整改：`bc6b8d7`、`d3a3e07`） |
-| 版本 / 演示 | `0.6.0`（mooncakes.io，2026-12-08）· <https://walkzzz.github.io/gbz185.mbt/> |
-| 方向 / 移植 | MoonBit 协议基础库；移植自仓颉实现 `agentskills-runtime`（MIT） |
-| 许可证 | 代码 MIT；分发产物中 `moonbitlang/core` 编译输出按 Apache-2.0 随附正文与 NOTICE；行为准则 CC BY 4.0 |
-| 项目简介 | 按 GB/Z 185.1–185.7 逐分部建模，落成 12 个 MoonBit 包：身份码、注册鉴权、能力描述与匹配、发现、信封与防重放、群组扇出、工具调用、国密套件（SM2/SM3/SM4）、统一错误契约与形式化证明函数；0.6.0 增一层受约束的控制回路增强层（SLO/错误预算/重试预算/熔断/冗余独立性/证据包，明确标注非国标条文）。核心 sans-I/O、零第三方运行时依赖，同一份源码四目标（native/js/wasm/wasm-gc）编译，并直接产出浏览器演示页。 |
+- **项目名称**：gbz185.mbt — GB/Z 185-2026《人工智能 智能体互联》七部分协议栈的 MoonBit 实现。
+- **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
+- **仓库与提交**：<https://github.com/walkzzz/gbz185.mbt>，`main` = `c40500c`（本次整改提交 `bc6b8d7`、`d3a3e07`）。
+- **版本与演示**：`0.6.0`（mooncakes.io，2026-12-08）；在线演示 <https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
+- **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
+- **许可证**：本项目代码 MIT；分发产物中的 `moonbitlang/core` 编译输出按 Apache-2.0 随附正文与 NOTICE；行为准则 `CODE_OF_CONDUCT.md` 适用 CC BY 4.0。
+- **项目简介**：按 GB/Z 185.1–185.7 逐分部建模，落成 12 个 MoonBit 包——身份码、注册鉴权、能力描述与匹配、发现、信封与防重放、群组扇出、工具调用、国密套件（SM2/SM3/SM4）、统一错误契约与形式化证明函数；0.6.0 增一层受约束的控制回路增强层（SLO / 错误预算 / 重试预算 / 熔断 / 冗余独立性 / 证据包，明确标注非国标条文）。核心 sans-I/O、零第三方运行时依赖，同一份源码四目标（native / js / wasm / wasm-gc）编译，并直接产出浏览器演示页。
 
 ## 2. 对组委会四项关切的逐条回应
 
