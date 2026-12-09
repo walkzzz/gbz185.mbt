@@ -5,7 +5,7 @@ test "fake transport: two instances exchange messages both ways" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -14,7 +14,7 @@ test "fake transport: two instances exchange messages both ways" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     [],
@@ -23,19 +23,19 @@ test "fake transport: two instances exchange messages both ways" {
   let pa = @aip.AipProtocol::new(a)
   let pb = @aip.AipProtocol::new(b)
   let _ = @aip.AipProtocol::handle_discover_response(pa, { nodes: [b], })
-  let msg = @aip.send_direct(pa, pb, @aip.TaskRequest, ("do" : Json)) catch {
+  let msg = @aip.send_direct(pa, pb, TaskRequest, ("do" : Json)) catch {
     _ => panic()
   }
   assert_eq(msg.sender_urn, "urn:agent:a")
   assert_eq(msg.seq, 1L)
-  assert_eq(msg.kind, @aip.TaskRequest)
+  assert_eq(msg.kind, TaskRequest)
   let _ = @aip.AipProtocol::handle_discover_response(pb, { nodes: [a], })
-  let reply = @aip.send_direct(pb, pa, @aip.TaskResult, ("done" : Json)) catch {
+  let reply = @aip.send_direct(pb, pa, TaskResult, ("done" : Json)) catch {
     _ => panic()
   }
   assert_eq(reply.sender_urn, "urn:agent:b")
   assert_eq(reply.seq, 1L)
-  assert_eq(reply.kind, @aip.TaskResult)
+  assert_eq(reply.kind, TaskResult)
   assert_true(@aip.AipProtocol::invariant(pa))
   assert_true(@aip.AipProtocol::invariant(pb))
 }
@@ -45,7 +45,7 @@ test "fake transport: replay across direct channel rejected" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -54,7 +54,7 @@ test "fake transport: replay across direct channel rejected" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -65,7 +65,7 @@ test "fake transport: replay across direct channel rejected" {
   let _ = @aip.AipProtocol::handle_discover_response(pa, { nodes: [b], })
   let first = @aip.AipProtocol::dispatch(
     pa,
-    @aip.Event,
+    Event,
     "urn:agent:b",
     ("e1" : Json),
   )
@@ -77,7 +77,7 @@ test "fake transport: replay across direct channel rejected" {
     let _ = @aip.AipProtocol::receive(pb, first)
     panic()
   } catch {
-    @aip.Envelope(_) => rejected = true
+    Envelope(_) => rejected = true
     _ => panic()
   }
   assert_true(rejected)

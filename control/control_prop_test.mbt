@@ -71,7 +71,7 @@ test "property: an open breaker never permits a call" {
       _ => panic()
     }
     b.on_failure()
-    let mut ok = b.state() == @control.BreakerState::Open
+    let mut ok = b.state() == Open
     let tries = (n & 7) + 1
     for _i in 0..<tries {
       ok = ok && !b.allow()

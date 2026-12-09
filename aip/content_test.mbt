@@ -17,7 +17,7 @@ fn content_msg() -> @aip.AipContentMessage {
     session_id: "sess-1",
     task_id: Some("task-1"),
     message_id: "msg-1",
-    artifact: Some(@aip.WorkResult),
+    artifact: Some(WorkResult),
     final_flag: Some(true),
     chunk_index: Some(0L),
     last_chunk: Some(true),
@@ -65,7 +65,7 @@ test "content message from_json rejects missing required field" {
     })
     ""
   } catch {
-    @wire.MissingField(field) => field
+    MissingField(field) => field
     _ => "unexpected"
   }
   assert_eq(missing, "senderRole")
@@ -138,20 +138,16 @@ test "session wire roundtrip with sender, receivers and context" {
 ///|
 test "message artifact wire round trip both variants" {
   assert_eq(
-    @aip.MessageArtifact::to_wire(@aip.MessageArtifact::WorkCommunication),
+    @aip.MessageArtifact::to_wire(WorkCommunication),
     "work_communication",
   )
-  assert_eq(
-    @aip.MessageArtifact::to_wire(@aip.MessageArtifact::WorkResult),
-    "work_result",
-  )
+  assert_eq(@aip.MessageArtifact::to_wire(WorkResult), "work_result")
   assert_true(
     @aip.MessageArtifact::from_wire("work_communication")
-    is Some(@aip.MessageArtifact::WorkCommunication),
+    is Some(WorkCommunication),
   )
   assert_true(
-    @aip.MessageArtifact::from_wire("work_result")
-    is Some(@aip.MessageArtifact::WorkResult),
+    @aip.MessageArtifact::from_wire("work_result") is Some(WorkResult),
   )
 }
 
@@ -164,7 +160,7 @@ test "content message from_json rejects non-object root via first field helper" 
     let _ = @aip.AipContentMessage::from_json("x")
     panic()
   } catch {
-    @wire.BadType(f, _) => bad = f
+    BadType(f, _) => bad = f
     _ => panic()
   }
   assert_eq(bad, "artifact")
@@ -185,9 +181,9 @@ test "session info: null context serializes and decodes as None" {
   let j = session.to_json()
   // to_json 的 None 分支输出 JSON null（直接看字段值，不经过 json_optional_any 的 null→None 归并）
   match j {
-    Json::Object(fields) =>
+    Object(fields) =>
       match fields.get("context") {
-        Some(Json::Null) => ()
+        Some(Null) => ()
         _ => panic()
       }
     _ => panic()

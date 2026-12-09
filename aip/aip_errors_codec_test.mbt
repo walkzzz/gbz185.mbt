@@ -3,12 +3,12 @@
 ///|
 test "aip error variants expose code message domain" {
   let errors : Array[@aip.AipError] = [
-    @aip.Discovery("d"),
-    @aip.Registry("r"),
-    @aip.Capability("c"),
-    @aip.Dispatch("p"),
-    @aip.Envelope("e"),
-    @aip.Mq("q"),
+    Discovery("d"),
+    Registry("r"),
+    Capability("c"),
+    Dispatch("p"),
+    Envelope("e"),
+    Mq("q"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -39,7 +39,7 @@ test "primitive messages round-trip through json" {
     node: @discovery.AgentNode::from_frontmatter(
       "urn:agent:a",
       "A",
-      @identity.Active,
+      Active,
       true,
       [],
       [],
@@ -82,7 +82,7 @@ test "discover response rejects non-array nodes" {
     let _ = @aip.DiscoverResponse::from_json({ "nodes": 1.0 })
     panic()
   } catch {
-    @wire.BadType(_, _) => got = true
+    BadType(_, _) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -103,7 +103,7 @@ test "envelope from_json rejects bad protocol and missing payload" {
     })
     ""
   } catch {
-    @wire.BadValue(field, _) => field
+    BadValue(field, _) => field
     _ => "unexpected"
   }
   assert_eq(bad_protocol, "protocol")
@@ -120,7 +120,7 @@ test "envelope from_json rejects bad protocol and missing payload" {
     })
     ""
   } catch {
-    @wire.MissingField(field) => field
+    MissingField(field) => field
     _ => "unexpected"
   }
   assert_eq(missing_payload, "payload")
@@ -141,7 +141,7 @@ test "envelope from_json rejects non-positive seq" {
     })
     ""
   } catch {
-    @wire.BadValue(field, _) => field
+    BadValue(field, _) => field
     _ => "unexpected"
   }
   assert_eq(zero, "seq")
@@ -158,7 +158,7 @@ test "envelope from_json rejects non-positive seq" {
     })
     ""
   } catch {
-    @wire.BadValue(field, _) => field
+    BadValue(field, _) => field
     _ => "unexpected"
   }
   assert_eq(negative, "seq")
@@ -169,7 +169,7 @@ test "dispatch injects timestamp (default 0; explicit value)" {
   let me = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -186,25 +186,20 @@ test "dispatch injects timestamp (default 0; explicit value)" {
   let peer = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
     [],
   )
   let _ = @aip.AipProtocol::handle_discover_response(proto, { nodes: [peer], })
-  let e0 = @aip.AipProtocol::dispatch(
-    proto,
-    @aip.Event,
-    "urn:agent:b",
-    ("x" : Json),
-  ) catch {
+  let e0 = @aip.AipProtocol::dispatch(proto, Event, "urn:agent:b", ("x" : Json)) catch {
     _ => panic()
   }
   assert_eq(e0.timestamp, 0L)
   let e1 = @aip.AipProtocol::dispatch(
     proto,
-    @aip.Event,
+    Event,
     "urn:agent:b",
     ("y" : Json),
     timestamp=1700000001L,

@@ -17,7 +17,7 @@ pub struct TlsTcpChannel {
 pub async fn TlsTcpChannel::connect_tls(
   addr : String,
   host~ : String = "localhost",
-  trust~ : @tls.TrustedRoot = @tls.SystemRoot,
+  trust~ : @tls.TrustedRoot = SystemRoot,
 ) -> TlsTcpChannel raise TransportError {
   let a = @socket.Addr::parse(addr) catch { _ => raise AddrInvalid(addr) }
   let tcp = @socket.Tcp::connect(a) catch {

@@ -28,7 +28,7 @@ fn split_csv(csv : String) -> Array[String] {
 fn json_strings(items : Array[String]) -> @json.Json {
   let out : Array[@json.Json] = []
   for s in items {
-    out.push(@json.Json(s))
+    out.push(Json(s))
   }
   @json.Json::array(out)
 }
@@ -287,7 +287,7 @@ pub fn aip_protocol_flow(
   let me = @discovery.AgentNode::from_frontmatter(
     node_urn,
     node_urn,
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -310,15 +310,7 @@ pub fn aip_protocol_flow(
   let peers : Array[@discovery.AgentNode] = []
   for urn in peer_urns {
     peers.push(
-      @discovery.AgentNode::from_frontmatter(
-        urn,
-        urn,
-        @identity.Active,
-        true,
-        [],
-        [],
-        [],
-      ),
+      @discovery.AgentNode::from_frontmatter(urn, urn, Active, true, [], [], []),
     )
   }
   let _ = @aip.AipProtocol::handle_discover_response(proto, { nodes: peers, })
@@ -383,7 +375,7 @@ pub fn discovery_match(
   }
   let nodes : Array[@discovery.AgentNode] = []
   match parsed {
-    @json.Json::Array(items) =>
+    Array(items) =>
       for item in items {
         let node = @discovery.AgentNode::from_json(item) catch {
           _ => return error_json("invalid node JSON")
@@ -438,19 +430,19 @@ pub fn route_resolve(
     table.join(group_urn, m)
   }
   let decision : @json.Json = match table.resolve(recipient) {
-    @aip.RouteDecision::Direct(urn) =>
+    Direct(urn) =>
       {
         "ok": @json.Json(true),
         "decision": @json.Json("direct"),
         "target": @json.Json(urn),
       }
-    @aip.RouteDecision::Fanout(members) =>
+    Fanout(members) =>
       {
         "ok": @json.Json(true),
         "decision": @json.Json("fanout"),
         "members": json_strings(members),
       }
-    @aip.RouteDecision::Reject(why) =>
+    Reject(why) =>
       {
         "ok": @json.Json(false),
         "decision": @json.Json("reject"),
@@ -485,7 +477,7 @@ pub fn tool_descriptor_check(
   let binding = if binding_kind == "mcp" {
     @tooling.McpBinding(mcp_server)
   } else {
-    @tooling.NativeBinding
+    NativeBinding
   }
   // 表 1 的 toolVersion/toolOutputParam 为必须属性；演示卡以默认值填充
   let desc : @tooling.ToolDescriptor = {

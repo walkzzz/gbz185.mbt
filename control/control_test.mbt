@@ -70,26 +70,11 @@ fn breaker(
 
 ///|
 test "tier boundaries follow the three-loop design" {
-  assert_eq(
-    @control.ControlTier::of_window_seconds(0L),
-    @control.ControlTier::Fast,
-  )
-  assert_eq(
-    @control.ControlTier::of_window_seconds(3600L),
-    @control.ControlTier::Fast,
-  )
-  assert_eq(
-    @control.ControlTier::of_window_seconds(3601L),
-    @control.ControlTier::Delivery,
-  )
-  assert_eq(
-    @control.ControlTier::of_window_seconds(2592000L),
-    @control.ControlTier::Delivery,
-  )
-  assert_eq(
-    @control.ControlTier::of_window_seconds(2592001L),
-    @control.ControlTier::Slow,
-  )
+  assert_eq(@control.ControlTier::of_window_seconds(0L), Fast)
+  assert_eq(@control.ControlTier::of_window_seconds(3600L), Fast)
+  assert_eq(@control.ControlTier::of_window_seconds(3601L), Delivery)
+  assert_eq(@control.ControlTier::of_window_seconds(2592000L), Delivery)
+  assert_eq(@control.ControlTier::of_window_seconds(2592001L), Slow)
   assert_eq(@control.ControlTier::Fast.as_str(), "fast")
   assert_eq(@control.ControlTier::Delivery.as_str(), "delivery")
   assert_eq(@control.ControlTier::Slow.as_str(), "slow")
@@ -101,7 +86,7 @@ test "negative window is rejected instead of guessed" {
     let _ = @control.ControlTier::of_window_seconds(-1L)
     panic()
   } catch {
-    @control.ControlError::InvalidWindow(_) => ()
+    InvalidWindow(_) => ()
     _ => panic()
   }
 }
@@ -109,24 +94,22 @@ test "negative window is rejected instead of guessed" {
 ///|
 test "blank card is incomplete with the expected defect list" {
   let audit = @control.ControlCard::new("").audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::Incomplete)
-  assert_true(audit.defects.contains(@control.ControlDefect::NoObject))
-  assert_true(audit.defects.contains(@control.ControlDefect::NoObjective))
-  assert_true(audit.defects.contains(@control.ControlDefect::NoInvariant))
-  assert_true(audit.defects.contains(@control.ControlDefect::NoObservable))
-  assert_true(audit.defects.contains(@control.ControlDefect::NoAction))
-  assert_true(
-    audit.defects.contains(@control.ControlDefect::EnvelopeNotBounded),
-  )
-  assert_true(audit.defects.contains(@control.ControlDefect::NoStopCondition))
-  assert_true(audit.defects.contains(@control.ControlDefect::NoTakeover))
-  assert_true(audit.defects.contains(@control.ControlDefect::NoOwner))
+  assert_eq(audit.verdict, Incomplete)
+  assert_true(audit.defects.contains(NoObject))
+  assert_true(audit.defects.contains(NoObjective))
+  assert_true(audit.defects.contains(NoInvariant))
+  assert_true(audit.defects.contains(NoObservable))
+  assert_true(audit.defects.contains(NoAction))
+  assert_true(audit.defects.contains(EnvelopeNotBounded))
+  assert_true(audit.defects.contains(NoStopCondition))
+  assert_true(audit.defects.contains(NoTakeover))
+  assert_true(audit.defects.contains(NoOwner))
 }
 
 ///|
 test "complete card without model basis is heuristic only" {
   let audit = card_full().audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::HeuristicOnly)
+  assert_eq(audit.verdict, HeuristicOnly)
   assert_eq(audit.defects.length(), 0)
   assert_true(!card_full().allows_quantitative_control())
 }
@@ -135,7 +118,7 @@ test "complete card without model basis is heuristic only" {
 test "card with model basis is quantitative" {
   let c = card_full()
   c.set_model_basis("排队论 M/M/1 + 4 周滚动错误预算")
-  assert_eq(c.audit().verdict, @control.ControlVerdict::Quantitative)
+  assert_eq(c.audit().verdict, Quantitative)
   assert_true(c.allows_quantitative_control())
 }
 
@@ -144,10 +127,8 @@ test "claiming quantitative control without evidence is a defect" {
   let c = card_full()
   c.claim_quantitative()
   let audit = c.audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::Incomplete)
-  assert_true(
-    audit.defects.contains(@control.ControlDefect::ClaimWithoutEvidence),
-  )
+  assert_eq(audit.verdict, Incomplete)
+  assert_true(audit.defects.contains(ClaimWithoutEvidence))
 }
 
 ///|
@@ -157,7 +138,7 @@ test "card with a testable hypothesis is verifiable" {
     "把并发从 8 调到 16 可使 P99 下降 ≥20%（AB，两周）",
   )
   let audit = c.audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::Verifiable)
+  assert_eq(audit.verdict, Verifiable)
   assert_eq(audit.defects.length(), 0)
   assert_true(!c.allows_quantitative_control())
   assert_true(c.allows_conditional_experiment())
@@ -169,10 +150,8 @@ test "claiming quantitative control with only a hypothesis is still a defect" {
   c.set_hypothesis("并发翻倍可降 P99")
   c.claim_quantitative()
   let audit = c.audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::Incomplete)
-  assert_true(
-    audit.defects.contains(@control.ControlDefect::ClaimWithoutEvidence),
-  )
+  assert_eq(audit.verdict, Incomplete)
+  assert_true(audit.defects.contains(ClaimWithoutEvidence))
 }
 
 ///|
@@ -206,12 +185,8 @@ test "latency beyond the observation window downgrades to heuristic" {
     ),
   )
   let audit = c.audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::HeuristicOnly)
-  assert_true(
-    audit.defects.contains(
-      @control.ControlDefect::ObservableTooSlow("队列年龄"),
-    ),
-  )
+  assert_eq(audit.verdict, HeuristicOnly)
+  assert_true(audit.defects.contains(ObservableTooSlow("队列年龄")))
 }
 
 ///|
@@ -220,12 +195,8 @@ test "observable without unit or source is not measurable" {
   c.set_model_basis("统计过程控制")
   c.add_observable(@control.Observable::new("差错数", "", 300L, ""))
   let audit = c.audit()
-  assert_eq(audit.verdict, @control.ControlVerdict::Incomplete)
-  assert_true(
-    audit.defects.contains(
-      @control.ControlDefect::ObservableNotMeasurable("差错数"),
-    ),
-  )
+  assert_eq(audit.verdict, Incomplete)
+  assert_true(audit.defects.contains(ObservableNotMeasurable("差错数")))
 }
 
 ///|
@@ -233,9 +204,7 @@ test "envelope outside 0..1000 per-mille is not bounded" {
   let c = card_full()
   c.set_envelope(@control.SafetyEnvelope::new(2000, "预算", "权限"))
   assert_true(!c.envelope.bounded())
-  assert_true(
-    c.audit().defects.contains(@control.ControlDefect::EnvelopeNotBounded),
-  )
+  assert_true(c.audit().defects.contains(EnvelopeNotBounded))
   assert_true(
     @control.SafetyEnvelope::new(1000, "预算", "").bounded() == false,
   )
@@ -244,12 +213,12 @@ test "envelope outside 0..1000 per-mille is not bounded" {
 
 ///|
 test "loop tier comes from the shortest observation window" {
-  assert_eq(card_full().loop_tier(), @control.ControlTier::Fast)
+  assert_eq(card_full().loop_tier(), Fast)
   let c = card_full()
   c.add_observable(
     @control.Observable::new("月度成本", "元", 2592000L, "账单"),
   )
-  assert_eq(c.loop_tier(), @control.ControlTier::Fast)
+  assert_eq(c.loop_tier(), Fast)
 }
 
 ///|
@@ -258,7 +227,7 @@ test "loop tier without observable raises instead of defaulting" {
     let _ = @control.ControlCard::new("x").loop_tier()
     panic()
   } catch {
-    @control.ControlError::InvalidWindow(_) => ()
+    InvalidWindow(_) => ()
     _ => panic()
   }
 }
@@ -277,17 +246,17 @@ test "slo budget floors the allowed bad seconds" {
 test "burn rate drives throttle then freeze inside the window" {
   let b = @control.ErrorBudget::new(spec_990())
   assert_eq(b.total_seconds(), 10L)
-  assert_eq(b.policy(), @control.BudgetAction::Proceed)
+  assert_eq(b.policy(), Proceed)
   tick(b, 500L)
   bad(b, 3L)
   assert_eq(b.burn_per_mille(), 600)
-  assert_eq(b.policy(), @control.BudgetAction::Proceed)
+  assert_eq(b.policy(), Proceed)
   bad(b, 4L)
   assert_eq(b.burn_per_mille(), 1400)
-  assert_eq(b.policy(), @control.BudgetAction::ThrottleRisky)
+  assert_eq(b.policy(), ThrottleRisky)
   bad(b, 5L)
   assert_eq(b.burn_per_mille(), 2400)
-  assert_eq(b.policy(), @control.BudgetAction::Freeze)
+  assert_eq(b.policy(), Freeze)
   assert_eq(b.remaining_seconds(), 0L)
   assert_eq(b.bad_seconds(), 12L)
 }
@@ -297,21 +266,21 @@ test "consecutive overspent windows escalate to the slow loop" {
   let b = @control.ErrorBudget::new(spec_990())
   tick(b, 1000L)
   bad(b, 11L)
-  assert_eq(b.policy(), @control.BudgetAction::ThrottleRisky)
+  assert_eq(b.policy(), ThrottleRisky)
   b.close_window()
   assert_eq(b.spent_windows(), 1)
   assert_eq(b.bad_seconds(), 0L)
-  assert_eq(b.policy(), @control.BudgetAction::Proceed)
+  assert_eq(b.policy(), Proceed)
   tick(b, 1000L)
   bad(b, 11L)
   b.close_window()
   assert_eq(b.spent_windows(), 2)
-  assert_eq(b.policy(), @control.BudgetAction::Reassess)
+  assert_eq(b.policy(), Reassess)
   tick(b, 1000L)
   bad(b, 11L)
   b.close_window()
   assert_eq(b.spent_windows(), 3)
-  assert_eq(b.policy(), @control.BudgetAction::InvestInArchitecture)
+  assert_eq(b.policy(), InvestInArchitecture)
 }
 
 ///|
@@ -325,7 +294,7 @@ test "a window inside budget resets the overspend streak" {
   bad(b, 10L)
   b.close_window()
   assert_eq(b.spent_windows(), 0)
-  assert_eq(b.policy(), @control.BudgetAction::Proceed)
+  assert_eq(b.policy(), Proceed)
 }
 
 ///|
@@ -337,7 +306,7 @@ test "slo rejects unreachable objectives and empty windows" {
       let _ = @control.SloSpec::new(objective, window)
       panic()
     } catch {
-      @control.ControlError::InvalidSlo(_) => ()
+      InvalidSlo(_) => ()
       _ => panic()
     }
   }
@@ -389,12 +358,12 @@ test "breaker needs minimum samples and a failure run" {
   for _i in 0..<3 {
     b.on_failure()
   }
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
   assert_eq(b.samples(), 3)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   assert_true(!b.allow())
   assert_eq(b.open_ticks_left(), 2)
 }
@@ -405,16 +374,16 @@ test "a success clears the failure run" {
   for _i in 0..<4 {
     b.on_failure()
   }
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
   b.on_success()
   assert_eq(b.consecutive_failures(), 0)
   // 若成功未清零，连续失败数已是 4+2=6，会在第二次失败时熔断
   b.on_failure()
   b.on_failure()
   assert_eq(b.consecutive_failures(), 2)
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
 }
 
 ///|
@@ -422,15 +391,15 @@ test "open half-open closed is a single-probe recovery" {
   let b = breaker(2, 2, 2)
   b.on_failure()
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.tick()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.tick()
-  assert_eq(b.state(), @control.BreakerState::HalfOpen)
+  assert_eq(b.state(), HalfOpen)
   assert_true(b.allow())
   assert_true(!b.allow())
   b.on_success()
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
   assert_eq(b.samples(), 0)
   assert_true(b.allow())
 }
@@ -439,12 +408,12 @@ test "open half-open closed is a single-probe recovery" {
 test "half-open probe failure reopens the breaker" {
   let b = breaker(1, 1, 1)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.tick()
-  assert_eq(b.state(), @control.BreakerState::HalfOpen)
+  assert_eq(b.state(), HalfOpen)
   assert_true(b.allow())
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   assert_true(!b.allow())
 }
 
@@ -452,9 +421,9 @@ test "half-open probe failure reopens the breaker" {
 test "manual reset restores closed state" {
   let b = breaker(1, 1, 5)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.reset()
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
   assert_eq(b.samples(), 0)
   assert_eq(b.consecutive_failures(), 0)
   assert_eq(b.open_ticks_left(), 0)
@@ -564,11 +533,11 @@ test "residual risk without an acceptor is not accepted" {
 ///|
 test "control vocabulary is exhaustive and stable" {
   let actions : Array[@control.BudgetAction] = [
-    @control.BudgetAction::Proceed,
-    @control.BudgetAction::ThrottleRisky,
-    @control.BudgetAction::Freeze,
-    @control.BudgetAction::Reassess,
-    @control.BudgetAction::InvestInArchitecture,
+    Proceed,
+    ThrottleRisky,
+    Freeze,
+    Reassess,
+    InvestInArchitecture,
   ]
   let ranks : Array[Int32] = []
   let names : Array[String] = []
@@ -584,18 +553,18 @@ test "control vocabulary is exhaustive and stable" {
   assert_eq(@control.BreakerState::Open.as_str(), "open")
   assert_eq(@control.BreakerState::HalfOpen.as_str(), "half-open")
   let defects : Array[@control.ControlDefect] = [
-    @control.ControlDefect::NoObject,
-    @control.ControlDefect::NoObjective,
-    @control.ControlDefect::NoInvariant,
-    @control.ControlDefect::NoObservable,
-    @control.ControlDefect::ObservableNotMeasurable("x"),
-    @control.ControlDefect::ObservableTooSlow("x"),
-    @control.ControlDefect::NoAction,
-    @control.ControlDefect::EnvelopeNotBounded,
-    @control.ControlDefect::NoStopCondition,
-    @control.ControlDefect::NoTakeover,
-    @control.ControlDefect::NoOwner,
-    @control.ControlDefect::ClaimWithoutEvidence,
+    NoObject,
+    NoObjective,
+    NoInvariant,
+    NoObservable,
+    ObservableNotMeasurable("x"),
+    ObservableTooSlow("x"),
+    NoAction,
+    EnvelopeNotBounded,
+    NoStopCondition,
+    NoTakeover,
+    NoOwner,
+    ClaimWithoutEvidence,
   ]
   let defect_names : Array[String] = []
   for d in defects {
@@ -624,7 +593,7 @@ test "zero-budget slo cannot claim a burn ratio" {
   let b = @control.ErrorBudget::new(spec)
   assert_eq(b.spec().objective_per_mille, 999)
   tick(b, 1L)
-  assert_eq(b.policy(), @control.BudgetAction::Proceed)
+  assert_eq(b.policy(), Proceed)
   bad(b, 1L)
   assert_eq(b.burn_per_mille(), 2000)
   assert_eq(b.remaining_seconds(), 0L)
@@ -636,7 +605,7 @@ test "small elapsed fraction floors the allowance to zero" {
   tick(b, 10L)
   bad(b, 1L)
   assert_eq(b.burn_per_mille(), 2000)
-  assert_eq(b.policy(), @control.BudgetAction::Freeze)
+  assert_eq(b.policy(), Freeze)
 }
 
 ///|
@@ -650,12 +619,12 @@ test "retry budget exposes its configuration" {
 test "calls arriving on an open breaker are ignored" {
   let b = breaker(1, 1, 1)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.on_success()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.on_failure()
-  assert_eq(b.state(), @control.BreakerState::Open)
+  assert_eq(b.state(), Open)
   b.reset()
   b.tick()
-  assert_eq(b.state(), @control.BreakerState::Closed)
+  assert_eq(b.state(), Closed)
 }

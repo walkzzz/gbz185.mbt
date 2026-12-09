@@ -5,7 +5,7 @@ test (b : @bench.T) {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -14,7 +14,7 @@ test (b : @bench.T) {
   let proto = @aip.AipProtocol::new(node)
   let env = @aip.AipProtocol::dispatch(
     proto,
-    @aip.Event,
+    Event,
     "urn:agent:group:g",
     ("x" : Json),
   )
@@ -23,7 +23,7 @@ test (b : @bench.T) {
     let bench_node = @discovery.AgentNode::from_frontmatter(
       "urn:agent:bench:\{i}",
       "N\{i}",
-      @identity.Active,
+      Active,
       true,
       [],
       [],
@@ -42,7 +42,7 @@ test (b : @bench.T) {
     b.keep(
       @aip.AipProtocol::dispatch(
         proto,
-        @aip.Heartbeat,
+        Heartbeat,
         "urn:agent:group:g",
         ("x" : Json),
       ),
@@ -67,7 +67,7 @@ test (b : @bench.T) {
     let pool_node = @discovery.AgentNode::from_frontmatter(
       "urn:agent:pool:\{i}",
       "P\{i}",
-      @identity.Active,
+      Active,
       true,
       caps,
       [],

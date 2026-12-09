@@ -2,6 +2,15 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [未发布]
+
+### Strict lint alignment — `--warn-list +73 --deny-warn` 归零（2026-12-09，语义未变）
+
+- 工具链 0.1.20261126 的 0073 `unnecessary_annotation` 会在「类型已由上下文确定」处报重复限定符（`@pkg.Ctor`、`Type::Ctor`）。此前 README 与 `local_ci.sh` 一直声明 `--warn-list +73 --deny-warn` 零警告，而 CI 的 check job 只跑 `--deny-warn`（未启用 73）——两份口径不一致，等于「文档声称的严格度没有被任何流水线执行」。
+- 处理：清除全部 0073 命中（49 个 `.mbt` + 2 个 `moon.pkg` 的未用依赖，`git diff --stat` 720 增 / 612 删），清完后 `moon fmt` 重排了随之缩短的换行。**无逻辑改动**。
+- 回归：`moon test` native **298/298**、js / wasm / wasm-gc 各 **276/276**；`check_licensing.mjs` **27/27 PASS**；`fmt --check` 通过。
+- 收口：`ci.yml` 与 `local_ci.sh` 的 check 命令统一为 `moon check --target all --warn-list +73 --deny-warn`，此后该 lint 由 CI 强制执行，不再依赖人工核对。
+
 ## [0.6.0] - 2026-12-08
 
 > 发布日期与提交：2026-12-08 已发布至 mooncakes.io（`walkzzz/gbz185.mbt@0.6.0`）；仓库 `main` = commit `21dd5ea`。

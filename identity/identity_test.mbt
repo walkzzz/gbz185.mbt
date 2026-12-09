@@ -89,7 +89,7 @@ test "aic_parse rejects non-standard prefix and arc-count/length violations" {
 test "identity wire roundtrip preserves all fields" {
   let id = @identity.AgentIdentity::{
     aic: "1.2.156.185.2.1.42",
-    identity_status: @identity.Active,
+    identity_status: Active,
     cai_ref: Some("caicert-001"),
     registered_at: Some(100L),
   }
@@ -103,7 +103,7 @@ test "identity wire roundtrip preserves all fields" {
 test "identity wire roundtrip with None optionals" {
   let id = @identity.AgentIdentity::{
     aic: "",
-    identity_status: @identity.NoIdentity,
+    identity_status: NoIdentity,
     cai_ref: None,
     registered_at: None,
   }
@@ -129,11 +129,9 @@ test "aic_parse rejects trailing dot, internal empty arc, multi-digit version an
 
 ///|
 test "identity_status wire mapping includes unknown rejection" {
-  assert_eq(@identity.IdentityStatus::to_wire(@identity.Active), "active")
+  assert_eq(@identity.IdentityStatus::to_wire(Active), "active")
   assert_true(@identity.IdentityStatus::from_wire("banned") is None)
-  assert_true(
-    @identity.IdentityStatus::from_wire("locked") is Some(@identity.Locked),
-  )
+  assert_true(@identity.IdentityStatus::from_wire("locked") is Some(Locked))
 }
 
 ///|
@@ -148,7 +146,7 @@ test "agent identity from_json rejects unknown status wire value" {
     })
     panic()
   } catch {
-    @wire.BadValue(field, _) => bad = field
+    BadValue(field, _) => bad = field
     _ => panic()
   }
   assert_eq(bad, "identity_status")

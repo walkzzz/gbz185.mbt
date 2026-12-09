@@ -169,7 +169,7 @@ pub fn ToolRequest::from_json(
         tool_request_list: ids,
       }
     }
-    None => raise @wire.BadValue("requestType", "\{n}")
+    None => raise BadValue("requestType", "\{n}")
   }
 }
 
@@ -204,7 +204,7 @@ pub fn ToolSync::from_json(j : Json) -> ToolSync raise @wire.JsonWireError {
   let n = @wire.json_int64_field(j, "syncType")
   let t = match ToolSyncType::from_wire(n) {
     Some(t) => t
-    None => raise @wire.BadValue("syncType", "\{n}")
+    None => raise BadValue("syncType", "\{n}")
   }
   match j {
     Object(fields) =>
@@ -213,10 +213,10 @@ pub fn ToolSync::from_json(j : Json) -> ToolSync raise @wire.JsonWireError {
           for item in list {
             items.push(ToolDescription::from_json(item))
           }
-        Some(_) => raise @wire.BadType("toolSyncList", "array")
-        None => raise @wire.MissingField("toolSyncList")
+        Some(_) => raise BadType("toolSyncList", "array")
+        None => raise MissingField("toolSyncList")
       }
-    _ => raise @wire.BadType("sync", "object")
+    _ => raise BadType("sync", "object")
   }
   {
     sync_type: t,
@@ -238,7 +238,7 @@ pub(all) struct ToolUpdate {
 ///|
 /// 表 4 约束校验：syncType 应为 2（更新列表）
 pub fn ToolUpdate::validate(self : ToolUpdate) -> Bool {
-  self.sync_type is ToolSyncType::UpdateList
+  self.sync_type is UpdateList
 }
 
 ///|
@@ -263,7 +263,7 @@ pub fn ToolUpdate::from_json(j : Json) -> ToolUpdate raise @wire.JsonWireError {
   let n = @wire.json_int64_field(j, "syncType")
   let t = match ToolSyncType::from_wire(n) {
     Some(t) => t
-    None => raise @wire.BadValue("syncType", "\{n}")
+    None => raise BadValue("syncType", "\{n}")
   }
   match j {
     Object(fields) =>
@@ -272,10 +272,10 @@ pub fn ToolUpdate::from_json(j : Json) -> ToolUpdate raise @wire.JsonWireError {
           for item in list {
             items.push(ToolDescription::from_json(item))
           }
-        Some(_) => raise @wire.BadType("toolUpdateList", "array")
-        None => raise @wire.MissingField("toolUpdateList")
+        Some(_) => raise BadType("toolUpdateList", "array")
+        None => raise MissingField("toolUpdateList")
       }
-    _ => raise @wire.BadType("update", "object")
+    _ => raise BadType("update", "object")
   }
   {
     sync_type: t,
@@ -352,10 +352,10 @@ pub fn ToolInvokeRequest::from_json(
           for item in list {
             items.push(ToolInvokeItem::from_json(item))
           }
-        Some(_) => raise @wire.BadType("toolInvokeList", "array")
-        None => raise @wire.MissingField("toolInvokeList")
+        Some(_) => raise BadType("toolInvokeList", "array")
+        None => raise MissingField("toolInvokeList")
       }
-    _ => raise @wire.BadType("invoke", "object")
+    _ => raise BadType("invoke", "object")
   }
   {
     session_id: @wire.json_string_field(j, "sessionId"),
@@ -439,10 +439,10 @@ pub fn ToolInvokeResult::from_json(
           for item in list {
             items.push(ToolResultItem::from_json(item))
           }
-        Some(_) => raise @wire.BadType("toolResultList", "array")
-        None => raise @wire.MissingField("toolResultList")
+        Some(_) => raise BadType("toolResultList", "array")
+        None => raise MissingField("toolResultList")
       }
-    _ => raise @wire.BadType("result", "object")
+    _ => raise BadType("result", "object")
   }
   {
     session_id: @wire.json_string_field(j, "sessionId"),

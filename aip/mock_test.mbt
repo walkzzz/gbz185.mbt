@@ -6,7 +6,7 @@ test "mutated envelopes: accept only strictly increasing seq" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -19,7 +19,7 @@ test "mutated envelopes: accept only strictly increasing seq" {
     recipient_urn: "urn:agent:a",
     seq: 5L,
     timestamp: 0L,
-    kind: @aip.Event,
+    kind: Event,
     payload: ("x" : Json),
   }
   let mut inbox_b = 0L
@@ -46,7 +46,7 @@ test "mock dispatch envelopes are all deliverable (seed 化批量)" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],

@@ -5,7 +5,7 @@ struct EchoTool {}
 
 ///|
 impl @tooling.ToolCallable for EchoTool with fn invoke(_self, inv) {
-  @tooling.Completed(inv.args)
+  Completed(inv.args)
 }
 
 ///|
@@ -19,7 +19,7 @@ test "tool descriptor wire roundtrip with mcp binding" {
     input_schema: { "type": "object", "path": "string" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.McpBinding("primary"),
+    binding: McpBinding("primary"),
   }
   let back = @tooling.ToolDescriptor::from_json(desc.to_json()) catch {
     _ => panic()
@@ -35,7 +35,7 @@ test "tool descriptor wire roundtrip with native binding" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let back = @tooling.ToolDescriptor::from_json(desc.to_json()) catch {
     _ => panic()
@@ -57,7 +57,7 @@ test "bad binding kind raises wire error" {
     })
     panic()
   } catch {
-    @wire.BadValue(_, _) => got = true
+    BadValue(_, _) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -66,12 +66,12 @@ test "bad binding kind raises wire error" {
 ///|
 test "ToolCallable contract via fake tool (绑定契约)" {
   let tool = EchoTool::{ }
-  let outcome = tool.invoke(@tooling.ToolInvocation::{
+  let outcome = tool.invoke({
     invocation_id: "i-1",
     tool: "echo",
     args: Json::string("hello"),
   })
-  assert_eq(outcome, @tooling.Completed(Json::string("hello")))
+  assert_eq(outcome, Completed(Json::string("hello")))
 }
 
 ///|
@@ -83,10 +83,10 @@ test "ToolRegistry: register/lookup/count and duplicate rejection" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let handler = fn(_inv : @tooling.ToolInvocation) -> @tooling.ToolOutcome {
-    @tooling.Completed(Json::string("ok"))
+    Completed(Json::string("ok"))
   }
   @tooling.ToolRegistry::register(reg, desc, handler) catch {
     _ => panic()
@@ -98,7 +98,7 @@ test "ToolRegistry: register/lookup/count and duplicate rejection" {
     @tooling.ToolRegistry::register(reg, desc, handler)
     panic()
   } catch {
-    @tooling.DuplicateTool(_) => got = true
+    DuplicateTool(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -113,16 +113,16 @@ test "ToolRegistry: validate rejects empty descriptor" {
     input_schema: Json::empty_object(),
     version: "1.0",
     output_schema: Json::empty_object(),
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let mut got = false
   try {
     @tooling.ToolRegistry::register(reg, bad, fn(_inv) {
-      @tooling.Completed(Json::null())
+      Completed(Json::null())
     })
     panic()
   } catch {
-    @tooling.InvalidDescriptor(_) => got = true
+    InvalidDescriptor(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -138,10 +138,10 @@ test "ToolRegistry: capacity guard and unregister" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let handler = fn(_inv : @tooling.ToolInvocation) -> @tooling.ToolOutcome {
-    @tooling.Completed(Json::null())
+    Completed(Json::null())
   }
   @tooling.ToolRegistry::register(reg, desc, handler) catch {
     _ => panic()
@@ -152,14 +152,14 @@ test "ToolRegistry: capacity guard and unregister" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let mut got = false
   try {
     @tooling.ToolRegistry::register(reg, another, handler)
     panic()
   } catch {
-    @tooling.RegistryFull(1) => got = true
+    RegistryFull(1) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -178,12 +178,12 @@ test "invoke_tool: dispatch, unknown tool and audit log" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   @tooling.ToolRegistry::register(reg, desc, fn(
     inv : @tooling.ToolInvocation,
   ) -> @tooling.ToolOutcome {
-    @tooling.Completed(inv.args)
+    Completed(inv.args)
   }) catch {
     _ => panic()
   }
@@ -195,7 +195,7 @@ test "invoke_tool: dispatch, unknown tool and audit log" {
   let outcome = @tooling.ToolRegistry::invoke_tool(reg, inv) catch {
     _ => panic()
   }
-  assert_eq(outcome, @tooling.Completed(("payload" : Json)))
+  assert_eq(outcome, Completed(("payload" : Json)))
   // 调用日志（审计关联：invocation_id → outcome）
   let log = @tooling.ToolRegistry::invocation_log(reg)
   assert_eq(log.length(), 1)
@@ -211,7 +211,7 @@ test "invoke_tool: dispatch, unknown tool and audit log" {
     let _ = @tooling.ToolRegistry::invoke_tool(reg, unknown)
     panic()
   } catch {
-    @tooling.UnknownTool(_) => got = true
+    UnknownTool(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -226,12 +226,12 @@ test "invoke_batch: sequential execution with Failed carrying through" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   @tooling.ToolRegistry::register(reg, desc, fn(
     inv : @tooling.ToolInvocation,
   ) -> @tooling.ToolOutcome {
-    @tooling.Completed(inv.args)
+    Completed(inv.args)
   }) catch {
     _ => panic()
   }
@@ -241,22 +241,14 @@ test "invoke_batch: sequential execution with Failed carrying through" {
       tool: "echo",
       args: ("1" : Json),
     },
-    @tooling.ToolInvocation::{
-      invocation_id: "b-2",
-      tool: "ghost",
-      args: Json::empty_object(),
-    },
-    @tooling.ToolInvocation::{
-      invocation_id: "b-3",
-      tool: "echo",
-      args: ("3" : Json),
-    },
+    { invocation_id: "b-2", tool: "ghost", args: Json::empty_object(), },
+    { invocation_id: "b-3", tool: "echo", args: ("3" : Json), },
   ]
   let outcomes = @tooling.ToolRegistry::invoke_batch(reg, invs[:])
   assert_eq(outcomes.length(), 3)
   // 未注册工具不中断批次（Failed 承载）
-  assert_eq(outcomes[1], @tooling.Failed("unknown tool ghost"))
-  assert_eq(outcomes[2], @tooling.Completed(("3" : Json)))
+  assert_eq(outcomes[1], Failed("unknown tool ghost"))
+  assert_eq(outcomes[2], Completed(("3" : Json)))
   assert_eq(@tooling.ToolRegistry::invocation_log(reg).length(), 3)
 }
 
@@ -268,7 +260,7 @@ test "to_mcp_entry: single-source mapping to MCP tools/list (钉扎 #1)" {
     input_schema: { "type": "object", "path": "string" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.McpBinding("primary"),
+    binding: McpBinding("primary"),
   }
   let entry = desc.to_mcp_entry()
   assert_eq(
@@ -293,10 +285,10 @@ test "tool registry: capacity, lookup miss, descriptors, unregister unknown, cle
     input_schema: Json::empty_object(),
     version: "1.0",
     output_schema: Json::empty_object(),
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   @tooling.ToolRegistry::register(reg, desc, fn(_inv) {
-    @tooling.Completed(Json::empty_object())
+    Completed(Json::empty_object())
   }) catch {
     _ => panic()
   }
@@ -308,7 +300,7 @@ test "tool registry: capacity, lookup miss, descriptors, unregister unknown, cle
     @tooling.ToolRegistry::unregister(reg, "nope")
     panic()
   } catch {
-    @tooling.ToolingError::UnknownTool(_) => unknown = true
+    UnknownTool(_) => unknown = true
     _ => panic()
   }
   assert_true(unknown)
@@ -320,7 +312,7 @@ test "tool registry: capacity, lookup miss, descriptors, unregister unknown, cle
   let outcome = @tooling.ToolRegistry::invoke_tool(reg, inv) catch {
     _ => panic()
   }
-  assert_true(outcome is @tooling.Completed(_))
+  assert_true(outcome is Completed(_))
   @tooling.ToolRegistry::clear_log(reg)
   assert_eq(@tooling.ToolRegistry::invocation_log(reg).length(), 0)
 }

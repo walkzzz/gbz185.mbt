@@ -18,15 +18,7 @@ impl @registry.CAIVerifier for UpdateDenyAll with fn verify(_self, _cai) {
 
 ///|
 fn upd_node(urn : String, caps : Array[String]) -> @discovery.AgentNode {
-  @discovery.AgentNode::from_frontmatter(
-    urn,
-    urn,
-    @identity.NoIdentity,
-    true,
-    caps,
-    [],
-    [],
-  )
+  @discovery.AgentNode::from_frontmatter(urn, urn, NoIdentity, true, caps, [], [])
 }
 
 ///|
@@ -49,10 +41,7 @@ test "update keeps AIC and state, replaces snapshot, logs Updated" {
   }
   // AIC 保持不变（§7.2b）
   assert_eq(@registry.TokenRegistry::aic_of(reg, "urn:agent:a"), Some(aic))
-  assert_eq(
-    @registry.TokenRegistry::state(reg, "urn:agent:a"),
-    Some(@identity.Active),
-  )
+  assert_eq(@registry.TokenRegistry::state(reg, "urn:agent:a"), Some(Active))
   // 节点快照已更新
   match @registry.TokenRegistry::lookup(reg, "urn:agent:a") {
     Some(node) => assert_eq(node.acs.capabilities, ["skill:v2"])
@@ -61,7 +50,7 @@ test "update keeps AIC and state, replaces snapshot, logs Updated" {
   // 日志记录（§7.2c）
   let events = @registry.TokenRegistry::events(reg)
   assert_eq(events.length(), 2)
-  assert_true(events[1] is @registry.Updated(_))
+  assert_true(events[1] is Updated(_))
 }
 
 ///|
@@ -85,7 +74,7 @@ test "update with denied CAI raises and keeps old snapshot" {
     })
     panic()
   } catch {
-    @registry.CredentialDenied(_) => got = true
+    CredentialDenied(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -111,22 +100,19 @@ test "lock then unlock records reason codes and restores Active" {
   @registry.TokenRegistry::unlock(reg, "urn:agent:a", reason="review_cleared") catch {
     _ => panic()
   }
-  assert_eq(
-    @registry.TokenRegistry::state(reg, "urn:agent:a"),
-    Some(@identity.Active),
-  )
+  assert_eq(@registry.TokenRegistry::state(reg, "urn:agent:a"), Some(Active))
   let events = @registry.TokenRegistry::events(reg)
   assert_eq(events.length(), 3)
   // 原因代码可审计（§8.4a）
   match events[1] {
-    @registry.Locked(u, r) => {
+    Locked(u, r) => {
       assert_eq(u, "urn:agent:a")
       assert_eq(r, "policy_violation")
     }
     _ => panic()
   }
   match events[2] {
-    @registry.Unlocked(u, r) => {
+    Unlocked(u, r) => {
       assert_eq(u, "urn:agent:a")
       assert_eq(r, "review_cleared")
     }
@@ -149,7 +135,7 @@ test "unlock on non-locked entry raises not-active" {
     let _ = @registry.TokenRegistry::unlock(reg, "urn:agent:a")
     panic()
   } catch {
-    @registry.NotActive(_) => got = true
+    NotActive(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -168,7 +154,7 @@ test "update on unknown or revoked entry is rejected" {
     )
     panic()
   } catch {
-    @registry.UnknownAgent(_) => unknown = true
+    UnknownAgent(_) => unknown = true
     _ => panic()
   }
   assert_true(unknown)
@@ -192,7 +178,7 @@ test "update on unknown or revoked entry is rejected" {
     )
     panic()
   } catch {
-    @registry.NotActive(_) => not_active = true
+    NotActive(_) => not_active = true
     _ => panic()
   }
   assert_true(not_active)
@@ -206,7 +192,7 @@ test "unlock on unknown entry raises unknown-agent" {
     let _ = @registry.TokenRegistry::unlock(reg, "urn:agent:x")
     panic()
   } catch {
-    @registry.UnknownAgent(_) => got = true
+    UnknownAgent(_) => got = true
     _ => panic()
   }
   assert_true(got)

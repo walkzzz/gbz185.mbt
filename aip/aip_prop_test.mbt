@@ -4,12 +4,7 @@
 test "property: MessageKind wire roundtrip for arbitrary index" {
   @quickcheck.check(
     fn(i : Int32) -> Bool {
-      let kinds = [
-        @aip.TaskRequest,
-        @aip.TaskResult,
-        @aip.Event,
-        @aip.Heartbeat,
-      ]
+      let kinds = [@aip.TaskRequest, TaskResult, Event, Heartbeat]
       let kind = kinds[i & 3]
       match @aip.MessageKind::from_wire(kind.to_wire()) {
         Some(k) => k == kind
@@ -25,12 +20,7 @@ test "property: MessageKind wire roundtrip for arbitrary index" {
 test "property: IdentityStatus wire roundtrip for arbitrary index" {
   @quickcheck.check(
     fn(i : Int32) -> Bool {
-      let statuses = [
-        @identity.NoIdentity,
-        @identity.Active,
-        @identity.Locked,
-        @identity.Revoked,
-      ]
+      let statuses = [@identity.NoIdentity, Active, Locked, Revoked]
       let status = statuses[i & 3]
       match @identity.IdentityStatus::from_wire(status.to_wire()) {
         Some(s) => s == status
@@ -50,7 +40,7 @@ test "property: dispatch sequence is strictly monotonic" {
       let node = @discovery.AgentNode::from_frontmatter(
         "urn:agent:a",
         "A",
-        @identity.Active,
+        Active,
         true,
         [],
         [],
@@ -61,7 +51,7 @@ test "property: dispatch sequence is strictly monotonic" {
       for _ in 0..<count {
         let env = @aip.AipProtocol::dispatch(
           proto,
-          @aip.Heartbeat,
+          Heartbeat,
           "urn:agent:group:g",
           ("x" : Json),
         ) catch {
@@ -89,7 +79,7 @@ test "property: replay verdict follows seq ordering" {
       let node = @discovery.AgentNode::from_frontmatter(
         "urn:agent:a",
         "A",
-        @identity.Active,
+        Active,
         true,
         [],
         [],
@@ -143,7 +133,7 @@ test "property: envelope wire roundtrip preserves numeric payload" {
       let node = @discovery.AgentNode::from_frontmatter(
         "urn:agent:a",
         "A",
-        @identity.Active,
+        Active,
         true,
         [],
         [],
@@ -153,7 +143,7 @@ test "property: envelope wire roundtrip preserves numeric payload" {
       let payload : Json = Json(n.to_double())
       let env = @aip.AipProtocol::dispatch(
         proto,
-        @aip.Event,
+        Event,
         "urn:agent:group:g",
         payload,
       ) catch {

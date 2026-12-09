@@ -111,7 +111,7 @@ pub fn AipContentMessage::from_json(
     Some(s) =>
       match MessageArtifact::from_wire(s) {
         Some(a) => Some(a)
-        None => raise @wire.BadValue("artifact", s)
+        None => raise BadValue("artifact", s)
       }
     None => None
   }
@@ -122,10 +122,10 @@ pub fn AipContentMessage::from_json(
           for item in items {
             data_items.push(AipDataItem::from_json(item))
           }
-        Some(_) => raise @wire.BadType("dataItems", "array")
-        None => raise @wire.MissingField("dataItems")
+        Some(_) => raise BadType("dataItems", "array")
+        None => raise MissingField("dataItems")
       }
-    _ => raise @wire.BadType("message", "object")
+    _ => raise BadType("message", "object")
   }
   {
     sender_role: @wire.json_string_field(j, "senderRole"),
@@ -185,7 +185,7 @@ pub fn AipTask::from_json(j : Json) -> AipTask raise @wire.JsonWireError {
           for item in items {
             messages.push(AipContentMessage::from_json(item))
           }
-        Some(_) => raise @wire.BadType("messages", "array")
+        Some(_) => raise BadType("messages", "array")
         None => ()
       }
       match fields.get("artifacts") {
@@ -194,7 +194,7 @@ pub fn AipTask::from_json(j : Json) -> AipTask raise @wire.JsonWireError {
         None => ()
       }
     }
-    _ => raise @wire.BadType("task", "object")
+    _ => raise BadType("task", "object")
   }
   {
     task_id: @wire.json_string_field(j, "id"),
@@ -277,8 +277,8 @@ pub fn AipSessionInfo::from_json(
           for item in items {
             receivers.push(AipSessionAgent::from_json(item))
           }
-        Some(_) => raise @wire.BadType("receivers", "array")
-        None => raise @wire.MissingField("receivers")
+        Some(_) => raise BadType("receivers", "array")
+        None => raise MissingField("receivers")
       }
       match fields.get("context") {
         Some(Null) => context = None
@@ -286,7 +286,7 @@ pub fn AipSessionInfo::from_json(
         None => ()
       }
     }
-    _ => raise @wire.BadType("session", "object")
+    _ => raise BadType("session", "object")
   }
   {
     session_id: @wire.json_string_field(j, "id"),

@@ -2,15 +2,7 @@
 
 ///|
 fn reg_node(urn : String, caps : Array[String]) -> @discovery.AgentNode {
-  @discovery.AgentNode::from_frontmatter(
-    urn,
-    urn,
-    @identity.NoIdentity,
-    true,
-    caps,
-    [],
-    [],
-  )
+  @discovery.AgentNode::from_frontmatter(urn, urn, NoIdentity, true, caps, [], [])
 }
 
 ///|

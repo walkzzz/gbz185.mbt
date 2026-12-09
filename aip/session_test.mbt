@@ -4,11 +4,9 @@
 test "session: open, send with per-session monotonic seq, receive" {
   let session = @aip.AipSession::open("sess-1", "urn:agent:a", "urn:agent:b")
   assert_true(session.is_active())
-  let e1 = session.send(@aip.TaskRequest, ("q1" : Json)) catch { _ => panic() }
-  let e2 = session.send(@aip.Event, ("q2" : Json)) catch { _ => panic() }
-  let e3 = session.send(@aip.Heartbeat, Json::empty_object()) catch {
-    _ => panic()
-  }
+  let e1 = session.send(TaskRequest, ("q1" : Json)) catch { _ => panic() }
+  let e2 = session.send(Event, ("q2" : Json)) catch { _ => panic() }
+  let e3 = session.send(Heartbeat, Json::empty_object()) catch { _ => panic() }
   assert_eq(e1.seq, 1L)
   assert_eq(e2.seq, 2L)
   assert_eq(e3.seq, 3L)
@@ -30,7 +28,7 @@ test "session: open, send with per-session monotonic seq, receive" {
 ///|
 test "session: recv rejects wrong peer and stale seq" {
   let session = @aip.AipSession::open("sess-2", "urn:agent:a", "urn:agent:b")
-  let e1 = session.send(@aip.Event, ("x" : Json)) catch { _ => panic() }
+  let e1 = session.send(Event, ("x" : Json)) catch { _ => panic() }
   let _ = session.recv({
     ..e1,
     sender_urn: "urn:agent:b",
@@ -50,7 +48,7 @@ test "session: recv rejects wrong peer and stale seq" {
     })
     panic()
   } catch {
-    @aip.Envelope(_) => wrong_peer = true
+    Envelope(_) => wrong_peer = true
     _ => panic()
   }
   assert_true(wrong_peer)
@@ -65,7 +63,7 @@ test "session: recv rejects wrong peer and stale seq" {
     })
     panic()
   } catch {
-    @aip.Envelope(_) => stale = true
+    Envelope(_) => stale = true
     _ => panic()
   }
   assert_true(stale)
@@ -78,10 +76,10 @@ test "session: close rejects send and recv (idempotent close)" {
   session.close()
   let mut send_rejected = false
   try {
-    let _ = session.send(@aip.Event, ("x" : Json))
+    let _ = session.send(Event, ("x" : Json))
     panic()
   } catch {
-    @aip.Envelope(_) => send_rejected = true
+    Envelope(_) => send_rejected = true
     _ => panic()
   }
   assert_true(send_rejected)
@@ -93,12 +91,12 @@ test "session: close rejects send and recv (idempotent close)" {
       recipient_urn: "urn:agent:a",
       seq: 1L,
       timestamp: 0L,
-      kind: @aip.Event,
+      kind: Event,
       payload: ("x" : Json),
     })
     panic()
   } catch {
-    @aip.Envelope(_) => recv_rejected = true
+    Envelope(_) => recv_rejected = true
     _ => panic()
   }
   assert_true(recv_rejected)
@@ -115,12 +113,12 @@ test "session: recv rejects envelope of unsupported version" {
       recipient_urn: "urn:agent:a",
       seq: 1L,
       timestamp: 0L,
-      kind: @aip.Event,
+      kind: Event,
       payload: ("x" : Json),
     })
     panic()
   } catch {
-    @aip.Envelope(_) => version_rejected = true
+    Envelope(_) => version_rejected = true
     _ => panic()
   }
   assert_true(version_rejected)
@@ -129,9 +127,9 @@ test "session: recv rejects envelope of unsupported version" {
 ///|
 test "session: send injects timestamp (default 0; explicit value round-trips)" {
   let session = @aip.AipSession::open("sess-5", "urn:agent:a", "urn:agent:b")
-  let e0 = session.send(@aip.Event, ("x" : Json)) catch { _ => panic() }
+  let e0 = session.send(Event, ("x" : Json)) catch { _ => panic() }
   assert_eq(e0.timestamp, 0L)
-  let e1 = session.send(@aip.Event, ("y" : Json), timestamp=1700000000L) catch {
+  let e1 = session.send(Event, ("y" : Json), timestamp=1700000000L) catch {
     _ => panic()
   }
   assert_eq(e1.timestamp, 1700000000L)
@@ -150,12 +148,12 @@ test "session: recv rejects envelope addressed to a third party" {
       recipient_urn: "urn:agent:c",
       seq: 1L,
       timestamp: 0L,
-      kind: @aip.Event,
+      kind: Event,
       payload: ("x" : Json),
     })
     panic()
   } catch {
-    @aip.Envelope(_) => rejected = true
+    Envelope(_) => rejected = true
     _ => panic()
   }
   assert_true(rejected)

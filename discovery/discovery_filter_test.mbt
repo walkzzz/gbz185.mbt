@@ -11,7 +11,7 @@ fn node_full(
   let base = @discovery.AgentNode::from_frontmatter(
     urn,
     name,
-    @identity.Active,
+    Active,
     discoverable,
     ["skill:demo"],
     [],

@@ -40,7 +40,7 @@ test "tool description accepts the standard 4-field subset item (Table 4)" {
 ///|
 test "tool request roundtrip (Table 2, requestType 1)" {
   let req : @tooling.ToolRequest = {
-    request_type: @tooling.RequestList,
+    request_type: RequestList,
     timestamp: Some(Json::number(1763434694.0)),
     tool_request_list: [],
   }
@@ -50,7 +50,7 @@ test "tool request roundtrip (Table 2, requestType 1)" {
   assert_eq(back, req)
   let upd : @tooling.ToolRequest = {
     ..req,
-    request_type: @tooling.UpdateList,
+    request_type: UpdateList,
     tool_request_list: ["Aabbcc001"],
   }
   let back2 = @tooling.ToolRequest::from_json(upd.to_json()) catch {
@@ -62,7 +62,7 @@ test "tool request roundtrip (Table 2, requestType 1)" {
 ///|
 test "tool sync roundtrip (Table 3, full list with descriptors)" {
   let sync : @tooling.ToolSync = {
-    sync_type: @tooling.FullList,
+    sync_type: FullList,
     timestamp: Some(Json::number(1763434894.0)),
     tool_sync_list: [full_desc()],
   }
@@ -73,7 +73,7 @@ test "tool sync roundtrip (Table 3, full list with descriptors)" {
 ///|
 test "tool update roundtrip (Table 4) and validate requires syncType 2" {
   let upd : @tooling.ToolUpdate = {
-    sync_type: @tooling.UpdateList,
+    sync_type: UpdateList,
     timestamp: None,
     tool_update_list: [full_desc()],
   }
@@ -82,7 +82,7 @@ test "tool update roundtrip (Table 4) and validate requires syncType 2" {
     _ => panic()
   }
   assert_eq(back, upd)
-  let wrong : @tooling.ToolUpdate = { ..upd, sync_type: @tooling.FullList, }
+  let wrong : @tooling.ToolUpdate = { ..upd, sync_type: FullList, }
   assert_false(wrong.validate())
 }
 
@@ -131,16 +131,16 @@ test "tool invoke result roundtrip (Table 6, Appendix A example)" {
 
 ///|
 test "request and sync type wire values and unknown rejection" {
-  assert_eq(@tooling.ToolRequestType::to_wire(@tooling.RequestList), 1L)
-  assert_eq(@tooling.ToolRequestType::to_wire(@tooling.UpdateList), 2L)
-  assert_eq(@tooling.ToolSyncType::to_wire(@tooling.FullList), 1L)
-  assert_eq(@tooling.ToolSyncType::to_wire(@tooling.UpdateList), 2L)
+  assert_eq(@tooling.ToolRequestType::to_wire(RequestList), 1L)
+  assert_eq(@tooling.ToolRequestType::to_wire(UpdateList), 2L)
+  assert_eq(@tooling.ToolSyncType::to_wire(FullList), 1L)
+  assert_eq(@tooling.ToolSyncType::to_wire(UpdateList), 2L)
   assert_eq(@tooling.ToolRequestType::from_wire(3L), None)
   let got = try {
     let _ = @tooling.ToolRequest::from_json({ "requestType": 7.0 })
     "unexpected"
   } catch {
-    @wire.BadValue(_, _) => "bad-value"
+    BadValue(_, _) => "bad-value"
     _ => "other"
   }
   assert_eq(got, "bad-value")
@@ -152,7 +152,7 @@ test "invoke request rejects missing sessionId" {
     let _ = @tooling.ToolInvokeRequest::from_json({ "toolInvokeList": [] })
     ""
   } catch {
-    @wire.MissingField(field) => field
+    MissingField(field) => field
     _ => "unexpected"
   }
   assert_eq(missing, "sessionId")
@@ -166,7 +166,7 @@ test "tool descriptor and Table 1 description convert both ways" {
     input_schema: { "date": "事件日期" },
     version: "1.0",
     output_schema: { "code": "0 表示成功" },
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let std = desc.to_description()
   assert_true(std.validate_full())

@@ -9,7 +9,7 @@ test "register response rejected without reason" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -25,7 +25,7 @@ test "register response rejected without reason" {
     })
     panic()
   } catch {
-    @aip.Registry(m) => why = m
+    Registry(m) => why = m
     _ => panic()
   }
   assert_true(why.contains("no reason given"))
@@ -35,7 +35,7 @@ test "register response rejected without reason" {
 test "register response accepted keeps existing aic and registered_at when aic absent" {
   let identity : @identity.AgentIdentity = {
     aic: "1.2.156.185.2.1.7",
-    identity_status: @identity.NoIdentity,
+    identity_status: NoIdentity,
     cai_ref: None,
     registered_at: Some(42L),
   }
@@ -66,7 +66,7 @@ test "discover request carries the self urn" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:me",
     "Me",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -83,7 +83,7 @@ test "discover response skips self, skips non-discoverable, updates changed peer
   let me = @discovery.AgentNode::from_frontmatter(
     "urn:agent:me",
     "Me",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -93,7 +93,7 @@ test "discover response skips self, skips non-discoverable, updates changed peer
   let hidden = @discovery.AgentNode::from_frontmatter(
     "urn:agent:hidden",
     "H",
-    @identity.Active,
+    Active,
     false,
     [],
     [],
@@ -102,7 +102,7 @@ test "discover response skips self, skips non-discoverable, updates changed peer
   let peer_v1 = @discovery.AgentNode::from_frontmatter(
     "urn:agent:p",
     "P v1",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     [],
@@ -111,7 +111,7 @@ test "discover response skips self, skips non-discoverable, updates changed peer
   let peer_v2 = @discovery.AgentNode::from_frontmatter(
     "urn:agent:p",
     "P v2",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     [],
@@ -120,7 +120,7 @@ test "discover response skips self, skips non-discoverable, updates changed peer
   let self_other = @discovery.AgentNode::from_frontmatter(
     "urn:agent:me",
     "Me-Other",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -146,7 +146,7 @@ test "capability request and capability_of reject unknown peer" {
   let me = @discovery.AgentNode::from_frontmatter(
     "urn:agent:me",
     "Me",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -158,7 +158,7 @@ test "capability request and capability_of reject unknown peer" {
     let _ = @aip.AipProtocol::capability_request(proto, "urn:agent:ghost")
     panic()
   } catch {
-    @aip.Capability(_) => cap_rejected = true
+    Capability(_) => cap_rejected = true
     _ => panic()
   }
   assert_true(cap_rejected)
@@ -167,7 +167,7 @@ test "capability request and capability_of reject unknown peer" {
     let _ = @aip.AipProtocol::capability_of(proto, "urn:agent:ghost")
     panic()
   } catch {
-    @aip.Capability(_) => of_rejected = true
+    Capability(_) => of_rejected = true
     _ => panic()
   }
   assert_true(of_rejected)
@@ -178,7 +178,7 @@ test "capability request and capability_of succeed for a known peer" {
   let me = @discovery.AgentNode::from_frontmatter(
     "urn:agent:me",
     "Me",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -188,7 +188,7 @@ test "capability request and capability_of succeed for a known peer" {
   let peer = @discovery.AgentNode::from_frontmatter(
     "urn:agent:p",
     "P",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     [],
@@ -211,7 +211,7 @@ test "receive rejects envelopes not addressed to self and self-addressed envelop
   let me = @discovery.AgentNode::from_frontmatter(
     "urn:agent:me",
     "Me",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -224,7 +224,7 @@ test "receive rejects envelopes not addressed to self and self-addressed envelop
     recipient_urn: "urn:agent:other",
     seq: 1L,
     timestamp: 0L,
-    kind: @aip.Event,
+    kind: Event,
     payload: ("x" : Json),
   }
   let mut reject1 = false
@@ -232,7 +232,7 @@ test "receive rejects envelopes not addressed to self and self-addressed envelop
     let _ = @aip.AipProtocol::receive(proto, not_for_me)
     panic()
   } catch {
-    @aip.Envelope(_) => reject1 = true
+    Envelope(_) => reject1 = true
     _ => panic()
   }
   assert_true(reject1)
@@ -242,7 +242,7 @@ test "receive rejects envelopes not addressed to self and self-addressed envelop
     recipient_urn: "urn:agent:me",
     seq: 1L,
     timestamp: 0L,
-    kind: @aip.Event,
+    kind: Event,
     payload: ("x" : Json),
   }
   let mut reject2 = false
@@ -250,7 +250,7 @@ test "receive rejects envelopes not addressed to self and self-addressed envelop
     let _ = @aip.AipProtocol::receive(proto, self_addr)
     panic()
   } catch {
-    @aip.Envelope(_) => reject2 = true
+    Envelope(_) => reject2 = true
     _ => panic()
   }
   assert_true(reject2)

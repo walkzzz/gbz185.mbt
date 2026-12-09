@@ -85,7 +85,7 @@ test "agent description from_json rejects missing skills attribute" {
     let _ = @capability.AgentDescription::from_json({})
     ""
   } catch {
-    @wire.MissingField(field) => field
+    MissingField(field) => field
     _ => "unexpected"
   }
   assert_eq(missing, "skills")
@@ -98,7 +98,7 @@ test "agent description from_json rejects non-array skills" {
     let _ = @capability.AgentDescription::from_json({ "skills": "x" })
     panic()
   } catch {
-    @wire.BadType(_, _) => got = true
+    BadType(_, _) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -116,7 +116,7 @@ test "agent skill from_json rejects missing required tags" {
     })
     ""
   } catch {
-    @wire.MissingField(field) => field
+    MissingField(field) => field
     _ => "unexpected"
   }
   assert_eq(missing, "tags")
@@ -153,7 +153,7 @@ test "agent description from_json rejects missing required capabilities" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "capabilities")
@@ -176,7 +176,7 @@ test "agent description from_json rejects non-object root" {
     let _ = @capability.AgentDescription::from_json("x")
     panic()
   } catch {
-    @wire.BadType(_, _) => bad = "bad-type"
+    BadType(_, _) => bad = "bad-type"
     _ => panic()
   }
   assert_eq(bad, "bad-type")

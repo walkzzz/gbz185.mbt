@@ -221,10 +221,10 @@ pub fn AgentDescription::from_json(
           for item in items {
             skills.push(AgentSkill::from_json(item))
           }
-        Some(_) => raise @wire.BadType("skills", "array")
-        None => raise @wire.MissingField("skills")
+        Some(_) => raise BadType("skills", "array")
+        None => raise MissingField("skills")
       }
-    _ => raise @wire.BadType("skills", "object")
+    _ => raise BadType("skills", "object")
   }
   {
     agent_id: @wire.json_string_field(j, "agentId"),

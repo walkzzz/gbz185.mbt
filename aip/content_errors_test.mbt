@@ -6,7 +6,7 @@ test "data item from_json rejects missing attributes" {
     let _ = @aip.AipDataItem::from_json(Json::empty_object())
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_type, "type")
@@ -14,7 +14,7 @@ test "data item from_json rejects missing attributes" {
     let _ = @aip.AipDataItem::from_json({ "type": "t" })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_metadata, "metadata")
@@ -22,7 +22,7 @@ test "data item from_json rejects missing attributes" {
     let _ = @aip.AipDataItem::from_json({ "type": "t", "metadata": {} })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_payload, "payload")
@@ -41,7 +41,7 @@ test "content message from_json rejects bad artifact and malformed dataItems" {
     })
     ""
   } catch {
-    @wire.BadValue(_, v) => v
+    BadValue(_, v) => v
     _ => "unexpected"
   }
   assert_eq(bad_artifact, "bogus")
@@ -54,7 +54,7 @@ test "content message from_json rejects bad artifact and malformed dataItems" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_items, "dataItems")
@@ -68,7 +68,7 @@ test "content message from_json rejects bad artifact and malformed dataItems" {
     })
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_items, "bad-type")
@@ -76,7 +76,7 @@ test "content message from_json rejects bad artifact and malformed dataItems" {
     let _ = @aip.AipContentMessage::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_obj, "bad-type")
@@ -88,7 +88,7 @@ test "task from_json rejects non-object, missing id and non-array messages" {
     let _ = @aip.AipTask::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_obj, "bad-type")
@@ -96,7 +96,7 @@ test "task from_json rejects non-object, missing id and non-array messages" {
     let _ = @aip.AipTask::from_json({ "sessionId": "s1", "state": "accepted" })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_id, "id")
@@ -109,7 +109,7 @@ test "task from_json rejects non-object, missing id and non-array messages" {
     })
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_messages, "bad-type")
@@ -121,7 +121,7 @@ test "session agent and info from_json reject missing or malformed fields" {
     let _ = @aip.AipSessionAgent::from_json({ "aic": "aic-1" })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_addr, "accessAddress")
@@ -132,7 +132,7 @@ test "session agent and info from_json reject missing or malformed fields" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_receivers, "receivers")
@@ -144,7 +144,7 @@ test "session agent and info from_json reject missing or malformed fields" {
     })
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_receivers, "bad-type")
@@ -152,7 +152,7 @@ test "session agent and info from_json reject missing or malformed fields" {
     let _ = @aip.AipSessionInfo::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_obj, "bad-type")
@@ -160,7 +160,7 @@ test "session agent and info from_json reject missing or malformed fields" {
     let _ = @aip.AipSessionInfo::from_json({ "id": "s1", "receivers": [] })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_sender, "sender")
@@ -176,7 +176,7 @@ test "data item from_json rejects non-object metadata and payload (strict object
     })
     ""
   } catch {
-    @wire.BadType(f, _) => f
+    BadType(f, _) => f
     _ => "unexpected"
   }
   assert_eq(bad_meta, "metadata")
@@ -188,7 +188,7 @@ test "data item from_json rejects non-object metadata and payload (strict object
     })
     ""
   } catch {
-    @wire.BadType(f, _) => f
+    BadType(f, _) => f
     _ => "unexpected"
   }
   assert_eq(bad_payload, "payload")

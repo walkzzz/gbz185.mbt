@@ -4,15 +4,14 @@
 test "route target classify: group / unicast / unknown" {
   assert_true(
     @aip.RouteTarget::classify("urn:agent:group:ops", @wire.group_urn_prefix())
-    is @aip.Group(_),
+    is Group(_),
   )
   assert_true(
     @aip.RouteTarget::classify("urn:agent:b", @wire.group_urn_prefix())
-    is @aip.Unicast(_),
+    is Unicast(_),
   )
   assert_true(
-    @aip.RouteTarget::classify("mailto:x", @wire.group_urn_prefix())
-    is @aip.Unknown,
+    @aip.RouteTarget::classify("mailto:x", @wire.group_urn_prefix()) is Unknown,
   )
 }
 
@@ -40,23 +39,23 @@ test "route resolve: fanout / direct / reject branches" {
   @aip.RouteTable::join(table, "urn:agent:group:ops", "urn:agent:b")
   @aip.RouteTable::add_peer(table, "urn:agent:c", "tcp://127.0.0.1:9000")
   match @aip.RouteTable::resolve(table, "urn:agent:group:ops") {
-    @aip.Fanout(members) => assert_eq(members.length(), 2)
+    Fanout(members) => assert_eq(members.length(), 2)
     _ => panic()
   }
   match @aip.RouteTable::resolve(table, "urn:agent:c") {
-    @aip.Direct(urn) => assert_eq(urn, "urn:agent:c")
+    Direct(urn) => assert_eq(urn, "urn:agent:c")
     _ => panic()
   }
   match @aip.RouteTable::resolve(table, "urn:agent:unknown") {
-    @aip.Reject(_) => ()
+    Reject(_) => ()
     _ => panic()
   }
   match @aip.RouteTable::resolve(table, "urn:agent:group:empty") {
-    @aip.Reject(_) => ()
+    Reject(_) => ()
     _ => panic()
   }
   match @aip.RouteTable::resolve(table, "mailto:x") {
-    @aip.Reject(_) => ()
+    Reject(_) => ()
     _ => panic()
   }
 }
@@ -118,18 +117,17 @@ test "route classify pins the unicast prefix to the wire constant" {
       "\{@wire.agent_urn_prefix()}x",
       @wire.group_urn_prefix(),
     )
-    is @aip.RouteTarget::Unicast(_),
+    is Unicast(_),
   )
   assert_true(
     @aip.RouteTarget::classify(
       "\{@wire.group_urn_prefix()}ops",
       @wire.group_urn_prefix(),
     )
-    is @aip.RouteTarget::Group(_),
+    is Group(_),
   )
   assert_true(
-    @aip.RouteTarget::classify("http://x", @wire.group_urn_prefix())
-    is @aip.RouteTarget::Unknown,
+    @aip.RouteTarget::classify("http://x", @wire.group_urn_prefix()) is Unknown,
   )
 }
 
@@ -148,5 +146,5 @@ test "route table: leave/members on unknown group, peer endpoint, empty group re
   )
   @aip.RouteTable::add_group(table, "urn:agent:group:empty")
   let decision = @aip.RouteTable::resolve(table, "urn:agent:group:empty")
-  assert_true(decision is @aip.RouteDecision::Reject(_))
+  assert_true(decision is Reject(_))
 }

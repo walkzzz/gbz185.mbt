@@ -5,7 +5,7 @@ test "ndjson frame roundtrip preserves envelope" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -14,7 +14,7 @@ test "ndjson frame roundtrip preserves envelope" {
   let proto = @aip.AipProtocol::new(node)
   let env = @aip.AipProtocol::dispatch(
     proto,
-    @aip.Event,
+    Event,
     "urn:agent:group:g",
     ("x" : Json),
   )
@@ -41,7 +41,7 @@ test "ndjson decode: invalid json raises frame-invalid" {
     let _ = @transport_async.ndjson_decode("not-a-json\n")
     panic()
   } catch {
-    @transport_async.FrameInvalid(_) => got = true
+    FrameInvalid(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -55,7 +55,7 @@ test "ndjson decode: wrong protocol raises frame-invalid" {
     let _ = @transport_async.ndjson_decode(frame)
     panic()
   } catch {
-    @transport_async.FrameInvalid(_) => got = true
+    FrameInvalid(_) => got = true
     _ => panic()
   }
   assert_true(got)

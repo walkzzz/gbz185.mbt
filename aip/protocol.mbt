@@ -122,12 +122,7 @@ pub fn AipProtocol::handle_register_response(
   }
   self.self_node = {
     ..self.self_node,
-    identity: {
-      ..identity,
-      aic,
-      identity_status: @identity.Active,
-      registered_at,
-    },
+    identity: { ..identity, aic, identity_status: Active, registered_at, },
   }
 }
 

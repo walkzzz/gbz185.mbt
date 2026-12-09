@@ -66,7 +66,7 @@ test "property: outbox_seq equals dispatch count" {
         @discovery.AgentNode::from_frontmatter(
           "urn:agent:a",
           "A",
-          @identity.Active,
+          Active,
           true,
           [],
           [],
@@ -76,7 +76,7 @@ test "property: outbox_seq equals dispatch count" {
       for _ in 0..<count {
         let _ = @aip.AipProtocol::dispatch(
           proto,
-          @aip.Heartbeat,
+          Heartbeat,
           "urn:agent:group:g",
           Json::empty_object(),
         ) catch {
@@ -101,14 +101,14 @@ test "property: message id is stable across receive" {
         recipient_urn: "urn:agent:a",
         seq: s,
         timestamp: 0L,
-        kind: @aip.Event,
+        kind: Event,
         payload: Json::empty_object(),
       }
       let proto = @aip.AipProtocol::new(
         @discovery.AgentNode::from_frontmatter(
           "urn:agent:a",
           "A",
-          @identity.Active,
+          Active,
           true,
           [],
           [],

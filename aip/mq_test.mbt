@@ -8,7 +8,7 @@ fn mk_env(sender : String, recipient : String, seq : Int64) -> @aip.AipEnvelope 
     recipient_urn: recipient,
     seq,
     timestamp: 0L,
-    kind: @aip.Event,
+    kind: Event,
     payload: ("ok" : Json),
   }
 }
@@ -43,7 +43,7 @@ test "mq publish with empty recipient raises Mq" {
     @aip.MqBroker::publish(b, mk_env("urn:agent:s", "", 1L))
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   assert_eq(b.total_pending(), 0)
@@ -59,7 +59,7 @@ test "mq queue full raises Mq and keeps existing entries" {
     @aip.MqBroker::publish(b, mk_env("urn:agent:s", "urn:agent:a", 3L))
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   // 背压不丢弃既有消息
@@ -96,7 +96,7 @@ test "mq requeue inserts at head; full and mismatch raise Mq" {
     )
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   // 收件人不匹配：先于容量检查拒绝
@@ -108,7 +108,7 @@ test "mq requeue inserts at head; full and mismatch raise Mq" {
     )
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   // 头部重投：pop 出 1 后重投 → 顺序保持 1 → 2
@@ -123,7 +123,7 @@ test "mq requeue inserts at head; full and mismatch raise Mq" {
     @aip.MqBroker::requeue(b, "", mk_env("urn:agent:s", "", 1L))
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   // 重投到不存在的队列：与 publish 同语义自动建队
@@ -144,7 +144,7 @@ test "mq zero-capacity broker rejects all publishes" {
     @aip.MqBroker::publish(b, mk_env("urn:agent:s", "urn:agent:a", 1L))
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   try {
@@ -155,7 +155,7 @@ test "mq zero-capacity broker rejects all publishes" {
     )
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   assert_eq(b.total_pending(), 0)
@@ -204,7 +204,7 @@ test "mq publish_fanout atomic rejection when a member queue is full" {
     let _ = @aip.MqBroker::publish_fanout(b, base, members)
     panic()
   } catch {
-    @aip.Mq(_) => ()
+    Mq(_) => ()
     _ => panic()
   }
   // 整批拒绝：m2 零入队
@@ -218,7 +218,7 @@ test "mq end-to-end: dispatch publish pop receive; duplicate delivery is dead-le
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -227,7 +227,7 @@ test "mq end-to-end: dispatch publish pop receive; duplicate delivery is dead-le
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -239,7 +239,7 @@ test "mq end-to-end: dispatch publish pop receive; duplicate delivery is dead-le
   let broker = @aip.MqBroker::new()
   let env = @aip.AipProtocol::dispatch(
     pa,
-    @aip.Event,
+    Event,
     "urn:agent:b",
     ("hello" : Json),
   )
@@ -258,7 +258,7 @@ test "mq end-to-end: dispatch publish pop receive; duplicate delivery is dead-le
     let _ = @aip.AipProtocol::receive(pb, dup)
     panic()
   } catch {
-    @aip.Envelope(_) => rejected = true
+    Envelope(_) => rejected = true
     _ => panic()
   }
   assert_true(rejected)

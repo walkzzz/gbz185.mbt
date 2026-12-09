@@ -16,14 +16,14 @@ fn flip_byte(b : Bytes, i : Int32) -> Bytes {
 ///|
 test "sm error variants expose code message domain" {
   let errors : Array[@sm.SmError] = [
-    @sm.InvalidKey("k"),
-    @sm.InvalidIv("iv"),
-    @sm.InvalidData("d"),
-    @sm.InvalidId("id"),
-    @sm.InvalidPublicKey("pk"),
-    @sm.InvalidSignature("sig"),
-    @sm.AuthFailed("auth"),
-    @sm.InvalidPadding("pad"),
+    InvalidKey("k"),
+    InvalidIv("iv"),
+    InvalidData("d"),
+    InvalidId("id"),
+    InvalidPublicKey("pk"),
+    InvalidSignature("sig"),
+    AuthFailed("auth"),
+    InvalidPadding("pad"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -134,7 +134,7 @@ test "sm2 rejects invalid secret keys" {
       let _ = @sm.sm2_public_key(sk)
       panic()
     } catch {
-      @sm.InvalidKey(_) => got = true
+      InvalidKey(_) => got = true
       _ => panic()
     }
     assert_true(got)
@@ -160,7 +160,7 @@ test "sm2 rejects invalid ids" {
       let _ = @sm.sm2_sign_with_k(sk, msg, id, k)
       panic()
     } catch {
-      @sm.InvalidId(_) => got = true
+      InvalidId(_) => got = true
       _ => panic()
     }
     assert_true(got)
@@ -184,7 +184,7 @@ test "sm2 verify rejects malformed inputs" {
     let _ = @sm.sm2_verify(Bytes::from_array(pk64), b"m", id, sig)
     panic()
   } catch {
-    @sm.InvalidPublicKey(_) => got_pk = true
+    InvalidPublicKey(_) => got_pk = true
     _ => panic()
   }
   assert_true(got_pk)
@@ -195,7 +195,7 @@ test "sm2 verify rejects malformed inputs" {
     let _ = @sm.sm2_verify(Bytes::from_array(pk2), b"m", id, sig)
     panic()
   } catch {
-    @sm.InvalidPublicKey(_) => got_prefix = true
+    InvalidPublicKey(_) => got_prefix = true
     _ => panic()
   }
   assert_true(got_prefix)
@@ -208,7 +208,7 @@ test "sm2 verify rejects malformed inputs" {
     let _ = @sm.sm2_verify(pk, b"m", id, Bytes::from_array(sig63))
     panic()
   } catch {
-    @sm.InvalidSignature(_) => got_sig = true
+    InvalidSignature(_) => got_sig = true
     _ => panic()
   }
   assert_true(got_sig)
@@ -232,7 +232,7 @@ test "sm4 gcm round-trips and rejects tampering" {
     let _ = @sm.sm4_gcm_decrypt(flip_byte(ciphertext, 5), key, iv, aad, tag)
     panic()
   } catch {
-    @sm.AuthFailed(_) => got = true
+    AuthFailed(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -241,7 +241,7 @@ test "sm4 gcm round-trips and rejects tampering" {
     let _ = @sm.sm4_gcm_decrypt(ciphertext, key, iv, b"other-aad", tag)
     panic()
   } catch {
-    @sm.AuthFailed(_) => got = true
+    AuthFailed(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -250,7 +250,7 @@ test "sm4 gcm round-trips and rejects tampering" {
     let _ = @sm.sm4_gcm_decrypt(ciphertext, flip_byte(key, 0), iv, aad, tag)
     panic()
   } catch {
-    @sm.AuthFailed(_) => got = true
+    AuthFailed(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -259,7 +259,7 @@ test "sm4 gcm round-trips and rejects tampering" {
     let _ = @sm.sm4_gcm_decrypt(ciphertext, key, iv, aad, flip_byte(tag, 0))
     panic()
   } catch {
-    @sm.AuthFailed(_) => got = true
+    AuthFailed(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -277,7 +277,7 @@ test "sm4 gcm rejects bad shapes" {
     let _ = @sm.sm4_gcm_encrypt(b"x", key15, iv, b"")
     panic()
   } catch {
-    @sm.InvalidKey(_) => got = true
+    InvalidKey(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -286,7 +286,7 @@ test "sm4 gcm rejects bad shapes" {
     let _ = @sm.sm4_gcm_encrypt(b"x", key, iv11, b"")
     panic()
   } catch {
-    @sm.InvalidIv(_) => got = true
+    InvalidIv(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -295,7 +295,7 @@ test "sm4 gcm rejects bad shapes" {
     let _ = @sm.sm4_gcm_decrypt(b"x", key, iv, b"", tag15)
     panic()
   } catch {
-    @sm.InvalidData(_) => got = true
+    InvalidData(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -353,7 +353,7 @@ test "sm4 cbc rejects tampered padding" {
     let _ = @sm.sm4_cbc_decrypt(bad_ct, key, iv)
     panic()
   } catch {
-    @sm.InvalidPadding(_) => got = true
+    InvalidPadding(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -379,7 +379,7 @@ test "sm4 cbc rejects bad pad length" {
       let _ = @sm.sm4_cbc_decrypt(ct, key, iv)
       panic()
     } catch {
-      @sm.InvalidPadding(_) => got = true
+      InvalidPadding(_) => got = true
       _ => panic()
     }
     assert_true(got)
@@ -398,7 +398,7 @@ test "sm4 cbc rejects bad shapes" {
     let _ = @sm.sm4_cbc_encrypt(b"x", key15, iv)
     panic()
   } catch {
-    @sm.InvalidKey(_) => got = true
+    InvalidKey(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -407,7 +407,7 @@ test "sm4 cbc rejects bad shapes" {
     let _ = @sm.sm4_cbc_encrypt(b"x", key, iv15)
     panic()
   } catch {
-    @sm.InvalidIv(_) => got = true
+    InvalidIv(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -416,7 +416,7 @@ test "sm4 cbc rejects bad shapes" {
     let _ = @sm.sm4_cbc_decrypt(ct15, key, iv)
     panic()
   } catch {
-    @sm.InvalidData(_) => got = true
+    InvalidData(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -425,7 +425,7 @@ test "sm4 cbc rejects bad shapes" {
     let _ = @sm.sm4_cbc_decrypt(b"", key, iv)
     panic()
   } catch {
-    @sm.InvalidData(_) => got = true
+    InvalidData(_) => got = true
     _ => panic()
   }
   assert_true(got)

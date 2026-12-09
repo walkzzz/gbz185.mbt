@@ -3,11 +3,11 @@
 ///|
 test "control error taxonomy carries stable codes and the wire contract" {
   let errors : Array[@control.ControlError] = [
-    @control.ControlError::InvalidWindow("w"),
-    @control.ControlError::InvalidSlo("s"),
-    @control.ControlError::InvalidBudget("b"),
-    @control.ControlError::InvalidRetry("r"),
-    @control.ControlError::InvalidBreaker("c"),
+    InvalidWindow("w"),
+    InvalidSlo("s"),
+    InvalidBudget("b"),
+    InvalidRetry("r"),
+    InvalidBreaker("c"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -29,7 +29,7 @@ test "invalid retry budget parameters raise InvalidRetry" {
       let _ = @control.RetryBudget::new(capacity~, replace_per_mille=replace)
       panic()
     } catch {
-      @control.ControlError::InvalidRetry(_) => ()
+      InvalidRetry(_) => ()
       _ => panic()
     }
   }
@@ -41,21 +41,21 @@ test "invalid breaker parameters raise InvalidBreaker" {
     let _ = @control.CircuitBreaker::new(failure_threshold=0)
     panic()
   } catch {
-    @control.ControlError::InvalidBreaker(_) => ()
+    InvalidBreaker(_) => ()
     _ => panic()
   }
   try {
     let _ = @control.CircuitBreaker::new(failure_threshold=5, min_samples=4)
     panic()
   } catch {
-    @control.ControlError::InvalidBreaker(_) => ()
+    InvalidBreaker(_) => ()
     _ => panic()
   }
   try {
     let _ = @control.CircuitBreaker::new(cooldown_ticks=0)
     panic()
   } catch {
-    @control.ControlError::InvalidBreaker(_) => ()
+    InvalidBreaker(_) => ()
     _ => panic()
   }
 }
@@ -68,14 +68,14 @@ test "negative budget bookkeeping raises InvalidBudget" {
     b.record_bad(-1L)
     panic()
   } catch {
-    @control.ControlError::InvalidBudget(_) => ()
+    InvalidBudget(_) => ()
     _ => panic()
   }
   try {
     b.tick(-1L)
     panic()
   } catch {
-    @control.ControlError::InvalidBudget(_) => ()
+    InvalidBudget(_) => ()
     _ => panic()
   }
   assert_eq(b.bad_seconds(), 0L)

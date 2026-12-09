@@ -3,10 +3,10 @@
 ///|
 test "tooling error variants expose unified contract" {
   let errors : Array[@tooling.ToolingError] = [
-    @tooling.UnknownTool("t"),
-    @tooling.DuplicateTool("t"),
-    @tooling.RegistryFull(256),
-    @tooling.InvalidDescriptor("t"),
+    UnknownTool("t"),
+    DuplicateTool("t"),
+    RegistryFull(256),
+    InvalidDescriptor("t"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -26,7 +26,7 @@ test "tool descriptor round-trips both bindings" {
     input_schema: { "type": "object" },
     version: "1.0",
     output_schema: { "type": "object" },
-    binding: @tooling.McpBinding("server-a"),
+    binding: McpBinding("server-a"),
   }
   let back = @tooling.ToolDescriptor::from_json(mcp.to_json()) catch {
     _ => panic()
@@ -34,10 +34,7 @@ test "tool descriptor round-trips both bindings" {
   assert_eq(back, mcp)
   assert_true(mcp.to_mcp_entry().stringify().contains("inputSchema"))
 
-  let native : @tooling.ToolDescriptor = {
-    ..mcp,
-    binding: @tooling.NativeBinding,
-  }
+  let native : @tooling.ToolDescriptor = { ..mcp, binding: NativeBinding, }
   let native_back = @tooling.ToolDescriptor::from_json(native.to_json()) catch {
     _ => panic()
   }
@@ -100,9 +97,9 @@ test "tool descriptor rejects malformed binding" {
       let _ = @tooling.ToolDescriptor::from_json(doc)
       "unexpected"
     } catch {
-      @wire.BadValue(_, _) => "bad-value"
-      @wire.BadType(_, _) => "bad-type"
-      @wire.MissingField(_) => "missing-field"
+      BadValue(_, _) => "bad-value"
+      BadType(_, _) => "bad-type"
+      MissingField(_) => "missing-field"
     }
     assert_eq(kind, expect)
   }
@@ -121,7 +118,7 @@ test "mcp binding requires server field" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "binding.server")
@@ -135,7 +132,7 @@ test "descriptor validate rejects empty name or non-object schema" {
     input_schema: Json::empty_object(),
     version: "1.0",
     output_schema: Json::empty_object(),
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   let empty_desc : @tooling.ToolDescriptor = {
     ..empty_name,
@@ -161,7 +158,7 @@ test "descriptor validate rejects empty version or non-object output schema" {
     input_schema: Json::empty_object(),
     version: "",
     output_schema: Json::empty_object(),
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
   assert_false(empty_version.validate())
   let bad_output : @tooling.ToolDescriptor = {
@@ -184,7 +181,7 @@ test "descriptor from_json rejects missing toolVersion or toolOutputParam" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_version, "toolVersion")
@@ -198,7 +195,7 @@ test "descriptor from_json rejects missing toolVersion or toolOutputParam" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_output, "toolOutputParam")
@@ -217,7 +214,7 @@ test "tool descriptor from_json rejects non-object schemas (strict object)" {
     })
     ""
   } catch {
-    @wire.BadType(f, want) => "\{f}:\{want}"
+    BadType(f, want) => "\{f}:\{want}"
     _ => "unexpected"
   }
   assert_eq(bad_input, "input_schema:object")
@@ -232,7 +229,7 @@ test "tool descriptor from_json rejects non-object schemas (strict object)" {
     })
     ""
   } catch {
-    @wire.BadType(f, _) => f
+    BadType(f, _) => f
     _ => "unexpected"
   }
   assert_eq(bad_output, "toolOutputParam")

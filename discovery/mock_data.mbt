@@ -34,7 +34,7 @@ pub fn generate_mock_nodes(seed : Int32, count : Int32) -> Array[AgentNode] {
     let node = AgentNode::from_frontmatter(
       "urn:agent:mock:\{seed}-\{i}",
       "\{word}-\{i}",
-      @identity.Active,
+      Active,
       discoverable,
       caps,
       ["text"],

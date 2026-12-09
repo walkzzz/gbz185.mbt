@@ -5,7 +5,7 @@ test "agent node wire roundtrip with nested identity/acs" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:walkzzz:node-1",
     "Node One",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     ["text"],
@@ -22,7 +22,7 @@ test "match_nodes filters hidden and non-matching nodes" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     [],
@@ -31,7 +31,7 @@ test "match_nodes filters hidden and non-matching nodes" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     ["tool:file_read"],
     [],
@@ -40,7 +40,7 @@ test "match_nodes filters hidden and non-matching nodes" {
   let hidden = @discovery.AgentNode::from_frontmatter(
     "urn:agent:c",
     "C",
-    @identity.Active,
+    Active,
     false,
     ["skill:demo"],
     [],

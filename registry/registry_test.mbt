@@ -21,7 +21,7 @@ fn sample_node(urn : String) -> @discovery.AgentNode {
   @discovery.AgentNode::from_frontmatter(
     urn,
     urn,
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     ["skill:demo"],
     [],
@@ -37,10 +37,7 @@ test "register assigns valid AIC and activates lifecycle (GB/Z 185.3)" {
     _ => panic()
   }
   assert_true(@identity.aic_validate(aic))
-  assert_eq(
-    @registry.TokenRegistry::state(reg, "urn:agent:a"),
-    Some(@identity.Active),
-  )
+  assert_eq(@registry.TokenRegistry::state(reg, "urn:agent:a"), Some(Active))
   assert_eq(@registry.TokenRegistry::count(reg), 1)
 }
 
@@ -57,7 +54,7 @@ test "duplicate register rejected" {
     })
     panic()
   } catch {
-    @registry.AlreadyRegistered(_) => got = true
+    AlreadyRegistered(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -73,10 +70,7 @@ test "lifecycle lock then authenticate raises not-active" {
   @registry.TokenRegistry::lock(reg, "urn:agent:a") catch {
     _ => panic()
   }
-  assert_eq(
-    @registry.TokenRegistry::state(reg, "urn:agent:a"),
-    Some(@identity.Locked),
-  )
+  assert_eq(@registry.TokenRegistry::state(reg, "urn:agent:a"), Some(Locked))
   let mut got = false
   try {
     let _ = @registry.TokenRegistry::authenticate(
@@ -87,7 +81,7 @@ test "lifecycle lock then authenticate raises not-active" {
     )
     panic()
   } catch {
-    @registry.NotActive(_) => got = true
+    NotActive(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -128,10 +122,7 @@ test "revoke then unregister then unknown" {
   @registry.TokenRegistry::revoke(reg, "urn:agent:a") catch {
     _ => panic()
   }
-  assert_eq(
-    @registry.TokenRegistry::state(reg, "urn:agent:a"),
-    Some(@identity.Revoked),
-  )
+  assert_eq(@registry.TokenRegistry::state(reg, "urn:agent:a"), Some(Revoked))
   @registry.TokenRegistry::unregister(reg, "urn:agent:a") catch {
     _ => panic()
   }
@@ -141,7 +132,7 @@ test "revoke then unregister then unknown" {
     @registry.TokenRegistry::unregister(reg, "urn:agent:a")
     panic()
   } catch {
-    @registry.UnknownAgent(_) => got = true
+    UnknownAgent(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -160,7 +151,7 @@ test "credential denied at register via CAIVerifier injection" {
     let _ = @registry.TokenRegistry::register(reg, node_with_cai, DenyAll::{ })
     panic()
   } catch {
-    @registry.CredentialDenied(_) => got = true
+    CredentialDenied(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -183,7 +174,7 @@ test "capacity guard rejects registration beyond max_entries" {
     })
     panic()
   } catch {
-    @registry.CapacityExceeded(2) => got = true
+    CapacityExceeded(2) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -262,7 +253,7 @@ test "credential lifecycle: validity window and renewal (GB/Z 185.3)" {
     )
     panic()
   } catch {
-    @registry.CredentialExpired(_) => exp_got = true
+    CredentialExpired(_) => exp_got = true
     _ => panic()
   }
   assert_true(exp_got)
@@ -278,7 +269,7 @@ test "find_by_capability and list_active (GB/Z 185.4 ACS 联动)" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     ["tool:net_fetch"],
     [],
@@ -347,10 +338,10 @@ test "audit events record full lifecycle (GB/Z 185.3)" {
   }
   let events = @registry.TokenRegistry::events(reg)
   assert_eq(events.length(), 4)
-  assert_true(events[0] is @registry.Registered(_, _))
-  assert_true(events[1] is @registry.Locked(_, _))
-  assert_true(events[2] is @registry.Revoked(_))
-  assert_true(events[3] is @registry.Unregistered(_))
+  assert_true(events[0] is Registered(_, _))
+  assert_true(events[1] is Locked(_, _))
+  assert_true(events[2] is Revoked(_))
+  assert_true(events[3] is Unregistered(_))
   @registry.TokenRegistry::clear_events(reg)
   assert_eq(@registry.TokenRegistry::events(reg).length(), 0)
 }
@@ -373,7 +364,7 @@ test "aic serial space exhaustion rejects further registration (185.2 uniqueness
     })
     panic()
   } catch {
-    @registry.InvalidAic(_) => exhausted = true
+    InvalidAic(_) => exhausted = true
     _ => panic()
   }
   assert_true(exhausted)

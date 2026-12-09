@@ -12,7 +12,7 @@ fn mk_env_p(
     recipient_urn: recipient,
     seq,
     timestamp: 0L,
-    kind: @aip.Event,
+    kind: Event,
     payload: ("ok" : Json),
   }
 }

@@ -3,13 +3,13 @@
 ///|
 test "registry error variants expose unified contract" {
   let errors : Array[@registry.RegistryError] = [
-    @registry.UnknownAgent("urn:agent:a"),
-    @registry.AlreadyRegistered("urn:agent:a"),
-    @registry.NotActive("urn:agent:a"),
-    @registry.CredentialDenied("urn:agent:a"),
-    @registry.InvalidAic("1.2"),
-    @registry.CapacityExceeded(1024),
-    @registry.CredentialExpired("urn:agent:a"),
+    UnknownAgent("urn:agent:a"),
+    AlreadyRegistered("urn:agent:a"),
+    NotActive("urn:agent:a"),
+    CredentialDenied("urn:agent:a"),
+    InvalidAic("1.2"),
+    CapacityExceeded(1024),
+    CredentialExpired("urn:agent:a"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -27,13 +27,13 @@ test "registry error variants expose unified contract" {
 ///|
 test "registry error json carries kind per variant" {
   let cases : Array[(@registry.RegistryError, String)] = [
-    (@registry.UnknownAgent("u"), "unknown-agent"),
-    (@registry.AlreadyRegistered("u"), "already-registered"),
-    (@registry.NotActive("u"), "not-active"),
-    (@registry.CredentialDenied("u"), "credential-denied"),
-    (@registry.InvalidAic("a"), "invalid-aic"),
-    (@registry.CapacityExceeded(3), "capacity-exceeded"),
-    (@registry.CredentialExpired("u"), "credential-expired"),
+    (UnknownAgent("u"), "unknown-agent"),
+    (AlreadyRegistered("u"), "already-registered"),
+    (NotActive("u"), "not-active"),
+    (CredentialDenied("u"), "credential-denied"),
+    (InvalidAic("a"), "invalid-aic"),
+    (CapacityExceeded(3), "capacity-exceeded"),
+    (CredentialExpired("u"), "credential-expired"),
   ]
   for pair in cases {
     let err = pair.0
@@ -45,14 +45,14 @@ test "registry error json carries kind per variant" {
 ///|
 test "registry event variants are distinct" {
   let events : Array[@registry.RegistryEvent] = [
-    @registry.Registered("urn:agent:a", "1.2.3"),
-    @registry.Locked("urn:agent:a", "r1"),
-    @registry.Revoked("urn:agent:a"),
-    @registry.Unregistered("urn:agent:a"),
-    @registry.CredentialRenewed("urn:agent:a"),
-    @registry.AuthenticationDenied("urn:agent:a"),
-    @registry.Unlocked("urn:agent:a", "r2"),
-    @registry.Updated("urn:agent:a"),
+    Registered("urn:agent:a", "1.2.3"),
+    Locked("urn:agent:a", "r1"),
+    Revoked("urn:agent:a"),
+    Unregistered("urn:agent:a"),
+    CredentialRenewed("urn:agent:a"),
+    AuthenticationDenied("urn:agent:a"),
+    Unlocked("urn:agent:a", "r2"),
+    Updated("urn:agent:a"),
   ]
   assert_eq(events.length(), 8)
   assert_false(events[0] == events[1])

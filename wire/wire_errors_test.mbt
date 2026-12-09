@@ -2,20 +2,20 @@
 
 ///|
 test "json wire error variants expose code message part" {
-  let missing : @wire.JsonWireError = @wire.MissingField("aic")
+  let missing : @wire.JsonWireError = MissingField("aic")
   assert_eq(missing.code(), "WIRE-1001")
   assert_eq(missing.part(), "gbz185.wire")
   assert_true(missing.message().contains("aic"))
   assert_true(missing.to_string().contains("missing-field"))
   assert_true(missing.to_json().stringify().contains("missing-field"))
 
-  let bad_type : @wire.JsonWireError = @wire.BadType("capabilities", "array")
+  let bad_type : @wire.JsonWireError = BadType("capabilities", "array")
   assert_eq(bad_type.code(), "WIRE-1002")
   assert_true(bad_type.message().contains("array"))
   assert_true(bad_type.to_string().contains("bad-type"))
   assert_true(bad_type.to_json().stringify().contains("array"))
 
-  let bad_value : @wire.JsonWireError = @wire.BadValue("kind", "bogus")
+  let bad_value : @wire.JsonWireError = BadValue("kind", "bogus")
   assert_eq(bad_value.code(), "WIRE-1003")
   assert_true(bad_value.message().contains("bogus"))
   assert_true(bad_value.to_string().contains("bad-value"))
@@ -28,7 +28,7 @@ test "json helpers reject non-object and wrong types" {
     let _ = @wire.json_string_field(("x" : Json), "k")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(non_object, "object")
@@ -37,7 +37,7 @@ test "json helpers reject non-object and wrong types" {
     let _ = @wire.json_string_field(Json::empty_object(), "k")
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "k")
@@ -46,7 +46,7 @@ test "json helpers reject non-object and wrong types" {
     let _ = @wire.json_string_array_opt({ "k": 1.0 }, "k")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_arr, "array")
@@ -55,7 +55,7 @@ test "json helpers reject non-object and wrong types" {
     let _ = @wire.json_string_array_opt({ "k": [1.0] }, "k")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_item, "string-array")
@@ -77,7 +77,7 @@ test "strict json_string_array rejects absence, non-array and non-string items" 
     let _ = @wire.json_string_array(Json::empty_object(), "capabilities")
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "capabilities")
@@ -85,7 +85,7 @@ test "strict json_string_array rejects absence, non-array and non-string items" 
     let _ = @wire.json_string_array({ "capabilities": "x" }, "capabilities")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_arr, "array")
@@ -93,7 +93,7 @@ test "strict json_string_array rejects absence, non-array and non-string items" 
     let _ = @wire.json_string_array({ "capabilities": [1.0] }, "capabilities")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_item, "string-array")
@@ -105,7 +105,7 @@ test "optional bool and any helpers reject wrong shapes and accept null" {
     let _ = @wire.json_optional_bool({ "k": "x" }, "k")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_bool, "boolean|null")
@@ -113,7 +113,7 @@ test "optional bool and any helpers reject wrong shapes and accept null" {
     let _ = @wire.json_optional_any(Json::number(9.0), "k")
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_any, "bad-type")
@@ -130,7 +130,7 @@ test "int64 field distinguishes missing key from wrong type" {
     let _ = @wire.json_int64_field(Json::empty_object(), "k")
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "k")
@@ -138,7 +138,7 @@ test "int64 field distinguishes missing key from wrong type" {
     let _ = @wire.json_int64_field({ "k": "abc" }, "k")
     "no-error"
   } catch {
-    @wire.BadType(f, want) => "\{f}:\{want}"
+    BadType(f, want) => "\{f}:\{want}"
     _ => "unexpected"
   }
   assert_eq(wrong_type, "k:number")
@@ -146,7 +146,7 @@ test "int64 field distinguishes missing key from wrong type" {
     let _ = @wire.json_int64_field({ "k": true }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bool_type, "number")
@@ -159,7 +159,7 @@ test "strict object field rejects non-object values" {
     let _ = @wire.json_object_field_strict(Json::empty_object(), "k")
     "no-error"
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "k")
@@ -167,7 +167,7 @@ test "strict object field rejects non-object values" {
     let _ = @wire.json_object_field_strict({ "k": "x" }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(wrong_type, "object")
@@ -175,13 +175,12 @@ test "strict object field rejects non-object values" {
     let _ = @wire.json_object_field_strict({ "k": [1.0] }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(arr_type, "object")
   assert_true(
-    @wire.json_object_field_strict({ "k": { "a": "b" } }, "k")
-    is Json::Object(_),
+    @wire.json_object_field_strict({ "k": { "a": "b" } }, "k") is Object(_),
   )
 }
 
@@ -193,13 +192,12 @@ test "optional object field is strict when present, none when absent" {
     let _ = @wire.json_optional_object({ "k": "x" }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(wrong_type, "object")
   assert_true(
-    @wire.json_optional_object({ "k": { "a": "b" } }, "k")
-    is Some(Json::Object(_)),
+    @wire.json_optional_object({ "k": { "a": "b" } }, "k") is Some(Object(_)),
   )
 }
 
@@ -209,7 +207,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_string_array("x", "k")
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(s_arr_root, "object")
@@ -217,7 +215,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_bool_field({ "k": "x" }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_bool, "boolean")
@@ -225,7 +223,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_bool_field(Json::number(1.0), "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bool_root, "object")
@@ -233,7 +231,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_optional_string({ "k": 1.0 }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(opt_str, "string|null")
@@ -241,7 +239,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_object_field(Json::number(1.0), "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(obj_root, "object")
@@ -249,7 +247,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_object_field_strict("x", "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(strict_root, "object")
@@ -257,7 +255,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_optional_object(true, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(opt_obj_root, "object")
@@ -265,7 +263,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_optional_int64({ "k": "x" }, "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(opt_int, "number|null")
@@ -273,7 +271,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_optional_int64("x", "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(opt_int_root, "object")
@@ -282,7 +280,7 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
     let _ = @wire.json_optional_bool(Json::number(1.0), "k")
     "no-error"
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(opt_bool_root, "object")

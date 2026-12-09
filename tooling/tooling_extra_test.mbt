@@ -8,13 +8,13 @@ fn desc_of(name : String) -> @tooling.ToolDescriptor {
     input_schema: Json::empty_object(),
     version: "1.0",
     output_schema: Json::empty_object(),
-    binding: @tooling.NativeBinding,
+    binding: NativeBinding,
   }
 }
 
 ///|
 fn echo_handler(_inv : @tooling.ToolInvocation) -> @tooling.ToolOutcome {
-  @tooling.Completed(Json::empty_object())
+  Completed(Json::empty_object())
 }
 
 ///|

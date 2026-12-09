@@ -17,7 +17,7 @@ test "outbox sequence starts at one" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -43,7 +43,7 @@ test "invariant holds across full protocol cycle" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     ["skill"],
     [],
@@ -60,7 +60,7 @@ test "invariant holds across full protocol cycle" {
   let peer = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     [],
     [],

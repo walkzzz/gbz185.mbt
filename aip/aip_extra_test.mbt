@@ -2,15 +2,7 @@
 
 ///|
 fn active_node(urn : String) -> @discovery.AgentNode {
-  @discovery.AgentNode::from_frontmatter(
-    urn,
-    urn,
-    @identity.Active,
-    true,
-    [],
-    [],
-    [],
-  )
+  @discovery.AgentNode::from_frontmatter(urn, urn, Active, true, [], [], [])
 }
 
 ///|
@@ -18,7 +10,7 @@ test "protocol exposes outbox seq and replay watermark" {
   let proto = @aip.AipProtocol::new(active_node("urn:agent:a"))
   assert_eq(proto.outbox_seq(), 0L)
   assert_eq(proto.inbox_watermark("urn:agent:b"), 0L)
-  let env = proto.dispatch(@aip.Event, "urn:agent:group:g", ("x" : Json)) catch {
+  let env = proto.dispatch(Event, "urn:agent:group:g", ("x" : Json)) catch {
     _ => panic()
   }
   assert_eq(proto.outbox_seq(), 1L)
@@ -40,7 +32,7 @@ test "peer_urns is sorted and is_registered follows identity" {
     @discovery.AgentNode::from_frontmatter(
       "urn:agent:p",
       "P",
-      @identity.NoIdentity,
+      NoIdentity,
       true,
       [],
       [],
@@ -58,7 +50,7 @@ test "envelope message id is the single source used by receive" {
     recipient_urn: "urn:agent:a",
     seq: 9L,
     timestamp: 0L,
-    kind: @aip.Event,
+    kind: Event,
     payload: Json::empty_object(),
   }
   assert_eq(env.message_id(), "urn:agent:b#9")
@@ -74,19 +66,17 @@ test "session getters and closed session rejection" {
   assert_eq(session.local_urn(), "urn:agent:a")
   assert_eq(session.remote_urn(), "urn:agent:b")
   assert_eq(session.outbox_seq(), 0L)
-  let env = session.send(@aip.Heartbeat, Json::empty_object()) catch {
-    _ => panic()
-  }
+  let env = session.send(Heartbeat, Json::empty_object()) catch { _ => panic() }
   assert_eq(env.seq, 1L)
   assert_eq(session.outbox_seq(), 1L)
   session.close()
   assert_false(session.is_active())
   let mut got = false
   try {
-    let _ = session.send(@aip.Heartbeat, Json::empty_object())
+    let _ = session.send(Heartbeat, Json::empty_object())
     panic()
   } catch {
-    @aip.Envelope(_) => got = true
+    Envelope(_) => got = true
     _ => panic()
   }
   assert_true(got)

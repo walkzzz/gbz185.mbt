@@ -42,7 +42,7 @@ test "bad element type raises wire error" {
     let _ = @capability.AgentCapabilitySet::from_json({ "capabilities": [1.0] })
     panic()
   } catch {
-    @wire.BadType(_, _) => got = true
+    BadType(_, _) => got = true
     _ => panic()
   }
   assert_true(got)

@@ -235,7 +235,7 @@ pub fn TokenRegistry::list_active(
 ) -> Array[@discovery.AgentNode] {
   let urns : Array[String] = []
   for urn, e in self.entries {
-    if e.state is @identity.Active {
+    if e.state is Active {
       urns.push(urn)
     }
   }
@@ -296,7 +296,7 @@ pub fn TokenRegistry::find_by_capability(
   let need = required.length()
   let urns : Array[String] = []
   for urn, e in self.entries {
-    if e.state is @identity.Active &&
+    if e.state is Active &&
       e.node.acs.capabilities.length() >= need &&
       e.node.acs.covers(required[:]) {
       urns.push(urn)
@@ -364,13 +364,13 @@ pub fn TokenRegistry::register_with_validity(
     identity: {
       ..node.identity,
       aic,
-      identity_status: @identity.Active,
+      identity_status: Active,
       registered_at: Some(now),
     },
   }
   self.entries[node.urn] = {
     node: registered_node,
-    state: @identity.Active,
+    state: Active,
     cai_ref: node.identity.cai_ref,
     expires_at: expires,
     registered_at: now,
@@ -389,8 +389,8 @@ pub fn TokenRegistry::lock(
 ) -> Unit raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
-      if e.state is @identity.Active {
-        e.state = @identity.Locked
+      if e.state is Active {
+        e.state = Locked
         self.events.push(Locked(urn, reason))
       } else {
         raise NotActive(urn)
@@ -408,8 +408,8 @@ pub fn TokenRegistry::unlock(
 ) -> Unit raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
-      if e.state is @identity.Locked {
-        e.state = @identity.Active
+      if e.state is Locked {
+        e.state = Active
         self.events.push(Unlocked(urn, reason))
       } else {
         raise NotActive(urn)
@@ -430,7 +430,7 @@ pub fn TokenRegistry::update(
 ) -> Unit raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
-      if e.state is @identity.Active {
+      if e.state is Active {
         match node.identity.cai_ref {
           Some(cai) => if !verifier.verify(cai) { raise CredentialDenied(urn) }
           None => ()
@@ -442,7 +442,7 @@ pub fn TokenRegistry::update(
           identity: {
             ..node.identity,
             aic,
-            identity_status: @identity.Active,
+            identity_status: Active,
             registered_at: Some(e.registered_at),
           },
         }
@@ -462,7 +462,7 @@ pub fn TokenRegistry::revoke(
 ) -> Unit raise RegistryError {
   match self.entries.get(urn) {
     Some(e) => {
-      e.state = @identity.Revoked
+      e.state = Revoked
       self.events.push(Revoked(urn))
     }
     None => raise UnknownAgent(urn)
@@ -492,7 +492,7 @@ pub fn TokenRegistry::renew(
 ) -> Int64 raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
-      if e.state is @identity.Active {
+      if e.state is Active {
         match e.cai_ref {
           Some(cai) =>
             if !verifier.verify(cai) {
@@ -533,7 +533,7 @@ pub fn TokenRegistry::authenticate(
 ) -> Bool raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
-      if e.state is @identity.Active {
+      if e.state is Active {
         match e.expires_at {
           Some(exp) =>
             if now > exp {

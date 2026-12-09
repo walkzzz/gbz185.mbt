@@ -5,7 +5,7 @@ test "envelope json wire roundtrip (TC-F17-003)" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -13,12 +13,7 @@ test "envelope json wire roundtrip (TC-F17-003)" {
   )
   let pa = @aip.AipProtocol::new(a)
   let payload : Json = { "body": "hello" }
-  let env = @aip.AipProtocol::dispatch(
-    pa,
-    @aip.Event,
-    "urn:agent:group:g",
-    payload,
-  ) catch {
+  let env = @aip.AipProtocol::dispatch(pa, Event, "urn:agent:group:g", payload) catch {
     err => {
       println("dispatch failed: \{err}")
       panic()
@@ -38,7 +33,7 @@ test "atr register flow (GB/Z 185.3)" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -46,7 +41,7 @@ test "atr register flow (GB/Z 185.3)" {
   )
   let proto = @aip.AipProtocol::new(node)
   let req = @aip.AipProtocol::register_request(proto)
-  assert_true(req.node.identity.identity_status is @identity.NoIdentity)
+  assert_true(req.node.identity.identity_status is NoIdentity)
   @aip.AipProtocol::handle_register_response(proto, {
     accepted: true,
     aic: Some("1.2.156.185.2.1.42"),
@@ -54,9 +49,7 @@ test "atr register flow (GB/Z 185.3)" {
   }) catch {
     _ => panic()
   }
-  assert_true(
-    @aip.AipProtocol::identity(proto).identity_status is @identity.Active,
-  )
+  assert_true(@aip.AipProtocol::identity(proto).identity_status is Active)
   assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.185.2.1.42")
 }
 
@@ -65,7 +58,7 @@ test "atr reject raises registry error" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -81,7 +74,7 @@ test "atr reject raises registry error" {
     })
     panic()
   } catch {
-    @aip.Registry(_) => got = true
+    Registry(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -92,7 +85,7 @@ test "adp discover registers discoverable peers (GB/Z 185.5)" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -102,7 +95,7 @@ test "adp discover registers discoverable peers (GB/Z 185.5)" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     [],
@@ -111,7 +104,7 @@ test "adp discover registers discoverable peers (GB/Z 185.5)" {
   let hidden = @discovery.AgentNode::from_frontmatter(
     "urn:agent:c",
     "C",
-    @identity.Active,
+    Active,
     false,
     ["skill:demo"],
     [],
@@ -131,7 +124,7 @@ test "aip dispatch and receive with replay rejection (GB/Z 185.6)" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -141,7 +134,7 @@ test "aip dispatch and receive with replay rejection (GB/Z 185.6)" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -151,7 +144,7 @@ test "aip dispatch and receive with replay rejection (GB/Z 185.6)" {
   let _ = @aip.AipProtocol::handle_discover_response(pa, { nodes: [b], })
   let env = @aip.AipProtocol::dispatch(
     pa,
-    @aip.TaskRequest,
+    TaskRequest,
     "urn:agent:b",
     ("ping" : Json),
   ) catch {
@@ -168,7 +161,7 @@ test "aip dispatch and receive with replay rejection (GB/Z 185.6)" {
     let _ = @aip.AipProtocol::receive(pb, env2)
     panic()
   } catch {
-    @aip.Envelope(_) => rejected = true
+    Envelope(_) => rejected = true
     _ => panic()
   }
   assert_true(rejected)
@@ -179,7 +172,7 @@ test "dispatch requires active identity" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.NoIdentity,
+    NoIdentity,
     true,
     [],
     [],
@@ -190,13 +183,13 @@ test "dispatch requires active identity" {
   try {
     let _ = @aip.AipProtocol::dispatch(
       proto,
-      @aip.Event,
+      Event,
       "urn:agent:group:g",
       ("x" : Json),
     )
     panic()
   } catch {
-    @aip.Registry(_) => got = true
+    Registry(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -207,7 +200,7 @@ test "unknown unicast recipient rejected" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -218,13 +211,13 @@ test "unknown unicast recipient rejected" {
   try {
     let _ = @aip.AipProtocol::dispatch(
       proto,
-      @aip.Event,
+      Event,
       "urn:agent:unknown",
       ("x" : Json),
     )
     panic()
   } catch {
-    @aip.Dispatch(_) => got = true
+    Dispatch(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -235,7 +228,7 @@ test "envelope version and protocol checks" {
   let a = @discovery.AgentNode::from_frontmatter(
     "urn:agent:a",
     "A",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -244,7 +237,7 @@ test "envelope version and protocol checks" {
   let pa = @aip.AipProtocol::new(a)
   let env = @aip.AipProtocol::dispatch(
     pa,
-    @aip.Heartbeat,
+    Heartbeat,
     "urn:agent:group:g",
     Json::empty_object(),
   ) catch {
@@ -254,7 +247,7 @@ test "envelope version and protocol checks" {
   let b = @discovery.AgentNode::from_frontmatter(
     "urn:agent:b",
     "B",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
@@ -266,7 +259,7 @@ test "envelope version and protocol checks" {
     let _ = @aip.AipProtocol::receive(pb, bad_version)
     panic()
   } catch {
-    @aip.Envelope(_) => got = true
+    Envelope(_) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -275,7 +268,7 @@ test "envelope version and protocol checks" {
     let _ = @aip.AipEnvelope::from_json(bad_version.to_json())
     panic()
   } catch {
-    @wire.BadValue(_, _) => decode_rejected = true
+    BadValue(_, _) => decode_rejected = true
     _ => panic()
   }
   assert_true(decode_rejected)
@@ -283,13 +276,13 @@ test "envelope version and protocol checks" {
 
 ///|
 test "aip error domain and protocol contract" {
-  let err : @aip.AipError = @aip.Envelope("bad")
+  let err : @aip.AipError = Envelope("bad")
   assert_eq(err.error_domain(), "gbz185.6")
-  let err2 : @aip.AipError = @aip.Discovery("missing")
+  let err2 : @aip.AipError = Discovery("missing")
   assert_eq(err2.error_domain(), "gbz185.5")
   // ProtocolError 统一契约（特征系统）
   assert_eq(err.part(), "gbz185.6")
   assert_eq(err.code(), "AIP-6005")
-  let err3 : @aip.AipError = @aip.Dispatch("no peer")
+  let err3 : @aip.AipError = Dispatch("no peer")
   assert_eq(err3.code(), "AIP-6004")
 }

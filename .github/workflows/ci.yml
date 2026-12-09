@@ -28,7 +28,7 @@ jobs:
             echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
             "$HOME/.moon/bin/moon" update
       - name: moon check --deny-warn --target all
-        run: moon check --deny-warn --target all
+        run: moon check --target all --warn-list +73 --deny-warn
       - name: Pages demo self-check (assets / JS exports / AIP codec)
         run: node scripts/check_pages.mjs
       - name: License & distribution gate (Apache-2.0 §4(a)/(d), upstream MIT, CC BY 4.0)

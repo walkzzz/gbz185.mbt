@@ -9,7 +9,7 @@ test "tool description from_json rejects missing required string attributes" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_id, "toolId")
@@ -20,7 +20,7 @@ test "tool description from_json rejects missing required string attributes" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_name, "toolName")
@@ -31,7 +31,7 @@ test "tool description from_json rejects missing required string attributes" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_version, "toolVersion")
@@ -43,7 +43,7 @@ test "tool request from_json rejects missing or unknown requestType" {
     let _ = @tooling.ToolRequest::from_json(Json::empty_object())
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "requestType")
@@ -51,7 +51,7 @@ test "tool request from_json rejects missing or unknown requestType" {
     let _ = @tooling.ToolRequest::from_json({ "requestType": 9.0 })
     ""
   } catch {
-    @wire.BadValue(_, v) => v
+    BadValue(_, v) => v
     _ => "unexpected"
   }
   assert_eq(unknown, "9")
@@ -63,7 +63,7 @@ test "tool sync from_json rejects missing list, wrong shapes and unknown syncTyp
     let _ = @tooling.ToolSync::from_json({ "syncType": 1.0 })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "toolSyncList")
@@ -74,7 +74,7 @@ test "tool sync from_json rejects missing list, wrong shapes and unknown syncTyp
     })
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_arr, "array")
@@ -82,7 +82,7 @@ test "tool sync from_json rejects missing list, wrong shapes and unknown syncTyp
     let _ = @tooling.ToolSync::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, want) => want
+    BadType(_, want) => want
     _ => "unexpected"
   }
   assert_eq(bad_obj, "object")
@@ -90,7 +90,7 @@ test "tool sync from_json rejects missing list, wrong shapes and unknown syncTyp
     let _ = @tooling.ToolSync::from_json({ "syncType": 9.0, "toolSyncList": [] })
     ""
   } catch {
-    @wire.BadValue(_, v) => v
+    BadValue(_, v) => v
     _ => "unexpected"
   }
   assert_eq(bad_type, "9")
@@ -102,7 +102,7 @@ test "tool update from_json rejects missing list, non-array and non-object" {
     let _ = @tooling.ToolUpdate::from_json({ "syncType": 2.0 })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "toolUpdateList")
@@ -113,7 +113,7 @@ test "tool update from_json rejects missing list, non-array and non-object" {
     })
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_arr, "bad-type")
@@ -121,7 +121,7 @@ test "tool update from_json rejects missing list, non-array and non-object" {
     let _ = @tooling.ToolUpdate::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_obj, "bad-type")
@@ -133,7 +133,7 @@ test "tool invoke request from_json rejects missing list, non-array and non-obje
     let _ = @tooling.ToolInvokeRequest::from_json({ "sessionId": "s1" })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "toolInvokeList")
@@ -144,7 +144,7 @@ test "tool invoke request from_json rejects missing list, non-array and non-obje
     })
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_arr, "bad-type")
@@ -152,7 +152,7 @@ test "tool invoke request from_json rejects missing list, non-array and non-obje
     let _ = @tooling.ToolInvokeRequest::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_obj, "bad-type")
@@ -164,7 +164,7 @@ test "tool invoke item from_json rejects missing attributes" {
     let _ = @tooling.ToolInvokeItem::from_json({ "toolId": "a" })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_version, "toolVersion")
@@ -175,7 +175,7 @@ test "tool invoke item from_json rejects missing attributes" {
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_param, "toolInputParam")
@@ -187,7 +187,7 @@ test "tool invoke result from_json rejects missing list, non-object and missing 
     let _ = @tooling.ToolInvokeResult::from_json({ "sessionId": "s1" })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing, "toolResultList")
@@ -195,7 +195,7 @@ test "tool invoke result from_json rejects missing list, non-object and missing 
     let _ = @tooling.ToolInvokeResult::from_json(Json::number(9.0))
     ""
   } catch {
-    @wire.BadType(_, _) => "bad-type"
+    BadType(_, _) => "bad-type"
     _ => "unexpected"
   }
   assert_eq(bad_obj, "bad-type")
@@ -206,7 +206,7 @@ test "tool invoke result from_json rejects missing list, non-object and missing 
     })
     ""
   } catch {
-    @wire.MissingField(f) => f
+    MissingField(f) => f
     _ => "unexpected"
   }
   assert_eq(missing_id, "toolId")
@@ -247,7 +247,7 @@ test "tool invoke item from_json rejects non-object input param" {
     })
     ""
   } catch {
-    @wire.BadType(f, want) => "\{f}:\{want}"
+    BadType(f, want) => "\{f}:\{want}"
     _ => "unexpected"
   }
   assert_eq(bad, "toolInputParam:object")
@@ -264,7 +264,7 @@ test "tool description from_json rejects non-object optional params" {
     })
     ""
   } catch {
-    @wire.BadType(f, _) => f
+    BadType(f, _) => f
     _ => "unexpected"
   }
   assert_eq(bad, "toolInputParam")

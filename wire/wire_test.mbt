@@ -7,7 +7,7 @@ test "json_string_array_opt: non-object input raises" {
     let _ = @wire.json_string_array_opt(Json::string("x"), "key")
     panic()
   } catch {
-    @wire.BadType(_, _) => got = true
+    BadType(_, _) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -28,7 +28,7 @@ test "json_string_array_opt: non-array value raises" {
     let _ = @wire.json_string_array_opt({ "key": Json::string("x") }, "key")
     panic()
   } catch {
-    @wire.BadType(_, _) => got = true
+    BadType(_, _) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -41,7 +41,7 @@ test "json_string_array_opt: non-string element raises" {
     let _ = @wire.json_string_array_opt({ "key": [1.0] }, "key")
     panic()
   } catch {
-    @wire.BadType(_, _) => got = true
+    BadType(_, _) => got = true
     _ => panic()
   }
   assert_true(got)
@@ -83,7 +83,7 @@ test "scalar field helpers" {
 
 ///|
 test "wire error contract via ProtocolError (特征系统)" {
-  let err : @wire.JsonWireError = @wire.MissingField("aic")
+  let err : @wire.JsonWireError = MissingField("aic")
   assert_eq(err.part(), "gbz185.wire")
   assert_eq(err.code(), "WIRE-1001")
   assert_eq(err.message(), "missing field aic")

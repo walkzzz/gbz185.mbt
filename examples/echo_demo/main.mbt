@@ -9,7 +9,7 @@ fn main {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:walkzzz:demo",
     "Demo Agent",
-    @identity.Active,
+    Active,
     true,
     ["skill:demo"],
     ["text"],
@@ -22,7 +22,7 @@ fn main {
   let session = @aip.AipSession::open(
     "demo-session", "urn:agent:walkzzz:demo", "urn:agent:peer",
   )
-  let env = session.send(@aip.TaskRequest, ("demo payload" : Json)) catch {
+  let env = session.send(TaskRequest, ("demo payload" : Json)) catch {
     _ => panic()
   }
   println("Sent: seq=\{env.seq} -> \{env.recipient_urn}")

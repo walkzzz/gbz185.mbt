@@ -9,7 +9,7 @@ fn node_of(
   @discovery.AgentNode::from_frontmatter(
     urn,
     urn,
-    @identity.Active,
+    Active,
     discoverable,
     caps,
     [],
@@ -52,7 +52,7 @@ test "agent node to_json serializes some endpoint" {
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:ep",
     "EP",
-    @identity.Active,
+    Active,
     true,
     [],
     [],
