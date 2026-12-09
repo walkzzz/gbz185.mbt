@@ -172,6 +172,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/production-readiness.md](docs/production-readiness.md) | 上线就绪清单：五域 34 项门禁 · 库侧/使用方责任划分 · 试点/正式放行判定 · 签字表 |
 | [docs/acceptance.md](docs/acceptance.md) | 验收材料：16 项承诺 ↔ 实测证据对照 · 复算命令 · 偏离清单 D1–D6 · 签署页 |
 | [docs/proposal-osc2026.md](docs/proposal-osc2026.md) | OSC2026 提交用申报书（28 行，含仓库链接与既有基础） |
+| [docs/submission-202612.md](docs/submission-202612.md) | 十二月黑客松申报书（整改重报版）：国标映射 · 工程证据 · 许可与分发合规逐条回应 · 报名表逐字段填写建议 |
 | [docs/osc2026-review.md](docs/osc2026-review.md) | OSC2026 自查报告：验收硬标准逐条对照 · 4 项提交前问题 · 证据与命令 |
 | [docs/known-gaps.md](docs/known-gaps.md) | 真话台账：已知边界与缺口（诚实记录） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更（Keep a Changelog） |
