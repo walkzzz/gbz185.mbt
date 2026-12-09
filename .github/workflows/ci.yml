@@ -81,6 +81,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # macOS 宿主队列不稳定：runner 长时间未分配时 GitHub 会在 ~15 分钟后把 job 标记为 cancelled
+    # （steps 为空、runner_id=0），与代码无关，却会把整条 run 染红。因此 macos 作为观察性平台：
+    # 失败/取消不阻断主门禁；ubuntu + windows 仍为阻断平台。
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MoonBit + update registry (unix, retry)
