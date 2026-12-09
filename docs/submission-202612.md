@@ -139,7 +139,7 @@
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
 | 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |
 
-CI `ci.yml` **11 job 全绿**：run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)（0.6.0 时期；0.6.1 的本地门禁复跑于 2026-12-09，CI 将在本次提交后重跑）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
+CI `ci.yml` **11 job 全绿**：0.6.1 提交 [713fc79](https://github.com/walkzzz/gbz185.mbt/commit/713fc79) 对应 run [48325834850](https://github.com/walkzzz/gbz185.mbt/actions/runs/48325834850)（11/11 success，含 `mutation` 硬门禁 47/47 与 `git diff --exit-code` 防残留检查；0.6.0 时期为 run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
 
 ## 5. 国标七部分 → 代码映射
 
