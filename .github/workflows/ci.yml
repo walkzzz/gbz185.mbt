@@ -80,6 +80,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+    # macos 只在 nightly / 手动触发时运行：push 时 macos runner 常长时间排不上队，
+    # 会把整条 run 卡在 queued 十几分钟；nightly 仍覆盖 macos。
+    if: matrix.os != 'macos-latest' || github.event_name != 'push'
     runs-on: ${{ matrix.os }}
     # macOS 宿主队列不稳定：runner 长时间未分配时 GitHub 会在 ~15 分钟后把 job 标记为 cancelled
     # （steps 为空、runner_id=0），与代码无关，却会把整条 run 染红。因此 macos 作为观察性平台：
