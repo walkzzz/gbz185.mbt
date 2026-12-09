@@ -1,0 +1,12 @@
+{
+  "component": "moonbitlang/core",
+  "license": "Apache-2.0",
+  "body_source": "https://raw.githubusercontent.com/moonbitlang/core/main/NOTICE",
+  "body_retrieved": "2026-12-09",
+  "body_sha256": "f6a6fb81568bdad230b8c066cdead0de7dd5d07c10a2cf990fed0aefee4ef3ce",
+  "body_bytes": 11834,
+  "notice_sha256": "7aa55c1fe7fccb5cf4183d0e2a88920752f2801cf89f2de99ce09836b7b4260d",
+  "notice_bytes": 12710,
+  "relation_to_toolchain": "superset",
+  "note": "正文取自上游仓库 main 分支的 NOTICE；工具链 ~/.moon/lib/core/NOTICE（本地 0.1.20261126，129 行）的全部改编文件路径均包含在正文内，唯一差异是 random/random.mbt 一句措辞。"
+}

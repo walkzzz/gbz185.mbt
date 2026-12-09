@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | §4(a) 提供许可证副本 | `LICENSES/Apache-2.0.txt`（11,367 字节） | 取自工具链 `~/.moon/lib/core/LICENSE` 的逐字原文，未改写 |
 | §4(a) 站点侧同址副本 | `docs/licenses/Apache-2.0.txt` | 与根文件逐字节一致（LIC4 校验 sha256）；站点即产物分发目录，接收者拿到 JS 的同级就能拿到正文 |
-| §4(d) 随附 NOTICE 归属内容 | 根 `NOTICE`（8,505 字节） | 适用范围声明 + `moonbitlang/core` NOTICE 逐字原文，含 `This product includes software developed at International Digital Economy Academy (https://www.idea.edu.cn/).` 及 fdlibm/v8/Go/musl/Arm/FreeBSD 等改编声明与各自许可证全文 |
+| §4(d) 随附 NOTICE 归属内容 | 根 `NOTICE`（全文 12,710 字节 / 正文 11,834 字节） | 适用范围声明 + `moonbitlang/core` NOTICE 逐字原文，含 `This product includes software developed at International Digital Economy Academy (https://www.idea.edu.cn/).` 及 fdlibm/v8/Go/musl/Arm/FreeBSD 等改编声明与各自许可证全文 |
 | §4(d) 站点侧同址副本 | `docs/licenses/NOTICE` | 与根 `NOTICE` 逐字节一致（LIC4） |
 | 产物内可追溯线索 | `docs/playground.js` 首部 `/*! @license gbz185.mbt */` 许可头 | 由 `scripts/license_banner.mjs` 幂等注入；`scripts/check_pages.mjs` 在每次 `copyFileSync` 之后调用，`pages.yml` 在复制到 `_site/` 之后再调用一次，重建不会丢头 |
 | wasm 产物 | `playground.wasm` | WASM 无法内嵌注释，采用“随附本目录”方式满足 §4(a)/(d)；`pages.yml` 部署时执行 `node scripts/check_licensing.mjs --site _site`，缺正文或 NOTICE 则部署失败 |
@@ -62,7 +62,7 @@ head -20 docs/playground.js
 | `scripts/check_licensing.mjs --site _site` | `.github/workflows/pages.yml` → `Assemble site` | 每次 Pages 部署前 |
 | `scripts/license_banner.mjs` | `scripts/check_pages.mjs`（复制产物后）、`pages.yml`（复制到 `_site` 后） | 页面自检 / 部署 |
 
-LIC1–LIC9 覆盖：正文存在与完整性、NOTICE 与工具链原文 sha256 一致、§4 映射与组件表、站点副本字节一致、产物许可头与其指向、CC BY 4.0 声明、首页可见归属、`moon.mod` 与 `LICENSE` 自洽、上游版权行落点。
+LIC1–LIC9 覆盖：正文存在与完整性；NOTICE 与来源记录（`docs/licenses/notice-source.json`）的 sha256 一致，且当前工具链 NOTICE 提到的每个改编文件路径都被收入（漏归属即失败、版本措辞差异只告警）；§4 映射与组件表；站点副本字节一致；产物许可头与其指向；CC BY 4.0 声明；首页可见归属；`moon.mod` 与 `LICENSE` 自洽；上游版权行落点。
 
 ## 三、边界声明（本轮不主张的内容）
 

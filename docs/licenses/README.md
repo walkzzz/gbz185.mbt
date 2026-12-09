@@ -8,6 +8,7 @@
 | `NOTICE` | 适用范围声明 + `moonbitlang/core` NOTICE 原文（含 IDEA 归属行与 fdlibm/v8/Go/musl/Arm/FreeBSD 改编声明） | 与根 `NOTICE` 逐字节一致 |
 | `MIT-LICENSE.txt` | 本项目自有部分的 MIT 许可 | 与根 `LICENSE` 逐字节一致 |
 | `THIRD_PARTY_NOTICES.md` | 组件清单、§4(a)/§4(d) 义务映射、上游 MIT 全文 | 与根同名文件逐字节一致 |
+| `notice-source.json` | NOTICE 正文来源（上游仓库 main 的 NOTICE）、取得日期、正文与全文 sha256、与工具链副本的关系 | 仅站点/仓库一处，供 `check_licensing.mjs` 校验 |
 
 ## 产物对应关系
 

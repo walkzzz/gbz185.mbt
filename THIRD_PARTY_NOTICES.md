@@ -22,7 +22,7 @@
 | §4(a) | 向接收者提供许可证副本 | 仓库根 `LICENSES/Apache-2.0.txt`（11,367 字节，取自工具链 `~/.moon/lib/core/LICENSE` 逐字原文）；站点发布目录 `docs/licenses/Apache-2.0.txt`（同一文件，随 `playground.js` 一起被部署） | `node scripts/check_licensing.mjs`（LIC1/LIC4）比对两侧 sha256 |
 | §4(b) | 修改过的文件须带显著修改声明 | 不适用：本项目未修改 `moonbitlang/core` 的任何文件，仅调用其公开 API 并由官方工具链编译 | — |
 | §4(c) | 保留源码中的版权、专利、商标与归属声明 | `moonbitlang/core` 源码不经本仓库再分发，故无源码副本需保留；其归属内容以 NOTICE 形式随产物分发（见 §4(d)） | — |
-| §4(d) | 若产品含 NOTICE 文件，则分发的衍生作品必须包含该 NOTICE 的归属内容 | 仓库根 `NOTICE`（适用范围声明 + `moonbitlang/core` NOTICE 逐字原文，8,505 字节）；站点 `docs/licenses/NOTICE` | `node scripts/check_licensing.mjs`（LIC2/LIC4）逐字比对原文与两侧副本 |
+| §4(d) | 若产品含 NOTICE 文件，则分发的衍生作品必须包含该 NOTICE 的归属内容 | 仓库根 `NOTICE`（适用范围声明 + `moonbitlang/core` NOTICE 逐字原文，全文 12,710 字节 / 正文 11,834 字节）；站点 `docs/licenses/NOTICE` | `node scripts/check_licensing.mjs`（LIC2/LIC4）：正文与 `docs/licenses/notice-source.json` 记录的 sha256 一致，且工具链 NOTICE 提到的每个改编文件路径都已覆盖 |
 | §4 附加 | 产物内应有可追溯的许可线索 | `docs/playground.js` 顶部 `/*! ... */` 许可头由 `scripts/license_banner.mjs` 幂等注入，构建后可复现 | `node scripts/license_banner.mjs --check docs/playground.js` |
 
 ### `moonbitlang/core` NOTICE 的关键归属行（逐字）
@@ -34,7 +34,9 @@ International Digital Economy Academy (https://www.idea.edu.cn/).
 
 其后的改编声明涵盖 `double/exp`（v8）、`math/hypot`（fdlibm，Sun）、`internal/strconv`、`bigint`（Go）、musl、Arm（Rich Felker）、FreeBSD 等，并附各自许可证全文。上述全部内容**未经删改**地保留在根 `NOTICE` 与 `docs/licenses/NOTICE` 中。
 
-> 原文以 `~/.moon/lib/core/NOTICE` 为准。工具链升级后如该文件变动，用 `node scripts/check_licensing.mjs --sync` 重新同步，并提交 `NOTICE` 与 `docs/licenses/NOTICE`。
+> 正文取自上游仓库 <https://raw.githubusercontent.com/moonbitlang/core/main/NOTICE>（2026-12-09），是工具链内 `~/.moon/lib/core/NOTICE` 的超集：后者列出的每个改编文件路径都已包含在前者中。
+> 门禁不要求与“本机工具链副本”逐字相同（工具链版本会变，逐字比对只会制造假红），而是判定**路径覆盖**：`~/.moon/lib/core/NOTICE` 里提到的每个 `xxx/yyy.mbt` 改编文件都必须出现在本 NOTICE 正文里，缺一个即失败。文本长度差异会以 `warn` 打印出来，便于人工核对。
+> 需要换源重建时执行 `node scripts/check_licensing.mjs --sync [--from <上游 NOTICE 文件>]`，它会同时更新根 `NOTICE`、`docs/licenses/NOTICE` 与 `docs/licenses/notice-source.json` 的校验值。
 
 ## 3. 上游移植来源（MIT）
 
