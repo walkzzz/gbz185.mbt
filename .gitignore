@@ -2,3 +2,7 @@
 **/_build/
 /.mooncakes/
 *.coverage
+# 临时脚本与 CI 查询落盘（勿提交）
+_*.cjs
+_*.json
+_*.txt
