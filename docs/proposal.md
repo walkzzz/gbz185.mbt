@@ -97,7 +97,7 @@ gbz185.mbt 计划将上游仓颉运行时实现 agentskills-runtime 的智能体
 
 - 浏览器演示页已上线：https://walkzzz.github.io/gbz185.mbt/（同源编译产物，无后端）；
 
-- mooncakes.io 已发布 **0.6.0**（2026-12-08，含 LICENSE）；仓库 `main` 已含 tag `v0.7.3`（0.7.3 代码提交 `f81d440`，其后为文档口径统一提交），代码、文档与验收材料同源。
+- mooncakes.io 已发布 **`0.7.3`**（2026-12-10，含 LICENSE；0.6.1–0.7.2 未单独发布）；仓库 `main` 已含 tag `v0.7.3`（0.7.3 代码提交 `f81d440`，其后为文档口径统一提交），代码、文档与验收材料同源。
 
 **本次计划开发或新增的内容**
 
@@ -128,7 +128,7 @@ gbz185.mbt 计划将上游仓颉运行时实现 agentskills-runtime 的智能体
 
 - 文档：维持中英双语 README、技术文档与真话台账；每次版本发布同步版本文档与 mooncakes 页面；
 
-- 发布：mooncakes.io 已发布 0.6.0；后续版本经 `release.yml` 手动触发。
+- 发布：mooncakes.io 已发布 0.7.3（2026-12-10）；后续版本经 `release.yml` 手动触发。
 
 **AI 使用说明**
 

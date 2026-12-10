@@ -84,7 +84,7 @@
 - ✅ 0.7.1 挑战签发侧（`registry/challenge.mbt`）+ X.509 实机验链（`examples/x509_anchor`）+ GAP-19 覆盖率汇总修复；
 - ✅ 0.7.2 异步传输路径覆盖：`async test` 驱动 TCP/TLS 回环（`transport_e2e_test.mbt`、`examples/tls_loopback`），修 `close` 丢写缓冲（新增 `shutdown`）；
 - ✅ 0.7.3 TLS 失败路径（非 TLS 对端 / 握手后硬关 / 收帧不读就硬关）+ 夹具 PEM 竞态修复（GAP-27）+ 立项自查表；native 352/352、全仓覆盖 2439/2895 = 84.2%、变异 65/65、CI 11/11；
-- ⬜ 发布：`mooncakes` 仍为 0.6.0，0.6.1–0.7.3 由申报人执行；
+- ✅ 发布：`mooncakes` 已发 `0.7.3`（2026-12-10，`build_status=success`；0.6.1–0.7.2 未单独发布）；
 - ⬜ GAP-16 的 9 条证明义务待 CI 全绿（`moon prove` job 已绿，义务计数口径见 known-gaps）。
 ## 1.0 — 稳定化条件
 

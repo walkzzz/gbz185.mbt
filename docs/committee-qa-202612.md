@@ -42,8 +42,8 @@
 
 ### Q6 mooncakes 上能装到带 §9 的版本吗？
 **中（取决于发布动作）。**
-- 现状：`walkzzz/gbz185.mbt@0.6.0` 是 mooncakes 最新；0.6.1 / 0.6.2 均未发布，发布由作者本人执行。
-- 风险很实：评审现场 `moon add walkzzz/gbz185.mbt` 只会拿到 0.6.0，看不到 §9。**必须在提交前发布 0.6.2**，或申报书明确写"以 tag `v0.6.2` / commit `73a6ce5` 为准，mooncakes 待发"。
+- 现状（2026-12-10 更新）：**`walkzzz/gbz185.mbt@0.7.3` 已发布**，`moon add walkzzz/gbz185.mbt@0.7.3` 即可拿到全部 §9 实现（`registry/assertion.mbt`、`signer/`、`aip/auth.mbt`）。0.6.1–0.7.2 未单独发布。
+- 该风险已消除：默认 `moon add walkzzz/gbz185.mbt` 解析到 0.7.3；registry 返回 `latest_version=0.7.3`、`build_status=success`，可作为现场复验口径。
 
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**

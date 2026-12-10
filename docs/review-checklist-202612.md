@@ -77,7 +77,7 @@
 3. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12 容器；本仓不落盘私钥容器，故握手类用例以 `#cfg(not(platform="windows"))` 排除，Windows 只跑错误路径（GAP-2）。
 4. **形式化证明**：`verify/` 29 条义务中 20 条已机器证明，其余见 GAP-16；未证前不宣称「全部机器证明」。
 5. **侧信道/密钥托管**：SM2/SM3 为纯 MoonBit 实现，未做常量时间与掩码防护，未过国密认证（GAP-20）。
-6. **发布**：`mooncakes` 上最新已发布版本仍为 `0.6.0`；0.6.1–0.7.3 的发布动作由申报人执行，本表仅覆盖仓库与 CI 状态。
+6. **发布**：`mooncakes` 上最新已发布版本为 **`0.7.3`**（2026-12-10，`build_status=success`；0.6.1–0.7.2 未单独发布）。复验：`moon add walkzzz/gbz185.mbt@0.7.3` 或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 看 `latest_version`。
 
 ---
 

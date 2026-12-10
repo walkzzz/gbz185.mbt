@@ -14,7 +14,7 @@
 - 变异矩阵 65/65 KILLED（CI 硬门禁）；证明 29 条义务（20 已证 / 9 待 CI）
 - 身份鉴别断言三段式 + SM2 真签名 + 会话门禁 + scope / 挑战绑定 / 信任锚 / 委托链 / 审计哈希链（初审驳回整改，见 [review-checklist-202612.md](review-checklist-202612.md)）
 - 页面门禁 162 项；`moon run examples/echo_demo --target native` 可直接运行
-- mooncakes.io 已发布 0.6.0（0.7.3 待发布）；仓库 main 含 tag `v0.7.3`（0.7.3 代码提交 `f81d440`，其后仅文档提交）
+- mooncakes.io 已发布 `0.7.3`（2026-12-10）；仓库 main 含 tag `v0.7.3`（0.7.3 代码提交 `f81d440`，其后仅文档提交）
 - 文档：中英 README + 架构 / 性能 / 对比 / 迁移 / 安全 / 控制回路 / 验收 / 上线清单
 
 **本次计划新增**

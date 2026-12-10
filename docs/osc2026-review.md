@@ -11,7 +11,7 @@
 
 | 原问题 | 现状 | 证据 |
 |---|---|---|
-| P1 未发布到 mooncakes.io | **已关闭** | `moon search gbz185 --limit 5` → `walkzzz/gbz185.mbt@0.6.0` |
+| P1 未发布到 mooncakes.io | **已关闭** | registry `latest_version` 已到 `0.7.3`（2026-12-10） |
 | P2 无 Gitlink remote | **仍缺**，但不构成 2026 黑客松阻塞（官网验收六条只要求公开仓库，Gitlink 是 OSC2026 口径） | `git remote -v` 仅 origin（GitHub） |
 | P3 0.6.0 未提交 | **已关闭** | 0.6.0 commit `21dd5ea`、0.7.3 代码 commit `f81d440` 均已 push，tag `v0.7.3` 已推（其后仅文档提交） |
 | P4 申报书超长 | **已关闭** | `docs/proposal-osc2026.md` 28 行 |
