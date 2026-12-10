@@ -406,7 +406,7 @@ pub fn TokenRegistry::lock(
     Some(e) =>
       if e.state is Active {
         e.state = Locked
-        e.auth_epoch += 1
+        e.bump_epoch()
         self.events.push(Locked(urn, reason))
       } else {
         raise NotActive(urn)
@@ -426,7 +426,7 @@ pub fn TokenRegistry::unlock(
     Some(e) =>
       if e.state is Locked {
         e.state = Active
-        e.auth_epoch += 1
+        e.bump_epoch()
         self.events.push(Unlocked(urn, reason))
       } else {
         raise NotActive(urn)
@@ -464,7 +464,7 @@ pub fn TokenRegistry::update(
           },
         }
         e.cai_ref = node.identity.cai_ref
-        e.auth_epoch += 1
+        e.bump_epoch()
         self.events.push(Updated(urn))
       } else {
         raise NotActive(urn)
@@ -481,7 +481,7 @@ pub fn TokenRegistry::revoke(
   match self.entries.get(urn) {
     Some(e) => {
       e.state = Revoked
-      e.auth_epoch += 1
+      e.bump_epoch()
       self.events.push(Revoked(urn))
     }
     None => raise UnknownAgent(urn)
@@ -531,7 +531,7 @@ pub fn TokenRegistry::renew(
         let new_exp = now + validity
         e.expires_at = Some(new_exp)
         e.last_seen = now
-        e.auth_epoch += 1
+        e.bump_epoch()
         self.events.push(CredentialRenewed(urn))
         new_exp
       } else {
@@ -573,5 +573,27 @@ pub fn TokenRegistry::authenticate(
         raise NotActive(urn)
       }
     None => raise UnknownAgent(urn)
+  }
+}
+
+///|
+/// 世代推进（fail-closed）：达到 Int32 上限后饱和，不再回绕。
+/// 饱和之后 `check_assertion` 一律按 `StaleEpoch` 拒绝（见 `epoch_exhausted`），
+/// 避免"计数器回绕导致旧断言重新有效"这一类静默失效。
+fn Entry::bump_epoch(self : Entry) -> Unit {
+  if self.auth_epoch < 2147483647 {
+    self.auth_epoch += 1
+  }
+}
+
+///|
+/// 断言世代是否已饱和（饱和后 fail-closed：任何断言都不再被接受）
+pub fn TokenRegistry::epoch_exhausted(
+  self : TokenRegistry,
+  urn : String,
+) -> Bool {
+  match self.entries.get(urn) {
+    Some(e) => e.auth_epoch == 2147483647
+    None => false
   }
 }

@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/encoding/utf8",
+  "walkzzz/gbz185.mbt/aip",
   "walkzzz/gbz185.mbt/discovery",
   "walkzzz/gbz185.mbt/registry",
   "walkzzz/gbz185.mbt/signer",

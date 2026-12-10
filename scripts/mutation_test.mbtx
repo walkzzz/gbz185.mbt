@@ -1,8 +1,8 @@
 ---
 import {
   "moonbitlang/async",
-  "moonbitlang/core/env" @env,
-  "moonbitlang/async/fs" @fs,
+  "moonbitlang/core/env",
+  "moonbitlang/async/fs",
   "moonbitlang/async/process" @proc,
 }
 ---
@@ -320,8 +320,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M43",
     file: "registry/assertion.mbt",
-    old_sub: "if now > assertion.expires_at {",
-    new_sub: "if now >= assertion.expires_at {",
+    old_sub: "if now - skew > assertion.expires_at {",
+    new_sub: "if now - skew >= assertion.expires_at {",
     desc: "§9 validity window boundary shrunk by one tick",
   },
   {
@@ -334,8 +334,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M45",
     file: "registry/assertion.mbt",
-    old_sub: "self.used_nonces[assertion.nonce] = now",
-    new_sub: "let _unused_once = now",
+    old_sub: "self.used_nonces[assertion.nonce] = assertion.expires_at",
+    new_sub: "let _unused_once = assertion.expires_at",
     desc: "§9 nonce is not consumed on success (replay allowed)",
   },
   {
@@ -351,6 +351,34 @@ let mutations : Array[Mutation] = [
     old_sub: "if !(e.state is Active) {",
     new_sub: "if false {",
     desc: "§9 inactive subject passes assertion check",
+  },
+  {
+    id: "M48",
+    file: "aip/auth.mbt",
+    old_sub: "if !authorizer.authorize(self.session_id, now) {",
+    new_sub: "if false {",
+    desc: "§9 session gate removed (unauthorized recv allowed)",
+  },
+  {
+    id: "M49",
+    file: "aip/auth.mbt",
+    old_sub: "Some(expires_at) => expires_at == 0L || now <= expires_at",
+    new_sub: "Some(expires_at) => expires_at == 0L || now < expires_at",
+    desc: "session grant boundary shrunk by one tick",
+  },
+  {
+    id: "M50",
+    file: "registry/assertion.mbt",
+    old_sub: "if now - skew > assertion.expires_at {",
+    new_sub: "if now > assertion.expires_at {",
+    desc: "clock skew tolerance dropped on expiry check",
+  },
+  {
+    id: "M51",
+    file: "registry/assertion.mbt",
+    old_sub: "if expires_at < now {",
+    new_sub: "if false {",
+    desc: "nonce table purge becomes a no-op (unbounded growth)",
   },
 ]
 
@@ -371,35 +399,25 @@ fn replace_all(s : String, old : String, new : String) -> String {
 }
 
 ///|
-async fn run_tests() -> Int {
-  let (code, _out, _err) = @proc.collect_output("moon", ["test", "--target", "native"], cwd=".") catch {
+async fn run_tests() -> Int32 {
+  let (code, _out, _err) = @proc.collect_output(
+    "moon",
+    ["test", "--target", "native"],
+    cwd=".",
+  ) catch {
     _ => panic()
   }
   code
 }
 
 ///|
-async fn main raise {
+async fn main {
   let files = [
-    "aip/protocol.mbt",
-    "aip/codec.mbt",
-    "aip/envelope.mbt",
-    "aip/route.mbt",
-    "aip/mq.mbt",
-    "verify/core.mbt",
-    "capability/capability.mbt",
-    "identity/identity.mbt",
-    "registry/registry.mbt",
-    "registry/assertion.mbt",
-    "discovery/discovery.mbt",
-    "tooling/tooling.mbt",
-    "control/card.mbt",
-    "control/budget.mbt",
-    "control/retry.mbt",
-    "control/breaker.mbt",
-    "control/independence.mbt",
-    "sm/sm2.mbt",
-    "sm/sm4.mbt",
+    "aip/protocol.mbt", "aip/codec.mbt", "aip/envelope.mbt", "aip/route.mbt", "aip/mq.mbt",
+    "aip/auth.mbt", "verify/core.mbt", "capability/capability.mbt", "identity/identity.mbt",
+    "registry/registry.mbt", "registry/assertion.mbt", "discovery/discovery.mbt",
+    "tooling/tooling.mbt", "control/card.mbt", "control/budget.mbt", "control/retry.mbt",
+    "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
     "sm/errors.mbt",
   ]
   let sources : Map[String, String] = Map([])
@@ -445,10 +463,14 @@ async fn main raise {
     println(r)
   }
   println("=== mutation summary ===")
-  println("killed=\{killed} survived=\{survived} run=\{total_run} total=\{mutations.length()}")
+  println(
+    "killed=\{killed} survived=\{survived} run=\{total_run} total=\{mutations.length()}",
+  )
   if final_code == 0 {
     println("baseline restored: tests green")
   } else {
-    println("WARNING: baseline tests failing after restore — manual check needed")
+    println(
+      "WARNING: baseline tests failing after restore — manual check needed",
+    )
   }
 }

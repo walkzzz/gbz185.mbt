@@ -80,3 +80,13 @@ test "sm2 assertion: tampered claims fail the signature check" {
   assert_true(@registry.AssertionSigner::verify(signer, claims, mac))
   assert_false(@registry.AssertionSigner::verify(signer, claims + "x", mac))
 }
+
+///|
+test "guarded chain: assertion verdict gates aip recv end to end" {
+  let (authorized, received, revoked) = @sm2_assertion.run_guarded_chain(
+    "urn:agent:guard", "urn:agent:peer", "sess-guard",
+  )
+  assert_true(authorized)
+  assert_true(received)
+  assert_true(revoked)
+}

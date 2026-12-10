@@ -109,6 +109,14 @@ fn main {
     "Tampered claims rejected: \{!signer.verify_claims(tampered, assertion.mac())}",
   )
 
+  // §9 结论 → 185.6 会话门禁：授权前收不到包，授权后能收，撤销后立刻收不到
+  let (chain_auth, chain_recv, chain_revoked) = @sm2_assertion.run_guarded_chain(
+    "urn:agent:walkzzz:demo", "urn:agent:peer", "demo-session",
+  )
+  println(
+    "Guarded chain: authorized=\{chain_auth} recv=\{chain_recv} revoked_rejects=\{chain_revoked}",
+  )
+
   // 形式化不变量断言（verify 包证明函数的运行时投影）
   // Formal invariant assertion (runtime projection of proven functions)
   println("Session messages: \{session.message_count()}")

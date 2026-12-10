@@ -5,7 +5,7 @@
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="mooncakes" src="https://img.shields.io/badge/mooncakes-0.6.0-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-314%20native%20%C2%B7%20286%C3%973-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-321%20native%20%C2%B7%20292%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-29%20obligations-blue">
   <img alt="Mutation" src="https://img.shields.io/badge/mutation-39%2F39%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
@@ -107,11 +107,13 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | **314/314 全绿（2026-12-09 实测）**；js / wasm / wasm-gc 各 **286/286**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现；sm 包 native-only） |
+| `moon test --target native` | **321/321 全绿（2026-12-10 实测）**；js / wasm / wasm-gc 各 **292/292**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现；sm 包 native-only） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（22 个验证函数）**：20 条机器证明（Z3 4.8.12/WSL，2026-11-19），新增 MQ 容量义务 `mq_publish_within_capacity` 与已证明的 `register_within_capacity` 同构、由 `publish`/`requeue`/`publish_fanout` 真实调用，待 CI prove job 补齐证明（本地 WSL 工具链丢失，GAP-1） |
 | 覆盖率 | 核心 **1915/1979 = 96.8%**（native 插桩点口径，0.6.1 全量实测；排除 `sm`/`transport_async`/`playground`/`examples` 四包——它们在本地 coverage 构建下 0 命中，`moon test -p …/sm` 单独 15/15 通过；含四包全仓 1915/2521 = 76.0%）。0.6.2 新增 `signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；本版全仓重算受 executable 主包 trace 冲突阻塞（GAP-19），故不重报合计数 |
-| 变异测试 | **47/47 KILLED**（击杀率 100%；§9 新增 M40–M47 八点） |
+| 变异测试 | **51/51 KILLED**（击杀率 100%；§9 新增 M40–M51 十二点） |
 | §9 断言完整性 | `signer/Sm2AssertionSigner` **SM2 真签名**（GB/T 32918，`mac` = 64 字节 `r‖s` 的 hex，native-only）；`examples/sm2_assertion` 端到端；要素对照 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) |
+| §9 → 185.6 会话门禁 | `AipSession::recv_authorized` + `AuthorizedSessions`：授权前拒收、撤销即失效、到期自动失效；`AipError::Authorization` = AIP-6007（域归 185.3） |
+| §9 时效与重放 | `authorize_session(skew=…)` 时钟偏移容忍（只放宽过期判定）；nonce 表按断言到期清理（`purge_nonces`，上界=未过期断言数）；`auth_epoch` 到上限饱和并 fail-closed（`epoch_exhausted`） |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
 | 页面门禁 | `node scripts/check_pages.mjs` **162 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
 | 许可与分发 | `node scripts/check_licensing.mjs` **LIC1–LIC9 全过**（Apache-2.0 正文与 NOTICE 逐字一致、站点副本字节一致、产物许可头、上游 MIT 全文、CC BY 4.0） |
@@ -166,7 +168,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
 | [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（314 用例）· 形式化验证（29 obligations）· 基准实测 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（321 用例）· 形式化验证（29 obligations）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/control-loop.md](docs/control-loop.md) | 控制回路增强层：三档回路 · 控制卡审计 · 错误预算政策 · 重试/熔断 · 冗余独立性 · 证据包（非国标条文） |
 | [docs/fusion-review-0.6.0.md](docs/fusion-review-0.6.0.md) | 融合评审（v1.3 框架）：四问闸门逐机制 · 偏差表 · 自评控制卡 · 17/20 评分 · FCR 候选 |
@@ -282,10 +284,10 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --deny-warn --target all` | zero warnings on 4 targets |
-| `moon test --target native` | **314/314 green (measured 2026-12-09)**; js / wasm / wasm-gc **286/286** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds; sm package is native-only) |
+| `moon test --target native` | **321/321 green (measured 2026-12-10)**; js / wasm / wasm-gc **292/292** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds; sm package is native-only) |
 | Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (22 verified functions)**: 20 machine-proved (Z3 4.8.12/WSL, 2026-11-19); the new MQ capacity obligation `mq_publish_within_capacity` (isomorphic to proved `register_within_capacity`, really called by `publish`/`requeue`/`publish_fanout`) awaits the CI prove job (local WSL toolchain lost, GAP-1) |
 | Coverage | core **1915/1979 = 96.8%** (native instrumentation points, recomputed 2026-12-09; `sm`/`transport_async`/`playground`/`examples` excluded — they record 0 hits under the local coverage build while `moon test -p …/sm` passes 15/15; whole-repo basis 1915/2521 = 76.0%; 0.6.0: 2010/2076 = 96.8%) |
-| Mutation testing | **47/47 KILLED** (100% kill rate; M40–M47 added for §9) |
+| Mutation testing | **51/51 KILLED** (100% kill rate; M40–M47 added for §9) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **162 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
 | Licensing gate | `node scripts/check_licensing.mjs` **LIC1–LIC9 all pass** (Apache-2.0 text & verbatim NOTICE, byte-identical site copies, artifact banner, upstream MIT full text, CC BY 4.0) |

@@ -2,6 +2,29 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.6.3] - 2026-12-10
+
+### Added
+
+- `aip/auth.mbt`：`SessionAuthorizer` 注入点 + `AuthorizedSessions`（`grant / revoke / is_granted / purge / count`）+ `AipSession::recv_authorized` —— 把 GB/Z 185.3 §9 的会话授权结论接到 185.6 收包路径上，未授权即拒收且不推进水位。
+- `AipError::Authorization`（`AIP-6007`，错误域 `gbz185.3`）。
+- `TokenRegistry::purge_nonces` / `nonce_count`：nonce 表按断言到期清理，表大小上界 = 未过期断言数。
+- `TokenRegistry::epoch_exhausted`：`auth_epoch` 达 `Int32` 上限后饱和并 fail-closed（不再回绕）。
+- `check_assertion` / `authorize_session` / `diagnose_assertion` 新增 `skew` 参数：时钟偏移容忍，只放宽过期判定且有上界。
+- `examples/sm2_assertion/guarded_chain.mbt`：§9 断言结论 → aip 会话门禁端到端链路（授权前拒收 / 授权后放行 / 撤销即失效）。
+- 测试：`aip/auth_test.mbt` 3 条、`registry/assertion_hardening_test.mbt` 3 条、`guarded_chain` 端到端 1 条。
+- 变异矩阵新增 M48–M51（会话门禁移除 / 授权到期边界 / skew 丢弃 / nonce 清理空转），M45 跟随 nonce 记忆语义更新。
+
+### Changed
+
+- 测试总数：native 314 → **321**；js / wasm / wasm-gc 286 → **292**（差额 29，仍全部为 native-only 包）。
+- 变异：47/47 → **51/51 KILLED**。
+- `moon.mod` 0.6.2 → 0.6.3；`docs/index.html` 版本与徽章数字、`scripts/check_pages.mjs` 断言同步。
+- `examples/echo_demo` 增加一行 `Guarded chain: authorized=true recv=true revoked_rejects=true`。
+
+### Notes
+
+- 侧信道/常量时间未做，登记 GAP-20：`sm` 为纯 MoonBit 实现，生产密钥需 KMS/HSM + CSPRNG。
 ## [0.6.2] - 2026-12-10
 
 > 初审驳回整改加强版：把 §9 断言从「只有注入点」补成「库内自带真实国密签名实现」，

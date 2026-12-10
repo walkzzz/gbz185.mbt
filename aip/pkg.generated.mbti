@@ -31,6 +31,7 @@ pub(all) suberror AipError {
   Dispatch(String)
   Envelope(String)
   Mq(String)
+  Authorization(String)
 }
 pub fn AipError::code(Self) -> String
 pub fn AipError::error_domain(Self) -> String
@@ -151,6 +152,7 @@ pub fn AipSession::not_equal(Self, Self) -> Bool
 pub fn AipSession::open(String, String, String) -> Self
 pub fn AipSession::outbox_seq(Self) -> Int64
 pub fn AipSession::recv(Self, AipEnvelope) -> AipMessage raise AipError
+pub fn AipSession::recv_authorized(Self, AipEnvelope, &SessionAuthorizer, now? : Int64) -> AipMessage raise AipError
 pub fn AipSession::remote_urn(Self) -> String
 pub fn AipSession::send(Self, MessageKind, @json.Json, timestamp? : Int64) -> AipEnvelope raise AipError
 pub fn AipSession::session_id(Self) -> String
@@ -195,6 +197,17 @@ pub fn AipTask::from_json(@json.Json) -> Self raise @wire.JsonWireError
 pub fn AipTask::not_equal(Self, Self) -> Bool
 pub fn AipTask::to_json(Self) -> @json.Json
 pub fn AipTask::to_repr(Self) -> @debug.Repr
+
+pub struct AuthorizedSessions {
+  // private fields
+}
+pub fn AuthorizedSessions::count(Self) -> Int32
+pub fn AuthorizedSessions::grant(Self, String, expires_at? : Int64) -> Unit
+pub fn AuthorizedSessions::is_granted(Self, String, now? : Int64) -> Bool
+pub fn AuthorizedSessions::new() -> Self
+pub fn AuthorizedSessions::purge(Self, now? : Int64) -> Int32
+pub fn AuthorizedSessions::revoke(Self, String) -> Unit
+pub impl SessionAuthorizer for AuthorizedSessions
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CapabilityRequest {
@@ -368,3 +381,6 @@ pub fn SessionState::to_repr(Self) -> @debug.Repr
 // Type aliases
 
 // Traits
+pub(open) trait SessionAuthorizer {
+  fn authorize(Self, String, Int64) -> Bool
+}

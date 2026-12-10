@@ -22,16 +22,16 @@
 - 风险：文档**刻意不写 §9 以下条款编号**，只对要素不对编号。若评审要求逐条引用条号，答复口径是"以要素与先后关系对齐，避免误引征求意见稿编号"。
 
 ### Q3 主链路是否强制校验？还是只有 demo 会调？
-**弱（未修复）。**
-- 现状：`registry` 暴露 `issue_assertion` → `authorize_session` 完整三段式，`examples/sm2_assertion` 端到端跑通；但 `aip` 的 dispatch/receive 不强制调用 `authorize_session`，是否校验由宿主决定（GAP-14）。
-- 这是最容易被击穿的一条，因为驳回理由里"衔接"二字正好指这里。0.7 计划：在 `aip` 接收路径提供 `require_authorization` 开关（默认关闭以保持兼容），打开后未授权会话直接 `AuthorizationDenied`。
+**强（0.6.3 已消解）。**
+- 现状（0.6.3）：`aip.AuthorizedSessions` 承载 §9 授权结论，`AipSession::recv_authorized` 在收包前强制问授权——未授权直接 `AipError::Authorization`（AIP-6007，域 `gbz185.3`），**不推进水位、不计数**；`revoke` 后同会话立刻拒收。实测输出：`Guarded chain: authorized=true recv=true revoked_rejects=true`。
+- 仍可追问的角度：`recv`（旧接口）仍不带门禁，宿主必须主动改用 `recv_authorized`；这不是"没实现"，而是"两个入口、一个带闸"。答辩时说清取舍：保持 0.6.2 及以前调用方零破坏，同时给出一条强制路径。
 
 ### Q4 nonce 表、`auth_epoch`、时钟
-**弱（未修复）。**
-- `used_nonces` 目前无上限、无按 `exp` 清理；长跑进程会单调增长。
-- `auth_epoch: Int32` 是单调计数器，`lock/unlock/update/revoke/renew` 递增，2^31 次状态变更后回绕（实际不可达，但没有断言保护）。
-- 无时钟 skew 容忍，`iat/exp` 直接与宿主时钟比较。
-- 0.7 计划：nonce 按 `exp` 分批清理 + 容量上限；epoch 加溢出断言；`authorize_session` 接受 `skew` 参数（默认 0，保持现有测试不变）。
+**中偏强（0.6.3 已消解三条中的三条，剩余仅为工程量）。**
+- nonce 表：改为按断言到期记忆（`expires_at`），授权时自动 `purge_nonces`，表大小上界 = 未过期断言数；清理不放宽重放判定（过期断言仍先被 `Expired` 拒）。观测接口 `nonce_count`。
+- `auth_epoch`：达 `Int32` 上限后饱和、不回绕，并以 `epoch_exhausted` + `StaleEpoch` fail-closed —— 宁可拒绝全部断言，也不让计数器回绕把旧断言"复活"。
+- 时钟：`check_assertion` / `authorize_session` / `diagnose_assertion` 均有 `skew` 参数，只放宽过期判定（`now - skew > exp` 才过期）且有上界；测试覆盖 now=11/skew=5 放行、now=21/skew=5 拒绝。
+- 仍未做：`iat` 的未来时间检查（当前只查 `exp`），以及"授权结果缓存"抽象（Q15）。
 
 ### Q5 断言里为什么没有 issuer / audience？
 **中。**
@@ -80,7 +80,7 @@
 ## 三、0.6.2 新引入的问题（评委会顺着新代码问）
 
 ### Q13 SM2 是自己实现的吗？有没有侧信道防护？私钥怎么保管？
-**弱（只能如实说）。**
+**中（算法层强、安全工程弱，已登记 GAP-20）。**
 - `sm/` 是纯 MoonBit 自实现 SM2/SM3，无第三方密码库依赖；**未做常量时间实现、未做侧信道防护、未过国密认证**。
 - demo 私钥就是 GB/T 32918 的公开测试向量，注释里明示"不具生产安全性"；`Sm2AssertionSigner::new` 允许注入随机源，生产场景需宿主提供 CSPRNG。
 - 答辩口径：算法正确性以标准测试向量对齐，安全性边界写在 `docs/known-gaps.md`，不宣称可用于生产密钥。
@@ -98,8 +98,8 @@
 
 ## 四、按性价比排序的补强清单
 
-1. **发布 0.6.2 到 mooncakes**（一次性动作，直接消掉 Q6 的风险）。
-2. **`aip` 加 `require_authorization` gate + 测试**（消掉 Q3，约 20–40 行 + 3 条测试）。
-3. **nonce 清理 + epoch 溢出断言 + skew 参数**（消掉 Q4）。
-4. **规范串 `@2` 加 iss/aud**（消掉 Q5，需改签名覆盖范围与 12 条测试）。
+1. **发布 0.6.3 到 mooncakes**（一次性动作，直接消掉 Q6 的风险；不发布就以 tag `v0.6.3` / commit pin 为准）。
+2. ~~`aip` 加会话授权门禁~~ —— 0.6.3 已做：`AipSession::recv_authorized` + `AuthorizedSessions` + `AipError::Authorization`，M48/M49 两个变异点锁死该分支。
+3. ~~nonce 清理 + epoch 饱和 + skew~~ —— 0.6.3 已做：`purge_nonces` / `epoch_exhausted` / `skew`，M50/M51 锁死。
+4. **规范串 `@2` 加 iss/aud**（消掉 Q5，需改签名覆盖范围与 12 条测试）—— 尚未做，是下一轮唯一的"中等"缺口。
 5. **覆盖率统一口径**（解决 GAP-19 的 executable trace 冲突，或改为按包分别报并写清方法）。

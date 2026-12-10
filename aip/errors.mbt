@@ -9,6 +9,8 @@ pub(all) suberror AipError {
   Dispatch(String)
   Envelope(String)
   Mq(String)
+  // §9 会话授权门禁：断言未通过 / 未授权 / 已撤销
+  Authorization(String)
 }
 
 ///|
@@ -20,6 +22,7 @@ pub impl Show for AipError with fn output(self, logger) -> Unit {
     Dispatch(m) => logger.write_string("aip/dispatch: \{m}")
     Envelope(m) => logger.write_string("aip/envelope: \{m}")
     Mq(m) => logger.write_string("aip/mq: \{m}")
+    Authorization(m) => logger.write_string("aip/authorization: \{m}")
   }
 }
 
@@ -32,6 +35,8 @@ pub impl ToJson for AipError with fn to_json(self) -> Json {
     Dispatch(m) => { "part": "gbz185.6", "kind": "dispatch", "message": m }
     Envelope(m) => { "part": "gbz185.6", "kind": "envelope", "message": m }
     Mq(m) => { "part": "gbz185.6", "kind": "mq", "message": m }
+    Authorization(m) =>
+      { "part": "gbz185.6", "kind": "authorization", "message": m }
   }
 }
 
@@ -49,6 +54,7 @@ pub impl @wire.ProtocolError for AipError with fn code(self) -> String {
     Dispatch(_) => "AIP-6004"
     Envelope(_) => "AIP-6005"
     Mq(_) => "AIP-6006"
+    Authorization(_) => "AIP-6007"
   }
 }
 
@@ -61,6 +67,7 @@ pub impl @wire.ProtocolError for AipError with fn message(self) -> String {
     Dispatch(m) => "dispatch error \{m}"
     Envelope(m) => "envelope error \{m}"
     Mq(m) => "mq error \{m}"
+    Authorization(m) => "authorization error \{m}"
   }
 }
 
@@ -75,6 +82,7 @@ pub fn AipError::error_domain(self : AipError) -> String {
     Dispatch(_) => "gbz185.6"
     Envelope(_) => "gbz185.6"
     Mq(_) => "gbz185.6"
+    Authorization(_) => "gbz185.3"
   }
 }
 

@@ -9,6 +9,7 @@ test "aip error variants expose code message domain" {
     Dispatch("p"),
     Envelope("e"),
     Mq("q"),
+    Authorization("a"),
   ]
   let codes : Array[String] = []
   for e in errors {
@@ -19,8 +20,10 @@ test "aip error variants expose code message domain" {
     assert_true(e.error_domain().has_prefix("gbz185."))
   }
   assert_eq(codes, [
-    "AIP-6001", "AIP-6002", "AIP-6003", "AIP-6004", "AIP-6005", "AIP-6006",
+    "AIP-6001", "AIP-6002", "AIP-6003", "AIP-6004", "AIP-6005", "AIP-6006", "AIP-6007",
   ])
+  // 授权失败归到 185.3（§9 身份鉴别），其余 185.6
+  assert_eq(@aip.Authorization("x").error_domain(), "gbz185.3")
 }
 
 ///|

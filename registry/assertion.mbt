@@ -204,11 +204,12 @@ pub fn TokenRegistry::check_assertion(
   assertion : AuthAssertion,
   signer : &AssertionSigner,
   now~ : Int64 = 0L,
+  skew~ : Int64 = 0L,
 ) -> Result[Unit, AssertionRejection] {
   if !signer.verify(assertion.claims, assertion.mac) {
     return Err(BadSignature)
   }
-  if now > assertion.expires_at {
+  if now - skew > assertion.expires_at {
     return Err(Expired)
   }
   match self.entries.get(assertion.subject_urn) {
@@ -216,6 +217,8 @@ pub fn TokenRegistry::check_assertion(
     Some(e) =>
       if !(e.state is Active) {
         Err(SubjectNotActive)
+      } else if e.auth_epoch == 2147483647 {
+        Err(StaleEpoch)
       } else if e.auth_epoch != assertion.epoch {
         Err(StaleEpoch)
       } else {
@@ -236,11 +239,14 @@ pub fn TokenRegistry::authorize_session(
   signer : &AssertionSigner,
   session_id : String,
   now~ : Int64 = 0L,
+  skew~ : Int64 = 0L,
 ) -> Bool raise RegistryError {
   if self.entries.get(assertion.subject_urn) is None {
     raise UnknownAgent(assertion.subject_urn)
   }
-  let verdict = match self.check_assertion(assertion, signer, now~) {
+  // 先按到期时刻清掉历史 nonce：表大小上界 = 「当前仍在有效期内的断言数」
+  let _ = self.purge_nonces(now~)
+  let verdict = match self.check_assertion(assertion, signer, now~, skew~) {
     Ok(_) =>
       if assertion.session_id != session_id {
         Err(SessionMismatch)
@@ -253,7 +259,7 @@ pub fn TokenRegistry::authorize_session(
   }
   match verdict {
     Ok(_) => {
-      self.used_nonces[assertion.nonce] = now
+      self.used_nonces[assertion.nonce] = assertion.expires_at
       true
     }
     Err(_) => {
@@ -271,8 +277,9 @@ pub fn TokenRegistry::diagnose_assertion(
   signer : &AssertionSigner,
   session_id : String,
   now~ : Int64 = 0L,
+  skew~ : Int64 = 0L,
 ) -> Result[Unit, AssertionRejection] {
-  match self.check_assertion(assertion, signer, now~) {
+  match self.check_assertion(assertion, signer, now~, skew~) {
     Ok(_) =>
       if assertion.session_id != session_id {
         Err(SessionMismatch)
@@ -300,5 +307,31 @@ pub fn TokenRegistry::assertion_epoch_of(
 ///|
 /// 已消耗 nonce 数量（重放防护观测；测试与门禁用）
 pub fn TokenRegistry::consumed_nonce_count(self : TokenRegistry) -> Int32 {
+  self.used_nonces.length()
+}
+
+///|
+/// 清理已过期断言的 nonce 记录（`expires_at < now` 即删）。
+/// 清除是安全的：这些断言本身已因过期被 `check_assertion` 拒绝，删记录不会放宽重放判定；
+/// 反之不清会单调增长，长跑进程必然泄漏。返回清除条数。
+pub fn TokenRegistry::purge_nonces(
+  self : TokenRegistry,
+  now~ : Int64 = 0L,
+) -> Int32 {
+  let expired : Array[String] = []
+  for nonce, expires_at in self.used_nonces {
+    if expires_at < now {
+      expired.push(nonce)
+    }
+  }
+  for nonce in expired {
+    let _ = self.used_nonces.remove(nonce)
+  }
+  expired.length()
+}
+
+///|
+/// 当前 nonce 表条目数（观测/门禁用：上界由未过期断言数决定）
+pub fn TokenRegistry::nonce_count(self : TokenRegistry) -> Int32 {
   self.used_nonces.length()
 }
