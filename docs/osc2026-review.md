@@ -13,7 +13,7 @@
 |---|---|---|
 | P1 未发布到 mooncakes.io | **已关闭** | `moon search gbz185 --limit 5` → `walkzzz/gbz185.mbt@0.6.0` |
 | P2 无 Gitlink remote | **仍缺**，但不构成 2026 黑客松阻塞（官网验收六条只要求公开仓库，Gitlink 是 OSC2026 口径） | `git remote -v` 仅 origin（GitHub） |
-| P3 0.6.0 未提交 | **已关闭** | 0.6.0 commit `21dd5ea`、0.7.3 commit `f81d440` 均已 push，远端 `main` = `f81d440` |
+| P3 0.6.0 未提交 | **已关闭** | 0.6.0 commit `21dd5ea`、0.7.3 代码 commit `f81d440` 均已 push，tag `v0.7.3` 已推（其后仅文档提交） |
 | P4 申报书超长 | **已关闭** | `docs/proposal-osc2026.md` 28 行 |
 
 > 下文 §1–§3 为 2026-12-08 白天的原始判定，保留作过程记录；与本节冲突处以本节为准。
