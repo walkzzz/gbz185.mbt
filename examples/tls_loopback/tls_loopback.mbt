@@ -3,10 +3,17 @@
 // 走真实握手 + NDJSON 往返 + 对端证书指纹，覆盖此前 0 命中的 async TLS 路径。
 
 ///|
-pub let lo_cert : String = "tls_lo_cert.pem"
+/// 每个用例用独立文件名：`moon test` 会并行跑同一文件的多个用例，
+/// 共用一套 PEM 会出现「一个用例正在写、另一个用例正在读」的截断竞态
+/// （读方握手失败 → 对端永久等握手），CI 上表现为整条 job 挂住。
+pub fn lo_cert(tag : String) -> String {
+  "tls_lo_\{tag}_cert.pem"
+}
 
 ///|
-pub let lo_key : String = "tls_lo_key.pem"
+pub fn lo_key(tag : String) -> String {
+  "tls_lo_\{tag}_key.pem"
+}
 
 ///|
 /// 回环测试用的信任策略（自签证书 → 不校验链，只验指纹）。
@@ -14,7 +21,7 @@ pub let lo_trust : @tls.TrustedRoot = NoVerification
 
 ///|
 /// 生成确定性的 P-256 自签证书（CN=localhost），写成 PEM 供 @tls 服务端使用。
-pub async fn lo_keypair() -> Unit {
+pub async fn lo_keypair(tag : String) -> Unit {
   let seed = @utf8.encode("gbz185-tls-loopback-seed-0123456789abcdef0123456789")
   let sk = @ecdsa.PrivateKey::generate(@moonseed.Replay::new(seed)) catch {
     _ => panic()
@@ -30,10 +37,10 @@ pub async fn lo_keypair() -> Unit {
     _ => panic()
   }
   let key_pem = key.pkcs8_pem() catch { _ => panic() }
-  @fs.write_file(lo_cert, @utf8.encode(@x509.pem_wrap(der))) catch {
+  @fs.write_file(lo_key(tag), @utf8.encode(key_pem)) catch {
     _ => panic()
   }
-  @fs.write_file(lo_key, @utf8.encode(key_pem)) catch {
+  @fs.write_file(lo_cert(tag), @utf8.encode(@x509.pem_wrap(der))) catch {
     _ => panic()
   }
 }

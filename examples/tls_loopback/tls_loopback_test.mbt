@@ -11,13 +11,13 @@
 /// 故此处仅用于测试，并显式压掉 alert_internal。
 #warnings("-alert_internal")
 #cfg(not(platform="windows"))
-async fn tls_serve(tcp : @socket.Tcp) -> @tls.Tls {
+async fn tls_serve(tcp : @socket.Tcp, tag : String) -> @tls.Tls {
   @tls.Tls::server_from_pair(
     tcp,
     tcp,
-    private_key_file=@tls_loopback.lo_key,
+    private_key_file=@tls_loopback.lo_key(tag),
     private_key_type=PEM,
-    certificate_file=@tls_loopback.lo_cert,
+    certificate_file=@tls_loopback.lo_cert(tag),
     certificate_type=PEM,
   )
 }
@@ -26,12 +26,12 @@ async fn tls_serve(tcp : @socket.Tcp) -> @tls.Tls {
 /// 回环握手 + 一帧往返 + 指纹。
 #cfg(not(platform="windows"))
 async test "tls: 回环握手 + send_env/recv_env + 对端证书指纹" {
-  @tls_loopback.lo_keypair()
+  @tls_loopback.lo_keypair("rt")
   @async.with_task_group(async fn(tg) {
     let (server, addr) = @tls_loopback.lo_listen()
     tg.spawn_bg(async fn() {
       let (tcp, _peer) = server.accept() catch { _ => return }
-      let tls = tls_serve(tcp) catch {
+      let tls = tls_serve(tcp, "rt") catch {
         _ => {
           server.close()
           return
@@ -48,11 +48,14 @@ async test "tls: 回环握手 + send_env/recv_env + 对端证书指纹" {
       tls.close()
       server.close()
     })
-    let ch = @transport_async.TlsTcpChannel::connect_tls(
-      addr,
-      host="localhost",
-      trust=@tls_loopback.lo_trust,
-    ) catch {
+    // 客户端握手加硬超时：对端契约被破坏时失败而不是把 CI 挂住
+    let ch = @async.with_timeout(8000, async fn() {
+      @transport_async.TlsTcpChannel::connect_tls(
+        addr,
+        host="localhost",
+        trust=@tls_loopback.lo_trust,
+      )
+    }) catch {
       _ => panic()
     }
     let env = @tls_loopback.lo_env() catch { _ => panic() }
@@ -147,12 +150,12 @@ async test "tls: 对端不是 TLS 时握手失败" {
 /// wrapper 要吃掉，`close` 幂等——这条把 mtls 的写失败/读收敛/关闭三条错误臂一起压住。
 #cfg(not(platform="windows"))
 async test "tls: 对端握手后直接关闭" {
-  @tls_loopback.lo_keypair()
+  @tls_loopback.lo_keypair("pc")
   @async.with_task_group(async fn(tg) {
     let (server, addr) = @tls_loopback.lo_listen()
     tg.spawn_bg(async fn() {
       let (tcp, _peer) = server.accept() catch { _ => return }
-      let tls = tls_serve(tcp) catch {
+      let tls = tls_serve(tcp, "pc") catch {
         _ => {
           server.close()
           return
@@ -164,11 +167,14 @@ async test "tls: 对端握手后直接关闭" {
       tcp.close()
       server.close()
     })
-    let ch = @transport_async.TlsTcpChannel::connect_tls(
-      addr,
-      host="localhost",
-      trust=@tls_loopback.lo_trust,
-    ) catch {
+    // 客户端握手加硬超时：对端契约被破坏时失败而不是把 CI 挂住
+    let ch = @async.with_timeout(8000, async fn() {
+      @transport_async.TlsTcpChannel::connect_tls(
+        addr,
+        host="localhost",
+        trust=@tls_loopback.lo_trust,
+      )
+    }) catch {
       _ => panic()
     }
     let env = @tls_loopback.lo_env() catch { _ => panic() }
@@ -204,28 +210,31 @@ async test "tls: 对端握手后直接关闭" {
 /// 断言只要求不挂住、不读到伪帧。
 #cfg(not(platform="windows"))
 async test "tls: 对端不读就硬关" {
-  @tls_loopback.lo_keypair()
+  @tls_loopback.lo_keypair("nr")
   @async.with_task_group(async fn(tg) {
     let (server, addr) = @tls_loopback.lo_listen()
     tg.spawn_bg(async fn() {
       let (tcp, _peer) = server.accept() catch { _ => return }
-      let tls = tls_serve(tcp) catch {
+      let tls = tls_serve(tcp, "nr") catch {
         _ => {
           server.close()
           return
         }
       }
-      // 给客户端留出写帧的窗口，但全程不读 —— 关闭时接收缓冲非空 → RST
+      // 给客户端留出写帧的窗口，但全程不读；关闭时对端只看得到"对端已断"
       @async.sleep(300)
       tls.close()
       tcp.close()
       server.close()
     })
-    let ch = @transport_async.TlsTcpChannel::connect_tls(
-      addr,
-      host="localhost",
-      trust=@tls_loopback.lo_trust,
-    ) catch {
+    // 客户端握手加硬超时：对端契约被破坏时失败而不是把 CI 挂住
+    let ch = @async.with_timeout(8000, async fn() {
+      @transport_async.TlsTcpChannel::connect_tls(
+        addr,
+        host="localhost",
+        trust=@tls_loopback.lo_trust,
+      )
+    }) catch {
       _ => panic()
     }
     let env = @tls_loopback.lo_env() catch { _ => panic() }

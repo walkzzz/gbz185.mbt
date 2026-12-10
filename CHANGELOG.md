@@ -8,6 +8,11 @@
 
 - `examples/tls_loopback`：三条 TLS 错误路径用例 —— 对端不是 TLS（纯 TCP 回 400 后关闭，握手失败）、对端握手后直接关闭（不发 close_notify）、对端收帧不读就硬关（RST/FIN 收敛）。
 
+### Fixed
+
+- `examples/tls_loopback` 夹具竞态：`moon test` 并行跑同一文件的多个用例时共写同一对 PEM 文件，
+  读方可能读到半写文件导致服务端握手失败、客户端永久等握手（CI 上表现为 job 挂住）。
+  改为每个用例独立文件名（`lo_cert(tag)` / `lo_key(tag)`），并给客户端握手加 8s 硬超时。
 ### Changed
 
 - `transport_async/mtls.mbt` 行覆盖 **23/33 → 29/33**：`tls.shutdown` 与 `write`/`read` 失败臂、`recv` 的 `None => None` 分支、`close()` 与 `shutdown()` 的 catch 臂均由真实 TLS 失败路径命中。
