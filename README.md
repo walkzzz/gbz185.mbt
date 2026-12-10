@@ -182,6 +182,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/submission-202612.md](docs/submission-202612.md) | 十二月黑客松申报书（整改重报版）：基础信息 · 组委会四项关切逐条回应 · 合规门禁机制 · 工程证据与国标映射 |
 | [docs/osc2026-review.md](docs/osc2026-review.md) | OSC2026 自查报告：验收硬标准逐条对照 · 4 项提交前问题 · 证据与命令 |
 | [docs/review-checklist-202612.md](docs/review-checklist-202612.md) | 立项自查表：驳回意见 → 整改动作 → 代码位置 → 复现命令 → 证据 |
+| [docs/response-to-committee-202612.md](docs/response-to-committee-202612.md) | 对组委会关切的逐条答复（≤150 行，一页式，可直接转发） |
 | [docs/known-gaps.md](docs/known-gaps.md) | 真话台账：已知边界与缺口（诚实记录） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更（Keep a Changelog） |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南 |

@@ -22,6 +22,8 @@
 
 ## 2. 对组委会关切的逐条回应
 
+> 一页式逐条答复（≤150 行，可直接转发给组委会）：[docs/response-to-committee-202612.md](response-to-committee-202612.md)。
+
 **定稿口径（0.7.3，2026-12-10 实测，可整仓复跑）**
 
 - **关切 1–4（许可与分发）**：`LICENSES/Apache-2.0.txt` 正文 + `NOTICE`（含 IDEA 归属）+ 站点同级 `docs/licenses/` + JS 产物许可头四件套齐备，`node scripts/check_licensing.mjs` **27/27 PASS**（LIC2 仅提示工具链 NOTICE 版本差异）。
