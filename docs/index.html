@@ -466,7 +466,7 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <div class="stat"><strong>4</strong><span>编译目标同源</span></div>
       </div>
       <div class="quality-notes">
-<p><strong>覆盖率口径</strong>：全仓 2434/2891 = 84.2%（2026-12-10，352 例插桩；排除 <code>playground</code> 后 2434/2635 = 92.4%）。0.6.1 的 1915/1979 = 96.8% 为排除四包后的旧口径，因 executable 主包重复 file id（GAP-19）无法整仓复跑，0.7.1 拆分 <code>echo_demo</code> 后已修复。</p>
+<p><strong>覆盖率口径</strong>：全仓 2439/2895 = 84.2%（2026-12-10，352 例插桩；排除 <code>playground</code> 后 2439/2639 = 92.4%）。0.6.1 的 1915/1979 = 96.8% 为排除四包后的旧口径，因 executable 主包重复 file id（GAP-19）无法整仓复跑，0.7.1 拆分 <code>echo_demo</code> 后已修复。</p>
         <p><strong>性能实测</strong>：dispatch 113.76 ns、registry_lookup 70.75 ns、envelope 往返 1.96 µs、能力检索（1000 节点 × 8 需求）103.63 µs（native release，2026-12-03）。</p>
         <p><strong>防重放</strong>：<code>next_seq</code> 与 <code>inbox_advance</code> 由 Z3 证明，并在 <code>dispatch</code> / <code>receive</code> 真实调用；群组扇出各对端序号空间独立。</p>
         <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 导出（12 个函数），与库同一份源码；发布后另有真实浏览器验收。</p>

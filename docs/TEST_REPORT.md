@@ -66,12 +66,12 @@ moon coverage report -f full_summary
 
 | 文件（仅列存在未覆盖插桩点者） | 覆盖 |
 | --- | --- |
-| `transport_async/mtls.mbt` | 29/33 |
+| `transport_async/mtls.mbt` | 30/33 |
 | `playground/playground.mbt` | 0/256 |
 | `examples/echo_demo/main.mbt` | 0/1 |
 | `examples/echo_demo_lib/demo.mbt` | 0/50 |
 | `transport_async/transport.mbt` | 28/53 |
-| `examples/tls_loopback/tls_loopback.mbt` | 19/25 |
+| `examples/tls_loopback/tls_loopback.mbt` | 23/29 |
 | `examples/x509_anchor/anchor.mbt` | 27/40 |
 | `examples/sm2_assertion/guarded_chain.mbt` | 18/25 |
 | `registry/delegation.mbt` | 26/32 |
@@ -92,9 +92,9 @@ moon coverage report -f full_summary
 | `aip/route.mbt` | 71/72 |
 | `identity/identity.mbt` | 78/79 |
 | `aip/content.mbt` | 118/119 |
-| **全仓合计** | **2434/2891 = 84.2%**（2026-12-10 实测，352 例插桩；GAP-19 修复后首次可整仓复跑） |
+| **全仓合计** | **2439/2895 = 84.2%**（2026-12-10 实测，352 例插桩；GAP-19 修复后首次可整仓复跑） |
 
-排除 `playground`（0/256，交互演示不进测试）后为 **2434/2635 = 92.4%**。
+排除 `playground`（0/256，交互演示不进测试）后为 **2439/2639 = 92.4%**。
 
 剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（51/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，仅剩错误注入分支）、`examples`（67/141，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 11、`delegation` 6）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt`、`registry/scope.mbt` 的未覆盖点为 0–1 个防御臂。见 known-gaps GAP-9 / GAP-16 / GAP-19。
 

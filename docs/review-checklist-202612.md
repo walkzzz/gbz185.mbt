@@ -54,7 +54,7 @@
 | 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **311/311 passed** |
 | 3.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
 | 3.5 | `moon run scripts/mutation_test.mbtx` | **65/65 KILLED**，`survived = 0`，基线自动还原 |
-| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f summary` | 全仓 **2434/2891 = 84.2%**；排除 `playground` 后 **92.4%**（Linux 口径） |
+| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f summary` | 全仓 **2439/2895 = 84.2%**；排除 `playground` 后 **92.4%**（Linux 口径） |
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
@@ -64,16 +64,16 @@
 
 | 文件 | 覆盖 | 说明 |
 |---|---|---|
-| `transport_async/mtls.mbt` | **29/33** | 剩 3 行：`read` 抛错臂、证书读取异常/缺失两臂（见 4.1） |
+| `transport_async/mtls.mbt` | **30/33** | 未覆盖 3 行，caret 标注的实码行为证书读取异常 / 证书为 `None` 两条防御臂（见 4.1） |
 | `transport_async/transport.mbt` | 28/53 | 剩余为同进程内的错误注入臂 |
-| `examples/tls_loopback/tls_loopback.mbt` | 19/25 | 剩 5 行为夹具构造失败的 `panic()` 臂（见 4.2） |
+| `examples/tls_loopback/tls_loopback.mbt` | 23/29 | 未覆盖 6 行，caret 标注 5 处均为夹具构造失败的 `panic()` 臂（见 4.2） |
 
 ---
 
 ## 四、已知边界（主动列出，未做/不可做都在这里）
 
-1. **`mtls.mbt` 剩余 3 行未覆盖**：`read` 失败臂需要内核回 RST；实测对端「握手后不读就硬关」在 Linux 上收敛为干净 EOF（FIN），无法稳定构造 RST，故该行按不可构造处理。证书读取异常 / 证书为 `None` 两行属配置错误的防御臂。
-2. **`tls_loopback.mbt` 剩余 5 行**均为夹具构造失败时的 `panic()`（随机源、证书签发、PEM 写出、监听解析），测试夹具故意不构造失败。
+1. **`mtls.mbt` 未覆盖 3 行（caret 标注 2 行）**：`peer_cert_fingerprint` 的证书读取异常（`:68`）与证书为 `None`（`:72`），均属配置错误的防御臂；`read` 失败臂原计划靠内核 RST 命中，实测对端「握手后不读就硬关」在 Linux 上收敛为干净 EOF（FIN），RST 不可稳定构造，故按不可构造记录。
+2. **`tls_loopback.mbt` 未覆盖 6 行（caret 标注 5 处）**均为夹具构造失败时的 `panic()`（随机源、证书签发、PEM 写出、监听解析），测试夹具故意不构造失败。
 3. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12 容器；本仓不落盘私钥容器，故握手类用例以 `#cfg(not(platform="windows"))` 排除，Windows 只跑错误路径（GAP-2）。
 4. **形式化证明**：`verify/` 29 条义务中 20 条已机器证明，其余见 GAP-16；未证前不宣称「全部机器证明」。
 5. **侧信道/密钥托管**：SM2/SM3 为纯 MoonBit 实现，未做常量时间与掩码防护，未过国密认证（GAP-20）。

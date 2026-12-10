@@ -68,7 +68,7 @@
 
 **0.7.2：把「异步传输路径没有测试」这条补上**——① 覆盖率报告里 `transport_async/mtls.mbt` 曾 0/29、`transport.mbt` 13/53，原因是这些行全在 `async fn` 内、旧测试块不能 await；新工具链支持 `async test`，于是补 TCP 回环（`transport_e2e_test.mbt`，3 条）与 **TLS 真握手回环**（`examples/tls_loopback`，3 条：握手 + NDJSON 往返 + 对端证书 SHA-256 指纹）。
 
-② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 29/33、`transport.mbt` 28/53，全仓 **2434/2891 = 84.2%**（排除 `playground` 后 92.4%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
+② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 30/33、`transport.mbt` 28/53，全仓 **2439/2895 = 84.2%**（排除 `playground` 后 92.4%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
 **承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。challenge-response 的**结构**（发行 / 一次性消耗 / 限时 / 会话绑定）与 **X.509 锚判定接线**均已在 0.7.1 落地并有测试；仍不承诺在库内实现密码学随机源与证书解析。
 
 ### 2.1 分发合规：Apache-2.0 §4 (a) 正文与 §4 (d) NOTICE

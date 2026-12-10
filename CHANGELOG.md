@@ -15,8 +15,8 @@
   改为每个用例独立文件名（`lo_cert(tag)` / `lo_key(tag)`），并给客户端握手加 8s 硬超时。
 ### Changed
 
-- `transport_async/mtls.mbt` 行覆盖 **23/33 → 29/33**：`tls.shutdown` 与 `write`/`read` 失败臂、`recv` 的 `None => None` 分支、`close()` 与 `shutdown()` 的 catch 臂均由真实 TLS 失败路径命中。
-- 全仓 native 行覆盖 **2428/2891 = 84.0% → 2434/2891 = 84.2%**（排除 `playground` 后 92.4%）；native 测试 **349 → 352**（Windows 348 → 349，握手类用例进 `#cfg(not(platform="windows"))`）。
+- `transport_async/mtls.mbt` 行覆盖 **23/33 → 30/33**：`tls.shutdown` 与 `write`/`read` 失败臂、`recv` 的 `None => None` 分支、`close()` 与 `shutdown()` 的 catch 臂均由真实 TLS 失败路径命中。
+- 全仓 native 行覆盖 **2428/2891 = 84.0% → 2439/2895 = 84.2%**（排除 `playground` 后 92.4%）；native 测试 **349 → 352**（Windows 348 → 349，握手类用例进 `#cfg(not(platform="windows"))`）。
 
 ### Tests
 
