@@ -56,9 +56,17 @@
    同一版补了三条时效/重放加固：① `authorize_session` / `check_assertion` / `diagnose_assertion` 增加 `skew` 参数（只放宽过期判定：`now - skew > exp` 才判过期，容忍有上界）；② nonce 表由「永久记录」改为「按断言到期清理」（`purge_nonces`，授权时自动触发），表大小上界=未过期断言数，且清理不会放宽重放判定（过期断言本身仍被 `Expired` 拒）；③ `auth_epoch` 达 `Int32` 上限后饱和、不再回绕，并以 `epoch_exhausted` + `StaleEpoch` fail-closed —— 断言拒绝「静默失效」，不拒绝「明确失效」。
 **0.7.0：原「明示不做」的四项改为已做**——`scope` 授权范围（`@3` 规范串 + `scope_covers` 判定，越界 `ScopeDenied`）、委托链（`issue_delegation` / `verify_delegation_chain`：根匹配、链路连续、逐跳验签、时效、范围只能收窄）、挑战值绑定（`chal` 进签名，`ChallengeMismatch` fail-closed）、审计日志防篡改（`registry/audit.mbt` SM3 哈希链，`first_tampered` 定位篡改、`head()` 可外锚）；另加 `trusted_issuers~` 信任锚，把「追溯到可信签发方」（§9.2 b)1)）落到库内判定。
 
-**仍不做的部分（明示边界，不藏）**：① X.509 证书链的**解析**不在库内——MoonBit 生态已有 `moonbitstack/mooncred@0.9.0`（`x509`：DER/PEM 解析、链验 Roots、Policy），部署层解析后把命中的 `iss` 注入 `trusted_issuers~` 即可，本库不引入该依赖以保持零新增依赖与跨 target 干净度；② 挑战值与非确定性随机源的**生成/下发**不在库内——sans-I/O，时钟/签名/随机数全部注入，库负责绑定与严格比对（与 GAP-2 mTLS 交接入方同一口径）。
+**0.7.1：把「生成侧」和「X.509 实机」补上**——① `registry/challenge.mbt`：`ChallengeSource` 注入随机材料，
+`ChallengeBook::issue` 产出 `chal:<hex>-<seq>`，`consume` 一次性 + TTL + 会话绑定三重校验，`purge` 回收，
+`ChallengeRejection` 三值（Unknown / Expired / SessionMismatch），把 §9.2 a)2) 从「只校验」补成「两侧都在库里」；
+② `examples/x509_anchor`：用 `moonbitstack/mooncred@0.9.0` 真生成 P-256 自签根证书（`moonseed::Replay` 确定性种子，
+可复现）→ `x509::verify` 验链得 path=2 → 证书 CN `urn:agent:root:ca` 作为 `iss` 注入 `trusted_issuers~` 得 `Ok`，
+换 `urn:agent:root:other` 得 `UntrustedIssuer`，把 §9.2 b)1) 从「锚集合」补成「真证书链驱动锚判定」；
+③ `examples/echo_demo` 拆成 `echo_demo_lib`（库）+ 薄 `main` 壳，消除可执行主包在插桩构建下的重复 file id，
+覆盖率汇总恢复可复跑（GAP-19）。
+**仍不做的部分（明示边界，不藏）**：① X.509 的**解析与链验算法**不在库内——由生态库 `moonbitstack/mooncred@0.9.0`（Apache-2.0，附 `moonseed`/`mooncrypt`）承担，本仓只在 native-only 示例 `examples/x509_anchor` 引入并实机跑通，核心库（`aip`/`registry`/`discovery`/`signer`/`sm`）不依赖它，库内保留的是「信任锚判定 + 断言 `iss` 绑定」这一政策层；② **非确定性随机源与挑战值下发通道**不在库内——`ChallengeBook` 只吃注入的随机材料（sans-I/O），CSPRNG/HSM 与传输归接入方（与 GAP-2 mTLS 同一口径）；③ 审计链 `head()` 的定期外锚（时间戳/另一系统）属部署动作。
 
-**承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。0.6.x 计划补 challenge-response 的**结构**（挑战对象 + 一次性应答位），不承诺在库内实现密码学随机源。
+**承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。challenge-response 的**结构**（发行 / 一次性消耗 / 限时 / 会话绑定）与 **X.509 锚判定接线**均已在 0.7.1 落地并有测试；仍不承诺在库内实现密码学随机源与证书解析。
 
 ### 2.1 分发合规：Apache-2.0 §4 (a) 正文与 §4 (d) NOTICE
 
@@ -142,9 +150,9 @@
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
-| 测试     | native **336/336**；js/wasm/wasm-gc 各 **306/306**（差 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4，均 native-only） | `moon test --target <t>`              |
+| 测试     | native **343/343**；js/wasm/wasm-gc 各 **311/311**（差 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4，均 native-only） | `moon test --target <t>`              |
 | 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 全量实测口径；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口）。0.6.2 新增代码单独实测：`signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；本版全仓重算受 executable 主包 trace 冲突阻塞，已登记 GAP-19，不把分步口径包装成全量 | `moon coverage report -f summary`     |
-| 变异矩阵   | **62/62 KILLED**（§9 共 M40–M62 二十三点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改、范围覆盖关闭、挑战绑定关闭、信任锚关闭、审计链重算关闭、委托范围单调性关闭、委托链路连续性关闭、委托时效关闭） | `moon run scripts/mutation_test.mbtx` |
+| 变异矩阵   | **65/65 KILLED**（§9 共 M40–M62 二十三点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改、范围覆盖关闭、挑战绑定关闭、信任锚关闭、审计链重算关闭、委托范围单调性关闭、委托链路连续性关闭、委托时效关闭） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
 | 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |

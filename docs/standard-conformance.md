@@ -159,8 +159,8 @@
 | GAP-20 | 侧信道与密钥托管：SM2/SM3 纯 MoonBit 实现，非常量时间、未过国密认证；库不保存私钥 | 生产密钥安全 | 明示边界，生产需 KMS/HSM + CSPRNG |
 | GAP-21 | ~~审计日志非防篡改~~ | 185.3 §7.2 c) | **0.7.0 关闭**：`registry/audit.mbt` SM3 哈希链 + `first_tampered` 定位 + `head()` 外锚点 |
 | GAP-22 | ~~授权范围与委托链未建模~~ | 185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) | **0.7.0 关闭**：断言 `scope`（`@3`）+ `scope_covers`；`registry/delegation.mbt` 逐跳验签、范围单调收窄 |
-| — | 动态挑战：校验侧已做（`chal` 绑定 + `ChallengeMismatch`），生成侧注入 | 185.3 §9.2 a)2) | sans-I/O：挑战值由接入方生成/下发，库只负责绑定与比对 |
-| — | X.509 证书链解析不在库内（信任锚在库内） | 185.3 §9.2 b)1) | 生态库 `moonbitstack/mooncred@0.9.0`（`x509`：DER/PEM、链验 Roots、Policy）可直接对接；本库暴露 `trusted_issuers~`，把证书链结论落到 `iss` |
+| — | ~~动态挑战只做校验侧、生成侧留给接入方~~ | 185.3 §9.2 a)2) | **0.7.1 双侧入库**：校验侧 `chal` 绑定 + `ChallengeMismatch`（0.7.0）；生成侧 `registry/challenge.mbt`（`ChallengeSource` 注入随机、`ChallengeBook::issue/consume/purge`，一次性 + 限时 + 会话绑定，三种拒绝原因）；随机性与传输仍归接入方（sans-I/O） |
+| — | ~~X.509 证书链未实机验证~~ | 185.3 §9.2 b)1) | **0.7.1 实机跑通**：`examples/x509_anchor` 用 `moonbitstack/mooncred@0.9.0` 真生成 P-256 自签根证书（`moonseed::Replay` 确定性种子）→ `x509::verify` 验链 → 证书 CN（`urn:agent:root:ca`）作为 `iss` 注入 `trusted_issuers~` 放行、`urn:agent:root:other` 复现 `UntrustedIssuer`；解析仍在生态库，库内只做信任锚判定 |
 
 ## 9. 复现
 

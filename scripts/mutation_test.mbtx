@@ -390,8 +390,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M53",
     file: "registry/assertion.mbt",
-    old_sub: "if issuer == \"\" && audience == \"\" {",
-    new_sub: "if true {",
+    old_sub: "} else if scope.length() == 0 && challenge == \"\" {",
+    new_sub: "} else if false {",
     desc: "canonical string never upgrades to @2 (iss/aud not signed)",
   },
   {
@@ -457,7 +457,28 @@ let mutations : Array[Mutation] = [
     new_sub: "if false {",
     desc: "delegation expiry check removed (stale delegation accepted)",
   },
-  ]
+  {
+    id: "M63",
+    file: "registry/challenge.mbt",
+    old_sub: "        let _ = self.entries.remove(challenge)\n        self.consumed = self.consumed + 1",
+    new_sub: "        self.consumed = self.consumed + 1",
+    desc: "challenge not deleted on success (replay accepted)",
+  },
+  {
+    id: "M64",
+    file: "registry/challenge.mbt",
+    old_sub: "      if now >= entry.expires_at {",
+    new_sub: "      if false {",
+    desc: "challenge TTL check removed (expired challenge accepted)",
+  },
+  {
+    id: "M65",
+    file: "registry/challenge.mbt",
+    old_sub: "} else if entry.session != session {",
+    new_sub: "} else if false {",
+    desc: "challenge session binding removed (cross-session replay)",
+  },
+]
 
 ///|
 fn replace_all(s : String, old : String, new : String) -> String {
@@ -496,6 +517,7 @@ async fn main {
     "tooling/tooling.mbt", "control/card.mbt", "control/budget.mbt", "control/retry.mbt",
     "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
     "sm/errors.mbt", "registry/audit.mbt", "registry/delegation.mbt", "registry/scope.mbt",
+    "registry/challenge.mbt",
   ]
   let sources : Map[String, String] = Map([])
   for f in files {

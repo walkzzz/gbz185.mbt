@@ -2,6 +2,31 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.7.1] - 2026-12-10
+
+### Added
+
+- `registry/challenge.mbt`：挑战**签发侧**入库。`trait ChallengeSource` 注入随机材料（库不内置 CSPRNG），
+  `ChallengeBook::issue` 生成 `chal:<hex>-<seq>`，`consume` 一次性消耗 + 过期 + 会话绑定三重校验，
+  `purge` 回收过期项，`len` / `issued_count` / `consumed_count` 可观测；
+  `ChallengeRejection` 三值：`ChallengeUnknown` / `ChallengeExpired` / `ChallengeSessionMismatch`。
+- `examples/x509_anchor`：用 `moonbitstack/mooncred` 真生成并验证 X.509 自签根证书（P-256，
+  `moonseed::Replay` 确定性种子），`x509::verify` 验链后把证书 CN（`urn:agent:root:ca`）注入
+  `check_assertion(trusted_issuers~)`，并以 `urn:agent:root:other` 复现 `UntrustedIssuer`。
+
+### Changed
+
+- `examples/echo_demo` 拆分为 `examples/echo_demo_lib`（`pub fn run()`，库）+ `examples/echo_demo`
+  （仅 `fn main` 的薄壳），消除可执行主包在插桩构建下重复 file id 的覆盖率冲突（GAP-19）。
+- `moon.mod` 引入 `moonbitstack/mooncred@0.9.0`（含 `moonseed@0.2.2`、`mooncrypt@0.5.3` 传递依赖），
+  仅被 `examples/x509_anchor`（native-only）使用，核心库依赖面不变。
+
+### Tests / Quality
+
+- 新增 `registry/challenge_test.mbt` 5 条（一次性、会话绑定、过期与清理、序号唯一、未知值）；
+  `examples/x509_anchor/anchor_test.mbt` 2 条（链验通过/过期拒绝、信任锚命中与未命中）。
+- 变异矩阵 62 → **65**（M63 挑战成功后不删除 / M64 TTL 不检 / M65 会话绑定不检）。
+
 ## [0.7.0] - 2026-12-10
 
 ### Added

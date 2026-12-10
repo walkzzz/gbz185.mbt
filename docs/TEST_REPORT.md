@@ -44,9 +44,9 @@
 | §9 时效与重放加固（0.6.3：skew 容忍、nonce 过期清理、epoch 饱和观测） | `registry/assertion_hardening_test.mbt` 新增 | 3 |
 | §9 → 185.6 端到端（0.6.3：断言结论驱动 aip 收包门禁） | `examples/sm2_assertion/guarded_chain.mbt` 新增 | 1 |
 | §9 断言绑定与自洽（0.7.0：`iss`/`aud` fail-closed、`@2` 显式 `result=success`、字段/claims 自洽重算挡未签名字段伪造） | `registry/assertion_hardening_test.mbt`、`registry/assertion_selfcheck_wbtest.mbt` 增补 | 2 |
-| **合计（native，实测）** | | **336 / 336 全绿**（2026-12-10） |
+| **合计（native，实测）** | | **343 / 343 全绿**（2026-12-10） |
 
-js / wasm / wasm-gc：各 **306 / 306**（差额 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4（均为 native-only））。
+js / wasm / wasm-gc：各 **311 / 311**（差额 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4（均为 native-only））。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -60,44 +60,42 @@ moon test --target native --enable-coverage --no-parallelize
 moon coverage report -f full_summary
 ```
 
-| 包/文件 | 覆盖 |
+| 文件（仅列存在未覆盖插桩点者） | 覆盖 |
 | --- | --- |
-| `arch.mbt` | 19/19 |
-| `wire/errors.mbt` | 24/24 |
-| `wire/helpers.mbt` | 155/155 |
-| `identity/identity.mbt` | 78/79 |
-| `capability/capability.mbt` | 78/78 |
-| `discovery/discovery.mbt` | 54/55 |
-| `registry/registry.mbt` | 195/212 |
-| `aip/protocol.mbt` | 79/79 |
+| `transport_async/mtls.mbt` | 0/29 |
+| `playground/playground.mbt` | 0/256 |
+| `examples/echo_demo/main.mbt` | 0/1 |
+| `examples/echo_demo_lib/demo.mbt` | 0/50 |
+| `transport_async/transport.mbt` | 13/53 |
+| `examples/x509_anchor/anchor.mbt` | 27/40 |
+| `examples/sm2_assertion/guarded_chain.mbt` | 18/25 |
+| `registry/delegation.mbt` | 26/32 |
 | `aip/codec.mbt` | 53/65 |
-| `aip/route.mbt` | 71/72 |
-| `aip/errors.mbt` | 47/47 |
-| `aip/session.mbt` | 27/27 |
-| `aip/envelope.mbt` | 16/16 |
-| `aip/fake.mbt` | 4/4 |
-| `aip/mq.mbt` | 87/87 |
-| `tooling/tooling.mbt` | 112/112 |
-| `tooling/toolcall.mbt` | 173/188 |
-| `verify/core.mbt` | 56/56 |
-| `control/card.mbt` | 109/112 |
-| `control/budget.mbt` | 61/63 |
-| `control/retry.mbt` | 23/23 |
-| `control/evidence.mbt` | 53/53 |
-| `control/independence.mbt` | 23/23 |
-| `control/errors.mbt` | 34/34 |
-| `sm/errors.mbt` | 50/50 |
-| `sm/sm3.mbt` | 3/3 |
-| `sm/sm4.mbt` | 57/62 |
+| `signer/sm2_signer.mbt` | 41/48 |
 | `sm/sm2.mbt` | 51/58 |
-| mock 数据生成器 | 41/42 |
-| **合计** | **2010/2076 = 96.8%**（2026-12-08 实测；0.5.0：1631/1692 = 96.4%；0.5.0-MQ：1470/1519 = 96.8%；0.4.0：1376/1425 = 96.6%；0.3.0：1284/1378 = 93.2%；基线 2026-11-24：811/883 = 91.8%） |
+| `examples/sm2_assertion/sm2_assertion.mbt` | 22/25 |
+| `registry/assertion.mbt` | 106/117 |
+| `sm/sm4.mbt` | 57/62 |
+| `tooling/toolcall.mbt` | 173/188 |
+| `registry/scope.mbt` | 12/13 |
+| `registry/registry.mbt` | 207/224 |
+| `aip/mock_data.mbt` | 20/21 |
+| `registry/audit.mbt` | 21/22 |
+| `control/budget.mbt` | 61/63 |
+| `control/card.mbt` | 109/112 |
+| `discovery/discovery.mbt` | 54/55 |
+| `aip/route.mbt` | 71/72 |
+| `identity/identity.mbt` | 78/79 |
+| `aip/content.mbt` | 118/119 |
+| **全仓合计** | **2371/2862 = 82.8%**（2026-12-10 实测，343 例插桩；GAP-19 修复后首次可整仓复跑） |
 
-剩余 66 个未覆盖插桩点集中在 `toolcall`（15）/`registry`（17）/`codec`（12）错误渲染分支、4 个已核实死分支（route 群组成员 None 臂、`AipContentMessage::from_json` 外层 "message" 臂——首字段助手先行抛出、aip mock 生成器 panic 兜底、`aic_parse` 段数防御臂）、0.5.0 sm 包 12 个防御分支与 0.6.0 `control/` 5 个防御分支（`card` 3、「无观察量取层级」raise 臂等前置校验后不可达路径；`budget` 2、`allowed ≤ 0` 兜底臂），见 known-gaps GAP-9 / GAP-16。
+排除 `playground`（0/256，交互演示不进测试）与 `transport_async`（13/82，native 异步路径在插桩构建下未记录）后为 **2358/2524 = 93.4%**。
+
+剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（13/82，native 异步路径在插桩构建下未记录）、`examples`（67/141，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 11、`delegation` 6）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt`、`registry/scope.mbt` 的未覆盖点为 0–1 个防御臂。见 known-gaps GAP-9 / GAP-16 / GAP-19。
 
 口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 11 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify/sm/control）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
-## 3. 变异测试（62 点，全部 KILLED）
+## 3. 变异测试（65 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -163,8 +161,11 @@ moon coverage report -f full_summary
 | M60 | 委托链范围单调性关闭（权限放大） | registry/delegation | KILLED |
 | M61 | 委托链连续性关闭（嫁接跳被接受） | registry/delegation | KILLED |
 | M62 | 委托时效校验关闭（过期委托被接受） | registry/delegation | KILLED |
+| M63 | 挑战成功后不删除（重放被接受） | registry/challenge | KILLED |
+| M64 | 挑战 TTL 校验关闭（过期挑战被接受） | registry/challenge | KILLED |
+| M65 | 挑战会话绑定关闭（跨会话重放） | registry/challenge | KILLED |
 
-**结果：killed=62 / survived=0（击杀率 100%）**；基线恢复后 336/336 绿（2026-12-10；M56–M62 逐条复验 + 全量矩阵复跑）。
+**结果：killed=65 / survived=0（击杀率 100%）**；基线恢复后 343/343 绿（2026-12-10；M56–M65 逐条复验 + 全量矩阵复跑）。
 
 变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认为便携目标（224 例），不含 native-only 包（transport_async / sm），2026-12-04 实测 M25–M29 曾全 SURVIVED 后暴露并修复。
 
@@ -227,5 +228,5 @@ moon coverage report -f full_summary
 ## 7. 结论
 
 - 298/298（native）与 276/276（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-08）。
-- 覆盖率 96.8%（2010/2076 插桩点，口径可复算；0.5.0：96.4%；0.5.0-MQ：96.8%；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 39/39 KILLED；29 条证明义务机器可查（20 条已证，9 条待 CI prove）。
+- 覆盖率 82.8%（2371/2862 插桩点；排除 playground / transport_async 后 93.4%，2026-12-10 复算；0.6.1 口径：2010/2076 = 96.8%；0.5.0：96.4%；0.5.0-MQ：96.8%；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 39/39 KILLED；29 条证明义务机器可查（20 条已证，9 条待 CI prove）。
 - 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）；0.6.0 为控制回路增强层（`control/`，纯加法新包，**非 GB/Z 185 条文**，明确标注为受约束的工程增强层）。

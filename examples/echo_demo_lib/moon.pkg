@@ -1,0 +1,8 @@
+import {
+  "walkzzz/gbz185.mbt/aip",
+  "walkzzz/gbz185.mbt/discovery",
+  "walkzzz/gbz185.mbt/examples/sm2_assertion",
+  "walkzzz/gbz185.mbt/registry",
+}
+
+supported_targets = "native"

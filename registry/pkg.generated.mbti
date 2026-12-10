@@ -12,6 +12,8 @@ import {
 // Values
 pub fn audit_genesis() -> String
 
+pub let challenge_prefix : String
+
 pub fn issue_delegation(String, String, Array[String], &AssertionSigner, now~ : Int64, ttl? : Int64) -> DelegationLink
 
 pub fn scope_covers(Array[String], Array[String]) -> Bool
@@ -99,6 +101,24 @@ pub fn AuthAssertion::scope(Self) -> Array[String]
 pub fn AuthAssertion::session_id(Self) -> String
 pub fn AuthAssertion::subject_urn(Self) -> String
 
+pub struct ChallengeBook {
+  // private fields
+}
+pub fn ChallengeBook::consume(Self, String, session~ : String, now~ : Int64) -> Result[Unit, ChallengeRejection]
+pub fn ChallengeBook::consumed_count(Self) -> Int32
+pub fn ChallengeBook::issue(Self, &ChallengeSource, session~ : String, now~ : Int64, ttl? : Int64) -> String
+pub fn ChallengeBook::issued_count(Self) -> Int32
+pub fn ChallengeBook::len(Self) -> Int32
+pub fn ChallengeBook::new() -> Self
+pub fn ChallengeBook::purge(Self, now~ : Int64) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ChallengeRejection {
+  ChallengeUnknown
+  ChallengeExpired
+  ChallengeSessionMismatch
+}
+
 pub(all) struct DelegationLink {
   // private fields
 }
@@ -182,6 +202,10 @@ pub(open) trait AssertionSigner {
 
 pub(open) trait CAIVerifier {
   fn verify(Self, String) -> Bool
+}
+
+pub(open) trait ChallengeSource {
+  fn next(Self) -> Bytes
 }
 
 pub(open) trait EventDigest {

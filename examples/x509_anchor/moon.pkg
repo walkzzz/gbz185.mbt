@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "walkzzz/gbz185.mbt/discovery",
+  "walkzzz/gbz185.mbt/registry",
+  "moonbitstack/mooncred/x509",
+  "moonbitstack/moonseed",
+  "moonbitstack/mooncrypt/sign/ecdsa",
+}
+
+supported_targets = "native"

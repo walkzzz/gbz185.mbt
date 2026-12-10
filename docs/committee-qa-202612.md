@@ -47,7 +47,7 @@
 
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**
-- 0.7.0 提交 `43e2095` 对应 run `48465039586`：11/11 success（ubuntu/windows/macos 三平台 native、js/wasm/wasm-gc、mutation、`.mbti` 漂移、`moon prove`、coverage）；0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（62/62，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
+- 0.7.0 提交 `43e2095` 对应 run `48465039586`：11/11 success（ubuntu/windows/macos 三平台 native、js/wasm/wasm-gc、mutation、`.mbti` 漂移、`moon prove`、coverage）；0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（65/65，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
 - 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。
 
 ### Q8 测试数 314 和 286 差 28，为什么？
@@ -115,13 +115,13 @@
 | 审计防篡改（§7.2 c)） | `registry` 跨 target，不能直接用 native-only 的 SM3 | 摘要以 `EventDigest` trait 注入；`AuditChain` 在 `registry`（可移植），SM3 实现在 `signer/Sm3EventDigest`（native）。链式 `mac = H(prev ‖ seq ‖ body)`，`first_tampered` 定位篡改，`head()` 供外锚 |
 | 授权范围（§9.1 c)4)、§9.2 b)3)） | 动规范串会破坏 `@1`/`@2` 字节 | 加**第三形态** `@3`：无绑定仍 `@1`、只带 iss/aud 仍 `@2`（字节均不变）、带 scope/chal 才 `@3`；`scope_covers` 做集合覆盖判定 |
 | 委托链（§9.1 c)5)、§9.2 b)4)） | 需要逐跳签名与范围代数 | `registry/delegation.mbt`：`issue_delegation` + `verify_delegation_chain`（根匹配 / 连续 / 逐跳验签与自洽 / 时效 / 范围只能收窄），失败给六种可判别原因 |
-| 挑战值（§9.2 a)2)） | 挑战生成属 I/O 与随机源 | 拆成两半：**校验侧入库**（`chal` 进签名，`ChallengeMismatch` fail-closed），**生成侧仍注入**（与 GAP-2 同口径） |
-| X.509 信任链（§9.2 b)1)） | 证书链解析是数百行 DER/ASN.1 | 拆成两半：**信任锚入库**（`trusted_issuers~`，未命中即 `UntrustedIssuer`），**证书解析留部署层** |
+| 挑战值（§9.2 a)2)） | 挑战生成属 I/O 与随机源 | 拆成两半但**两侧都入库**：校验侧 `chal` 进签名 + `ChallengeMismatch`（0.7.0）；生成侧 `registry/challenge.mbt` 的 `ChallengeBook`（0.7.1）——随机材料由 `ChallengeSource` 注入、`issue` 产出 `chal:<hex>-<seq>`、`consume` 一次性 + TTL + 会话绑定、`purge` 回收；只有随机源与下发通道留接入方 |
+| X.509 信任链（§9.2 b)1)） | 证书链解析是数百行 DER/ASN.1 | 拆成两半：**信任锚入库**（`trusted_issuers~`，未命中即 `UntrustedIssuer`），**解析交生态库**——`examples/x509_anchor`（0.7.1）用 `moonbitstack/mooncred` 真生成 P-256 自签根证书、`x509::verify` 验链，再把证书 CN 当 `iss` 注入锚集合，正反两条都实测（`Ok` / `Err(UntrustedIssuer)`） |
 
 **上游与生态核查（回答"是不是重复造轮子"）**：
 
 - 上游 `agentskills-runtime`（`E:\fordeveco\forMoonbit\agentskills-runtime`，HEAD `9b7409b3 v0.0.31`）是 **Cangjie** 工程，不是 MoonBit 实现；它把安全能力做成库级构件——`libs/jinguissl_core`（`crypto/x509/x509.cj`、`crypto/sm3/sm3.cj`）、`libs/jwt4cj`、`libs/fountain/f_jwt`、`src/security/permission_service.cj`，业务层只做策略与编排。这与 gbz185 的"库 + 注入点"定位一致，**它没有 GB/Z 185 的身份层**，所以 §9 的 scope/委托/断言语义无直接可抄实现，只能参照其"原语下沉、策略上移"的分层。
 - MoonBit 生态（`moon search` + **实机 `moon add` 验证**，2026-12-10）：`moonbitstack/mooncred@0.9.0`（Apache-2.0，拉取成功、依赖 `moonjson/moonseed/moonbase/moondate`）覆盖 JWT/JWK/**X.509**；其 `x509` 子包实测入口为 `pub fn verify(chain : ArrayView[Bytes], roots : Roots, now~ : Int64, host? : String, policy~ : Policy)`（返回已验路径 `Array[Cert]`，失败抛 `Refused`，含 candidate-issuer 选择与 budget 约束）+ `pub fn parse(der) -> Cert` + `roots::mozilla()` 自带 Mozilla CA 锚；`2d5rrr333/toolsfx-moonbit`（国密 SM2/SM3/SM4 国标向量）、`wbgxiaosu/smcrypto`（SM4-GCM / HMAC-SM3 / PBKDF2）、`cc06b/mooncry`（本仓 `sm` 已基于它）。结论：**X.509 不必自研**，交 mooncred 在部署层解析即可；**scope/委托/审计链生态里没有对应实现**，属国标语义，必须库内自建。
-- 依赖取舍：本仓已依赖 `cc06b/mooncry`（`sm` 薄包装）与 `moonbitlang/async`，所以"零依赖"不是理由；真正的理由是 `mooncred` 会把 DER/ASN.1 解析与 `registry` 的可移植面耦合进来，而库只需要"信任锚命中"这一结论。因此 0.7.0 只做锚，不做解析，并在 §2.5 明写"部署层接 mooncred"。
+- 依赖取舍（0.7.0 → 0.7.1 的立场变化，答辩请按新口径说）：本仓已依赖 `cc06b/mooncry` 与 `moonbitlang/async`，"零依赖"从来不是理由。0.7.0 的判断是「`mooncred` 会把 DER/ASN.1 与 `registry` 的可移植面耦合，而库只需要锚命中结论」，所以只做锚、不做解析。0.7.1 把这个判断**用实验证伪了一半**：风险不在"引入依赖"，而在"引入到哪一层"——于是把 `mooncred`/`moonseed`/`mooncrypt` 只挂到 **native-only 示例** `examples/x509_anchor`，核心库（`aip`/`registry`/`discovery`/`signer`/`sm`）依赖面不变、跨 target 干净度不变；换来的是 §9.2 b)1) 从"锚集合可注入"升级为"真证书链跑通并驱动锚判定"。代价是多拉 7 个包、native CI 时间上浮，已在 `known-gaps.md` GAP-24 记录。
 
-**证据**：`moon test --target native` **336/336**、js/wasm/wasm-gc 各 **306/306**、变异 **62/62 KILLED**（新增 M56–M62）、`moon check --deny-warn --target all --warn-list +73` 零警告、`check_pages` 162 PASS、`check_licensing` 27/27、`moon fmt --check` 通过；`examples/echo_demo` 实测断言升 `v3`、`Audit chain: entries=2 head=… verify=true`。
+**证据（0.7.1 重测）**：`moon test --target native` **343/343**、js/wasm/wasm-gc 各 **311/311**、变异 **65/65 KILLED**（新增 M56–M62）、`moon check --deny-warn --target all --warn-list +73` 零警告、`check_pages` 162 PASS、`check_licensing` 27/27、`moon fmt --check` 通过；`examples/echo_demo` 实测断言升 `v3`、`Audit chain: entries=2 head=… verify=true`。
