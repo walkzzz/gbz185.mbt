@@ -39,7 +39,7 @@ test "recv_authorized rejects before watermark advance, then accepts" {
     let _ = session.recv_authorized(incoming, auth, now=10L)
     panic()
   } catch {
-    @aip.Authorization(_) => denied = true
+    Authorization(_) => denied = true
     _ => panic()
   }
   assert_true(denied)
@@ -61,7 +61,7 @@ test "recv_authorized rejects before watermark advance, then accepts" {
     let _ = session.recv_authorized(next, auth, now=11L)
     panic()
   } catch {
-    @aip.Authorization(_) => revoked = true
+    Authorization(_) => revoked = true
     _ => panic()
   }
   assert_true(revoked)
@@ -85,7 +85,7 @@ test "recv_authorized honours injected policy authorizer" {
     let _ = session.recv_authorized(incoming, policy, now=0L)
     panic()
   } catch {
-    @aip.Authorization(_) => denied = true
+    Authorization(_) => denied = true
     _ => panic()
   }
   assert_true(denied)

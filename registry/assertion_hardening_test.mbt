@@ -149,7 +149,7 @@ test "assertion: nonce table purges expired entries without weakening replay gua
       "sess-h",
       now=11L,
     ),
-    Err(@registry.Expired),
+    Err(Expired),
   )
   // 授权时的自动清理：第二枚断言的授权会把第一枚的过期 nonce 带走
   let b = hs_issue(reg, urn)

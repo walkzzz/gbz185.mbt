@@ -42,7 +42,7 @@ pub fn run_guarded_chain(
     // 185.6：授权后才允许收包
     let peer = @aip.AipSession::open(session_id, peer_urn, urn)
     let receiver = @aip.AipSession::open(session_id, urn, peer_urn)
-    let env = peer.send(@aip.Event, Json::empty_object(), timestamp=1001L) catch {
+    let env = peer.send(Event, Json::empty_object(), timestamp=1001L) catch {
       _ => panic()
     }
     let _ = receiver.recv_authorized(env, auth, now=1001L) catch {
@@ -53,13 +53,13 @@ pub fn run_guarded_chain(
     auth.revoke(session_id)
     let mut rejected_after_revoke = false
     try {
-      let env2 = peer.send(@aip.Event, Json::empty_object(), timestamp=1002L) catch {
+      let env2 = peer.send(Event, Json::empty_object(), timestamp=1002L) catch {
         _ => panic()
       }
       let _ = receiver.recv_authorized(env2, auth, now=1002L)
       panic()
     } catch {
-      @aip.Authorization(_) => rejected_after_revoke = true
+      Authorization(_) => rejected_after_revoke = true
       _ => panic()
     }
     (true, received, rejected_after_revoke)
