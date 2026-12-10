@@ -105,8 +105,8 @@
 | 项 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | 298/298（2026-12-08 实测） |
-| `moon test --target js/wasm/wasm-gc` | 276/276 × 3 |
+| `moon test --target native` | 352/352（2026-12-10 实测；Windows 349/349） |
+| `moon test --target js/wasm/wasm-gc` | 311/311 × 3 |
 | 覆盖率（native 插桩点，11 核心包含 control） | 见 [TEST_REPORT.md](TEST_REPORT.md) §2 |
-| 变异 | 39 点全 KILLED（M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，见 `scripts/mutation_test.mbtx`） |
+| 变异 | 65 点全 KILLED（M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
 | 形式化 | `verify` 新增第四档 8 个证明函数；证明义务在 CI prove job 验证（GAP-1） |

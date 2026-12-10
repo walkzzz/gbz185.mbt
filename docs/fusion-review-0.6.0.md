@@ -1,5 +1,7 @@
 # 融合评审报告：gbz185.mbt 0.6.0（本体—增强—边界）
 
+> 本报告定格在 0.6.0 时点（2026-12-08），内部数字是该时点的实测值，不再随版本改写；0.7.3 的最新门禁结论见 [GATE_REPORT.md](GATE_REPORT.md) §8 与 [review-checklist-202612.md](review-checklist-202612.md)。
+
 > 评审框架：`software-cybernetics-fusion` v1.3（本体 / 增强 / 边界 + 四问闸门 + 三分类 + 20 分制）
 > 评审日期：2026-12-08 · 任务类型：**A 评审**（附 C 诊断：本轮修掉一处“分类缺档”）
 > 依据材料：仓库源码与 `docs/`（截止 2026-12-08）＋ 本地实测门禁（`moon test` / `moon check` / coverage / mutation / `check_pages.mjs`）

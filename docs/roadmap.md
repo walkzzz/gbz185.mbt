@@ -72,6 +72,20 @@
 - ✅ 质量：native 246 → 298、便携 224 → 276×3、覆盖率 96.4% → 96.8%（2010/2076）、变异 29 → 39 全 KILLED、四目标零警告；文档 control-loop.md 新增 + README/architecture/TEST_REPORT/known-gaps/AGENTS 同步；
 - ⬜ 第四档 8 条证明待 CI prove job（GAP-16）。
 
+## 0.6.1–0.7.3 — 初审驳回整改（2026-12-09 ~ 12-10，已完成）
+
+驳回意见：① 把必要的身份鉴别断言流程列为交付范围外；② 注册鉴权接口未完成「过程凭证验证 → 鉴别断言 → 会话授权」衔接。逐条对照见 [review-checklist-202612.md](review-checklist-202612.md)。
+
+- ✅ 0.6.1 断言三段式入库（`registry/assertion.mbt`：`issue_assertion` / `check_assertion` / `authorize_session`）+ `aip/auth.mbt` 会话门禁（`AuthorizedSessions` / `recv_authorized`）；
+- ✅ 0.6.2 SM2 真签名（`signer/Sm2AssertionSigner`，64B `r‖s`）+ `examples/sm2_assertion` 端到端；
+- ✅ 0.6.3 时效与重放加固（skew / nonce 清理 / epoch 饱和 fail-closed）+ 门禁接管收包；
+- ✅ 0.6.4 `iss`/`aud` 进签名（规范串 `@2`）+ 字段/claims 自洽重算；
+- ✅ 0.7.0 四项「明示不做」入库：`scope` 收敛、挑战绑定、X.509 信任锚、委托链、审计 SM3 哈希链；变异 39 → 65 点；
+- ✅ 0.7.1 挑战签发侧（`registry/challenge.mbt`）+ X.509 实机验链（`examples/x509_anchor`）+ GAP-19 覆盖率汇总修复；
+- ✅ 0.7.2 异步传输路径覆盖：`async test` 驱动 TCP/TLS 回环（`transport_e2e_test.mbt`、`examples/tls_loopback`），修 `close` 丢写缓冲（新增 `shutdown`）；
+- ✅ 0.7.3 TLS 失败路径（非 TLS 对端 / 握手后硬关 / 收帧不读就硬关）+ 夹具 PEM 竞态修复（GAP-27）+ 立项自查表；native 352/352、全仓覆盖 2439/2895 = 84.2%、变异 65/65、CI 11/11；
+- ⬜ 发布：`mooncakes` 仍为 0.6.0，0.6.1–0.7.3 由申报人执行；
+- ⬜ GAP-16 的 9 条证明义务待 CI 全绿（`moon prove` job 已绿，义务计数口径见 known-gaps）。
 ## 1.0 — 稳定化条件
 
 - ⬜ 跨版本兼容实证（两版并存升级路径）；

@@ -1,4 +1,4 @@
-# GB/Z 185 七分部符合性对照（0.7.0）
+# GB/Z 185 七分部符合性对照（0.7.3）
 
 对照依据：`E:\fordeveco\forMoonbit\agentskills-runtime\docs\standard\aip\` 下的
 `GBZ+185.1-2026.md` … `GBZ+185.7-2026.md`（PDF 转换版，条款号与正文顺序一致）。
@@ -161,6 +161,7 @@
 | GAP-22 | ~~授权范围与委托链未建模~~ | 185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) | **0.7.0 关闭**：断言 `scope`（`@3`）+ `scope_covers`；`registry/delegation.mbt` 逐跳验签、范围单调收窄 |
 | — | ~~动态挑战只做校验侧、生成侧留给接入方~~ | 185.3 §9.2 a)2) | **0.7.1 双侧入库**：校验侧 `chal` 绑定 + `ChallengeMismatch`（0.7.0）；生成侧 `registry/challenge.mbt`（`ChallengeSource` 注入随机、`ChallengeBook::issue/consume/purge`，一次性 + 限时 + 会话绑定，三种拒绝原因）；随机性与传输仍归接入方（sans-I/O） |
 | — | ~~传输安全层（185.2 互联模式 TLS）只有类型、没有可执行证据~~ | 185.2 | **0.7.2 已关闭**：`async test` 驱动 `TlsTcpChannel` 做真实 TLS 回环（自签 P-256 证书 PEM → 握手 → NDJSON 往返 → 对端证书 SHA-256 指纹），并复现/修复 `close` 丢弃写缓冲的缺陷（新增 `shutdown`）；Windows 因 schannel 只接受 PKCS#12，握手用例限定非 Windows |
+| — | ~~TLS 只有正向路径有证据，对端不守约（非 TLS 对端 / 不发 close_notify / 收帧不读）靠推理~~ | 185.2 互联模式的失败可观测性 | **0.7.3 已关闭**：`examples/tls_loopback` 增 3 条错误注入用例（握手失败、握手后硬关、收帧不读就硬关），断言收敛为 `ConnectionClosed` / `None` 且不挂住、不读伪帧；`transport_async/mtls.mbt` 覆盖 23/33 → 30/33，全仓 2439/2895 = 84.2% |
 | — | ~~X.509 证书链未实机验证~~ | 185.3 §9.2 b)1) | **0.7.1 实机跑通**：`examples/x509_anchor` 用 `moonbitstack/mooncred@0.9.0` 真生成 P-256 自签根证书（`moonseed::Replay` 确定性种子）→ `x509::verify` 验链 → 证书 CN（`urn:agent:root:ca`）作为 `iss` 注入 `trusted_issuers~` 放行、`urn:agent:root:other` 复现 `UntrustedIssuer`；解析仍在生态库，库内只做信任锚判定 |
 
 ## 9. 复现

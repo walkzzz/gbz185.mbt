@@ -490,7 +490,8 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/security.md"><h3>安全说明</h3><p>威胁模型、防重放与凭证边界。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/known-gaps.md"><h3>已知边界</h3><p>真话台账：平台限制与未实现项。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/TEST_REPORT.md"><h3>测试报告</h3><p>测试矩阵、覆盖率、变异与基准。</p></a>
-        <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/production-readiness.md"><h3>上线就绪</h3><p>五域检查清单：库侧/使用方责任与放行判定。</p></a>
+        <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/review-checklist-202612.md"><h3>立项自查表</h3><p>驳回意见 → 整改动作 → 复现命令 → 证据。</p></a>
+<a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/production-readiness.md"><h3>上线就绪</h3><p>五域检查清单：库侧/使用方责任与放行判定。</p></a>
         <a class="doc-card" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/acceptance.md"><h3>验收材料</h3><p>申报承诺 ↔ 实测证据对照与偏离清单。</p></a>
       </div>
     </section>
@@ -504,7 +505,7 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，用 <code>#export_name</code> 导出 12 个非 raise 包装函数（错误折叠为 <code>{"ok":false}</code> / false / -1）。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；同一份源码也可构建为 <code>wasm-gc</code> / <code>native</code>。</p></li>
         <li><span class="step-no">3</span><p>页面直接 <code>import</code> 并调用：编码、校验、扇出、完整流程、能力/发现匹配、AIC、路由、工具描述全部在本地完成。</p></li>
-        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 29 条证明义务、352 项测试与 62 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
+        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 29 条证明义务、352 项测试与 65 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
       </ol>
     </section>
   </main>

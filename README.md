@@ -116,6 +116,7 @@ let env = @aip.AipProtocol::dispatch(
 | §9 时效与重放 | `authorize_session(skew=…)` 时钟偏移容忍（只放宽过期判定）；nonce 表按断言到期清理（`purge_nonces`，上界=未过期断言数）；`auth_epoch` 到上限饱和并 fail-closed（`epoch_exhausted`） |
 | §9 断言绑定与自洽 | `iss`/`aud` 进签名（规范串 `@2`）+ `result=success`；自带绑定即须显式声明并逐字相等（`IssuerMismatch`/`AudienceMismatch`，拒绝原因 9 种）；字段重算规范串与签名覆盖串逐字比对，未签名字段伪造即 `BadSignature` |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
+| 传输层错误路径 | `examples/tls_loopback` 6 条（正常往返 / 连不上 / 非法地址 / 对端非 TLS / 握手后直接关闭 / 收帧不读就硬关）；`transport_async/mtls.mbt` 覆盖 **30/33**（余为证书异常/缺失防御臂） |
 | 页面门禁 | `node scripts/check_pages.mjs` **162 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
 | 许可与分发 | `node scripts/check_licensing.mjs` **LIC1–LIC9 全过**（Apache-2.0 正文与 NOTICE 逐字一致、站点副本字节一致、产物许可头、上游 MIT 全文、CC BY 4.0） |
 | 产物许可头 | `node scripts/license_banner.mjs --check docs/playground.js`（复制/部署后自动注入，幂等） |
@@ -129,6 +130,7 @@ let env = @aip.AipProtocol::dispatch(
 - **控制回路（0.6.0）**：`control/` 只给判据与证据结构（控制卡审计 / 错误预算 / 重试预算 / 熔断 / 冗余独立性 / 证据包），不执行限流回滚、不做组织治理与因果推断（[control-loop.md](docs/control-loop.md) §9）。
 - MQ 分发（0.5.0）：sans-I/O 队列模型（`MqBroker` 按收件人 FIFO / 容量背压 / 死信 / 扇出原子入队）；真实 MQ 后端接入属上层。
 - mTLS 双向客户端证书受 @tls API 限制，以对端证书 SHA-256 指纹钉扎等效实现（GAP-2）。
+- 传输层失败可观测性（0.7.2–0.7.3）：TCP/TLS 均用 `async test` 回环驱动，正向与失败路径（对端不守约、不发 `close_notify`、收帧不读）都有用例；`TlsTcpChannel::shutdown` 负责刷 `close_notify`，`close` 保留硬关闭语义。
 - Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，本地 WSL 工具链已丢失（2026-12-03 实测），证明验证走 CI prove job（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
 - **覆盖率口径**：**2439/2895 = 84.2%**（全仓，`moon coverage report -f summary`，2026-12-10，352 例插桩；GAP-19 的重复 file id 冲突已随 `echo_demo` 拆分消除，汇总可一次复跑）；排除 `playground`（0/256，交互演示不进测试）后 **2439/2639 = 92.4%**；`registry/assertion.mbt` **106/117 = 90.6%**、`registry/audit.mbt` 21/22、`registry/delegation.mbt` 26/32、`registry/challenge.mbt` 100%（未出现在未覆盖清单）、`examples/x509_anchor` 27/40（演示分支）；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。

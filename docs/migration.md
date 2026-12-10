@@ -111,3 +111,10 @@ moon update
 - `verify` 追加 8 个函数（`budget_remaining` / `budget_policy_rank` / `budget_policy_monotone` / `retry_after_charge` / `retry_refill` / `breaker_trips` / `breaker_permits` / `redundancy_effective`）——纯加法。
 - 既有 11 包 API 与 wire 契约**零变更**；`control → verify + wire` 单向依赖，`aip` / `tooling` 不反向依赖，接入与否由使用方决定。
 - 回滚：0.6.x 钉回 0.5.0 即得（新包与既有 API 无耦合）。
+
+## 10. 从 0.6.x 升级到 0.7.3（纯加法，未发布）
+
+- 新增公开 API（不改变既有签名语义）：`registry/assertion.mbt`（`issue_assertion` / `check_assertion` / `authorize_session`）、`registry/challenge.mbt`（挑战签发与绑定）、`aip/auth.mbt`（会话门禁 `AuthorizedSessions` / `recv_authorized`）、`signer/`（SM2 断言签名）、`transport_async/mtls.mbt` 的 `TlsTcpChannel::shutdown`；
+- 行为收紧（fail-closed）：断言校验新增 `iss`/`aud` 绑定与 claims 自洽重算、时效窗口与 nonce 清理、epoch 饱和即拒；`close` 仍为硬关闭，`shutdown` 负责刷 `close_notify`——依赖「`close` 优雅收尾」的调用方需改调 `shutdown`；
+- 0.6.x 的公开 API 未被删除或改签名，旧代码可直接编译；若使用自定义断言签名器，需实现新增的 `Signer` 扩展方法（类型化错误，缺省不通过）；
+- 依赖：`moonbitlang/async@0.22.9`（async 传输与 TLS 示例）。

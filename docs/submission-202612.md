@@ -10,9 +10,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.7.0 提交（0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`）（0.6.1 鉴别断言实现为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.7.3 提交 `f81d440`（tag `v0.7.3`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.7.0`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1–0.7.0 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.7.3`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1–0.7.3 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
@@ -68,7 +68,15 @@
 
 **0.7.2：把「异步传输路径没有测试」这条补上**——① 覆盖率报告里 `transport_async/mtls.mbt` 曾 0/29、`transport.mbt` 13/53，原因是这些行全在 `async fn` 内、旧测试块不能 await；新工具链支持 `async test`，于是补 TCP 回环（`transport_e2e_test.mbt`，3 条）与 **TLS 真握手回环**（`examples/tls_loopback`，3 条：握手 + NDJSON 往返 + 对端证书 SHA-256 指纹）。
 
-② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 30/33、`transport.mbt` 28/53，全仓 **2439/2895 = 84.2%**（排除 `playground` 后 92.4%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
+② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 23/33、`transport.mbt` 28/53，全仓 **2428/2891 = 84.0%**（排除 `playground` 后 92.1%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
+**0.7.3：把 TLS 的失败路径也压进测试**——0.7.2 只证明「能连上」，对端不守约时靠推理；本版补 3 条错误注入用例：
+
+① 对端不是 TLS（纯 TCP 回 `HTTP/1.1 400` 后关）→ 客户端握手失败收敛为 `ConnectionClosed`（全平台，Windows 也跑）；
+② 对端握手后不发 `close_notify` 直接关 → `recv_env` 收敛为 `None` 或 `ConnectionClosed`，之后 `send_env` 必须报错、`shutdown`/`close` 不得把错误抛给调用方；
+③ 对端收帧却不读就硬关 → 客户端先写成功，再收敛为「对端已断」，不挂住、不读伪帧。
+
+结果：`mtls.mbt` **23/33 → 30/33**、全仓 **2439/2895 = 84.2%**（排除 `playground` 92.4%）；Linux native **352/352**、Windows **349/349**、便携 **311×3**、变异 **65/65**、CI **11/11**。
+期间还修掉一个测试夹具竞态：并行用例共用同一对 PEM 文件会让对端握手失败而客户端无超时等待（CI 上表现为 job 挂住），改为按用例 tag 生成独立文件 + 客户端握手 8s 硬超时（GAP-27 已关闭）。逐条自查见 [review-checklist-202612.md](review-checklist-202612.md)。
 **承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。challenge-response 的**结构**（发行 / 一次性消耗 / 限时 / 会话绑定）与 **X.509 锚判定接线**均已在 0.7.1 落地并有测试；仍不承诺在库内实现密码学随机源与证书解析。
 
 ### 2.1 分发合规：Apache-2.0 §4 (a) 正文与 §4 (d) NOTICE
@@ -153,14 +161,14 @@
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
-| 测试     | native **352/352**；js/wasm/wasm-gc 各 **311/311**（差 41，全部来自 native-only 包：`transport_async` 10、`examples/tls_loopback` 3、`sm` 15、`signer` 3、`examples/sm2_assertion` 4、`examples/x509_anchor` 2 等） | `moon test --target <t>`              |
-| 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 全量实测口径；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口）。0.6.2 新增代码单独实测：`signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；本版全仓重算受 executable 主包 trace 冲突阻塞，已登记 GAP-19，不把分步口径包装成全量 | `moon coverage report -f summary`     |
+| 测试     | native **352/352**；js/wasm/wasm-gc 各 **311/311**（差 41，全部来自 native-only 包：`transport_async` 10、`examples/tls_loopback` 6、`sm` 15、`signer` 3、`examples/sm2_assertion` 4、`examples/x509_anchor` 2 等） | `moon test --target <t>`              |
+| 覆盖率    | 全仓 **2439/2895 = 84.2%**（2026-12-10，352 例插桩，Linux 口径；排除 `playground` 后 **2439/2639 = 92.4%**；Windows 同命令 2397/2895 = 82.8%，差额为 `#cfg` 跳过的握手类用例）。0.6.1 的「11 包 96.8%」分步口径已废弃（不可整仓复跑），GAP-19 关闭后一次 `moon coverage report -f summary` 出全仓数 | `moon coverage report -f summary`     |
 | 变异矩阵   | **65/65 KILLED**（§9 共 M40–M62 二十三点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改、范围覆盖关闭、挑战绑定关闭、信任锚关闭、审计链重算关闭、委托范围单调性关闭、委托链路连续性关闭、委托时效关闭） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
 | 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |
 
-CI `ci.yml` **11 job 全绿**：0.7.0 提交 [43e2095](https://github.com/walkzzz/gbz185.mbt/commit/43e2095) 对应 run [48465039586](https://github.com/walkzzz/gbz185.mbt/actions/runs/48465039586)（11/11 success，含 ubuntu/windows/**macos** 三平台 native、js/wasm/wasm-gc、`mutation` 硬门禁 55/55、`.mbti` 漂移检查、`moon prove`；0.6.3 为 [c3314b9](https://github.com/walkzzz/gbz185.mbt/commit/c3314b9) / run [48455109145](https://github.com/walkzzz/gbz185.mbt/actions/runs/48455109145)，0.6.2 为 run [48449433988](https://github.com/walkzzz/gbz185.mbt/actions/runs/48449433988)，0.6.1 为 run [48325834850](https://github.com/walkzzz/gbz185.mbt/actions/runs/48325834850)，0.6.0 为 run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
+CI `ci.yml` **11 job 全绿**：0.7.3 提交 [`f25e581`](https://github.com/walkzzz/gbz185.mbt/commit/f25e581) 对应 run [48507707205](https://github.com/walkzzz/gbz185.mbt/actions/runs/48507707205)、文档收尾 `f81d440` 对应 run [48508914427](https://github.com/walkzzz/gbz185.mbt/actions/runs/48508914427)（均 11/11 success，含挂起修复后 11 个 job 全部 ≤0.9 min 完成）；0.7.2 为 [10195f7](https://github.com/walkzzz/gbz185.mbt/commit/10195f7) / run [48495066124](https://github.com/walkzzz/gbz185.mbt/actions/runs/48495066124)；0.7.0 提交 [43e2095](https://github.com/walkzzz/gbz185.mbt/commit/43e2095) 对应 run [48465039586](https://github.com/walkzzz/gbz185.mbt/actions/runs/48465039586)（11/11 success，含 ubuntu/windows/**macos** 三平台 native、js/wasm/wasm-gc、`mutation` 硬门禁 55/55、`.mbti` 漂移检查、`moon prove`；0.6.3 为 [c3314b9](https://github.com/walkzzz/gbz185.mbt/commit/c3314b9) / run [48455109145](https://github.com/walkzzz/gbz185.mbt/actions/runs/48455109145)，0.6.2 为 run [48449433988](https://github.com/walkzzz/gbz185.mbt/actions/runs/48449433988)，0.6.1 为 run [48325834850](https://github.com/walkzzz/gbz185.mbt/actions/runs/48325834850)，0.6.0 为 run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
 
 ## 5. 国标七部分 → 代码映射
 
@@ -220,7 +228,7 @@ bash scripts/local\_ci.sh                    # 全套（含变异矩阵，慢）
 
 * **未做**：SM2/SM3 的常量时间实现与侧信道防护、国密认证（GAP-20，纯算法正确性以 GB/T 32918 向量对齐，生产需 KMS/HSM + CSPRNG）；mTLS 双向证书（以证书 SHA-256 指纹钉扎等效，GAP-2）；185.1 描述管理侧流程（GAP-13）；§9 断言内挑战值的生成/下发与 X.509 证书链解析（校验侧已做：`chal` 绑定、`trusted_issuers` 信任锚；解析在部署层，生态库 mooncred 可对接，见 §2.5）；控制层组织侧（GAP-17）。
 
-* **不承诺**：96.8% 覆盖率不是正确性证明；`moon prove` 尚有 9 条未转绿。
+* **不承诺**：84.2% 覆盖率不是正确性证明；`moon prove` 尚有 9 条未转绿。
 
 ## 9. AI 使用说明
 
@@ -254,7 +262,7 @@ bash scripts/local\_ci.sh                    # 全套（含变异矩阵，慢）
 >
 > `known-gaps.md`
 >
-> （GAP-1…18）、
+> （GAP-1…27）、
 >
 > `licensing-review.md`
 >
