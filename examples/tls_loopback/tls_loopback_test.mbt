@@ -199,10 +199,11 @@ async test "tls: 对端握手后直接关闭" {
 }
 
 ///|
-/// 对端收了帧却一直不读、随后硬关：接收缓冲里有未读数据，内核会回 RST，
-/// 客户端 `read_until` 拿到的是错误而不是干净 EOF —— 这条压 `recv_env` 的读失败臂。
+/// 对端收了帧却一直不读、随后硬关：客户端必须先写成功，再在关闭后收敛为
+/// 「对端已关」（Linux 实测为干净 EOF；RST 依赖内核丢弃未读数据的时机，不可稳定构造），
+/// 断言只要求不挂住、不读到伪帧。
 #cfg(not(platform="windows"))
-async test "tls: 对端不读就硬关（RST）" {
+async test "tls: 对端不读就硬关" {
   @tls_loopback.lo_keypair()
   @async.with_task_group(async fn(tg) {
     let (server, addr) = @tls_loopback.lo_listen()
