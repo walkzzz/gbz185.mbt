@@ -8,6 +8,7 @@ import {
 }
 
 import {
+  "moonbitlang/async",
   "walkzzz/gbz185.mbt/discovery",
 } for "test"
 

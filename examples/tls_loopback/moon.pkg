@@ -1,0 +1,18 @@
+import {
+  "moonbitlang/async/fs",
+  "moonbitlang/async/socket",
+  "moonbitlang/async/tls",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/mooncred/x509",
+  "moonbitstack/moonseed",
+  "moonbitstack/mooncrypt/sign/ecdsa",
+  "walkzzz/gbz185.mbt/aip",
+  "walkzzz/gbz185.mbt/discovery",
+}
+
+import {
+  "moonbitlang/async",
+  "walkzzz/gbz185.mbt/transport_async",
+} for "test"
+
+supported_targets = "native"

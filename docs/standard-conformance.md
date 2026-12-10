@@ -160,6 +160,7 @@
 | GAP-21 | ~~审计日志非防篡改~~ | 185.3 §7.2 c) | **0.7.0 关闭**：`registry/audit.mbt` SM3 哈希链 + `first_tampered` 定位 + `head()` 外锚点 |
 | GAP-22 | ~~授权范围与委托链未建模~~ | 185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) | **0.7.0 关闭**：断言 `scope`（`@3`）+ `scope_covers`；`registry/delegation.mbt` 逐跳验签、范围单调收窄 |
 | — | ~~动态挑战只做校验侧、生成侧留给接入方~~ | 185.3 §9.2 a)2) | **0.7.1 双侧入库**：校验侧 `chal` 绑定 + `ChallengeMismatch`（0.7.0）；生成侧 `registry/challenge.mbt`（`ChallengeSource` 注入随机、`ChallengeBook::issue/consume/purge`，一次性 + 限时 + 会话绑定，三种拒绝原因）；随机性与传输仍归接入方（sans-I/O） |
+| — | ~~传输安全层（185.2 互联模式 TLS）只有类型、没有可执行证据~~ | 185.2 | **0.7.2 已关闭**：`async test` 驱动 `TlsTcpChannel` 做真实 TLS 回环（自签 P-256 证书 PEM → 握手 → NDJSON 往返 → 对端证书 SHA-256 指纹），并复现/修复 `close` 丢弃写缓冲的缺陷（新增 `shutdown`）；Windows 因 schannel 只接受 PKCS#12，握手用例限定非 Windows |
 | — | ~~X.509 证书链未实机验证~~ | 185.3 §9.2 b)1) | **0.7.1 实机跑通**：`examples/x509_anchor` 用 `moonbitstack/mooncred@0.9.0` 真生成 P-256 自签根证书（`moonseed::Replay` 确定性种子）→ `x509::verify` 验链 → 证书 CN（`urn:agent:root:ca`）作为 `iss` 注入 `trusted_issuers~` 放行、`urn:agent:root:other` 复现 `UntrustedIssuer`；解析仍在生态库，库内只做信任锚判定 |
 
 ## 9. 复现

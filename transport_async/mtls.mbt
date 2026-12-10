@@ -78,3 +78,13 @@ pub fn TlsTcpChannel::peer_cert_fingerprint(
 pub fn TlsTcpChannel::close(self : TlsTcpChannel) -> Unit {
   self.tls.close()
 }
+
+///|
+/// 优雅关闭：先发 close_notify 把写缓冲刷出去，再释放。
+/// `close` 是硬关闭，未刷出的应用层字节可能被丢弃；发完最后一帧就断开的场景用这个。
+pub async fn TlsTcpChannel::shutdown(self : TlsTcpChannel) -> Unit {
+  self.tls.shutdown() catch {
+    _ => ()
+  }
+  self.tls.close()
+}

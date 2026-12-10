@@ -2,6 +2,38 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.7.2] - 2026-12-10
+
+### Added
+
+- `transport_async/transport_e2e_test.mbt`：`async test` 块（新工具链支持）驱动 `TcpChannel`
+  做真实 TCP 回环 —— 帧往返、对端不发帧直接 close → `None`、非法地址报错，3 条。
+  这填掉了「`async fn` 内的行在旧测试块里无法执行」造成的采集空洞。
+- `examples/tls_loopback`：TLS 回环端到端示例包。用 `mooncred` 生成自签 P-256 证书 PEM，
+  起本地 TLS 服务端，驱动 `TlsTcpChannel::connect_tls` → `send_env`/`recv_env` →
+  `peer_cert_fingerprint`（SHA-256 hex 64 字符）→ 优雅关闭，3 条 `async test`
+  （Windows 下跳过握手用例，见 Changed）。
+
+### Fixed
+
+- `TlsTcpChannel::close` 是硬关闭：最后一帧若还在 TLS 写缓冲里会被丢弃，对端 `recv_env` 永久阻塞
+  （0.7.2 用 TLS 回环复现）。新增 `TlsTcpChannel::shutdown`（先 `Tls::shutdown` 刷出 close_notify 再释放），
+  文档标注「发完最后一帧就断开」应走 `shutdown`。
+
+### Changed
+
+- Windows 的 `moonbitlang/async/tls` 走 schannel 后端，服务端只接受 PKCS#12（`pfx_file~`），
+  本仓不落盘私钥容器，故 TLS 回环的握手用例用 `#cfg(not(platform="windows"))` 限定；
+  Windows 只跑地址解析与连接失败两条错误路径。CI 的 ubuntu/macos 任务覆盖握手。
+
+### Tests / Quality
+
+- native 343 → **349**（Windows 348，差 1 为跳过的 TLS 握手用例）；js / wasm / wasm-gc 仍 311×3。
+- 覆盖率（Ubuntu 24.04，与 CI runner 同构）：2371/2862 = 82.8% → **2428/2891 = 84.0%**；
+  排除 `playground` 后 **2428/2635 = 92.1%**（旧口径还要排除 `transport_async`，0.7.2 起不再需要）。
+  `transport_async/mtls.mbt` 0/29 → **23/33**、`transport_async/transport.mbt` 13/53 → **28/53**、
+  `examples/tls_loopback` **19/25**。
+
 ## [0.7.1] - 2026-12-10
 
 ### Added

@@ -6,3 +6,6 @@
 _*.cjs
 _*.json
 _*.txt
+_*.log
+# TLS 回环测试运行时生成的自签证书（勿提交）
+tls_lo_*.pem
