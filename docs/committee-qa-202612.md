@@ -47,6 +47,7 @@
 
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**
+- **0.7.1 提交 `9b76f8b` 对应 run `48471432732`：11/11 success**（含 `moon coverage analyze`——这是 GAP-19 修复后 CI 首次整仓跑通覆盖率、`mutation matrix`（65/65 KILLED）、`moon prove`、4 目标 `--deny-warn`、`.mbti` 漂移），2026-12-10 实测。
 - 0.7.0 提交 `43e2095` 对应 run `48465039586`：11/11 success（ubuntu/windows/macos 三平台 native、js/wasm/wasm-gc、mutation、`.mbti` 漂移、`moon prove`、coverage）；0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（65/65，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
 - 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。
 
