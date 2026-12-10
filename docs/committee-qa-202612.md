@@ -47,7 +47,7 @@
 
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**
-- 0.6.2 提交 `798dba0` 对应 run `48449433988`：11/11 success，其中 `moon test --target native (macos-latest)` 本次真实分配到机器并通过；工作区最新提交 `73a6ce5` 的 run `48450561054` 同为 11/11 success。
+- 0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（55/55）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
 - 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。
 
 ### Q8 测试数 314 和 286 差 28，为什么？
