@@ -41,6 +41,8 @@ pub(all) enum AssertionRejection {
   SessionMismatch
   StaleEpoch
   Replayed
+  IssuerMismatch
+  AudienceMismatch
 }
 pub fn AssertionRejection::equal(Self, Self) -> Bool
 pub fn AssertionRejection::not_equal(Self, Self) -> Bool
@@ -50,11 +52,14 @@ pub(all) struct AuthAssertion {
   // private fields
 }
 pub fn AuthAssertion::aic(Self) -> String
+pub fn AuthAssertion::audience(Self) -> String
 pub fn AuthAssertion::claims(Self) -> String
+pub fn AuthAssertion::claims_version(Self) -> Int32
 pub fn AuthAssertion::epoch(Self) -> Int32
 pub fn AuthAssertion::expires_at(Self) -> Int64
 pub fn AuthAssertion::is_expired(Self, now? : Int64) -> Bool
 pub fn AuthAssertion::issued_at(Self) -> Int64
+pub fn AuthAssertion::issuer(Self) -> String
 pub fn AuthAssertion::mac(Self) -> String
 pub fn AuthAssertion::nonce(Self) -> String
 pub fn AuthAssertion::session_id(Self) -> String
@@ -83,18 +88,18 @@ pub struct TokenRegistry {
 pub fn TokenRegistry::aic_of(Self, String) -> String?
 pub fn TokenRegistry::assertion_epoch_of(Self, String) -> Int32?
 pub fn TokenRegistry::authenticate(Self, String, String, &CAIVerifier, now? : Int64) -> Bool raise RegistryError
-pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64) -> Bool raise RegistryError
+pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String) -> Bool raise RegistryError
 pub fn TokenRegistry::capacity(Self) -> Int32
-pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64, skew? : Int64) -> Result[Unit, AssertionRejection]
+pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64, skew? : Int64, issuer? : String, audience? : String) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::clear_events(Self) -> Unit
 pub fn TokenRegistry::consumed_nonce_count(Self) -> Int32
 pub fn TokenRegistry::count(Self) -> Int32
-pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64) -> Result[Unit, AssertionRejection]
+pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::epoch_exhausted(Self, String) -> Bool
 pub fn TokenRegistry::events(Self) -> Array[RegistryEvent]
 pub fn TokenRegistry::find_by_capability(Self, ArrayView[String]) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::is_registered(Self, String) -> Bool
-pub fn TokenRegistry::issue_assertion(Self, String, String, &CAIVerifier, &AssertionSigner, session_id~ : String, now? : Int64, ttl? : Int64) -> AuthAssertion raise RegistryError
+pub fn TokenRegistry::issue_assertion(Self, String, String, &CAIVerifier, &AssertionSigner, session_id~ : String, now? : Int64, ttl? : Int64, issuer? : String, audience? : String) -> AuthAssertion raise RegistryError
 pub fn TokenRegistry::last_seen_of(Self, String) -> Int64?
 pub fn TokenRegistry::list_active(Self) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::lock(Self, String, reason? : String) -> Unit raise RegistryError

@@ -31,13 +31,15 @@
 | GAP-18 | `control/` 的四项已登记边界（0.6.0 融合评审 17/20 的扣分点）：① `ControlDefect` 未建模“反馈操纵”（被控对象因控制动作改变行为，如限流引发用户重试）；② `audit` 不强制“至少一条可逆动作或人工接管覆盖”（`reversible` 仅标注）；③ `EvidencePack` 只判非空，无统一关联 ID（框架要求可查找/可关联/可重现/可审计）；④ L1—L5 成熟度不入库（属组织状态判据，库只提供 L3/L4 构件） | 期望“库内自带治理完备性”的读者 | 均登记为 FCR 候选（FCR-1/2/3），按“同类失败 ≥2 次才新增条款”的纪律暂不实施；详见 [fusion-review-0.6.0.md](fusion-review-0.6.0.md) §4/§10 |
 | GAP-15 | message_id 双口径并存：协议层信封 `sender_urn#seq`（`aip/envelope.mbt`）与会话层 `session_id#seq`（`aip/session.mbt`）——两标识**有意不统一**（会话域标识保留会话关联，协议层单源为 `AipEnvelope::message_id`） | 解析 message_id 的消费方 | 0.3.0 补录（2026-12-02 审计 Top10 #9）；0.4.0 在 `AipSession::recv` 代码注释钉扎双口径定性；README FAQ「防重放契约」过度归因随 0.3.0 文档同步修正 |
 | GAP-19 | 0.6.2 全仓 coverage 汇总被工具链阻塞：`examples/echo_demo`（executable 主包）在插桩构建下产生重复 file id，`moon coverage report` 报 `conflicting trace metadata for file id '…/examples/echo_demo$main'`；`moon test -p` 分步插桩又只保留部分包的数据 | 覆盖率数字的可复跑性 | 核心口径沿用 0.6.1 全量实测 **1915/1979 = 96.8%**；0.6.2 新增代码单独实测 `signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；口径与阻塞原因写在此处，不把分步口径包装成全量 |
+| GAP-21 | 审计日志非防篡改：`RegistryEvent` 为进程内数组，无 append-only 存储 / Merkle 链 / 签名背书——185.3 §7.2 c)「采用技术措施防止日志被非授权篡改」未满足 | 生产审计可信度 | 明示边界（与 GAP-8 同源）；接入方可把事件流写入带防篡改的审计存储。见 [standard-conformance.md](standard-conformance.md) §8 |
+| GAP-22 | 授权范围（scope）与委托链（delegator chain）未建模：断言绑定「主体 + 会话 + 受众」（0.6.4 补 `iss`/`aud`），但不携带权限范围，也不承载「委托方→智能体」的授权链——185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) 中"范围/委托链"两条不做 | 细粒度授权与代理场景 | 明示边界；范围判定留给依赖方授权策略（`SessionAuthorizer` 注入点）。见 [standard-conformance.md](standard-conformance.md) §8 |
 | GAP-20 | 侧信道与密钥托管：`sm` 的 SM2/SM3 是纯 MoonBit 自实现，**未做常量时间实现/掩码防护，未过国密认证**；库不保存私钥（`Sm2AssertionSigner` 由调用方注入 `sk` 与随机源） | 生产密钥安全性 | 明示边界，不在本版范围。答辩口径：算法正确性以 GB/T 32918 测试向量对齐，生产需 KMS/HSM + CSPRNG，见 `SECURITY.md` |
 
 ## 测试口径
 
-- 测试：**native 321/321**；**js / wasm / wasm-gc 各 292/292**（差额 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4（均为 native-only））。2026-12-10 实测。
+- 测试：**native 324/324**；**js / wasm / wasm-gc 各 295/295**（差额 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4（均为 native-only））。2026-12-10 实测。
 - 覆盖率：核心 **1915/1979 = 96.8%**（native 插桩点，`moon coverage report -f summary`，2026-12-09 复算；排除 `sm`/`transport_async`/`playground`/`examples` 四包——本地 coverage 构建下四包记录 0 命中，`moon test -p …/sm` 单独 15/15 通过，属采集缺口；含四包全仓 1915/2521 = 76.0%；新增 `registry/assertion.mbt` 67/76 = 88.2%；0.6.0：2010/2076 = 96.8%）。
-- 变异：**51/51 KILLED**（0.6.3 新增 M48–M51：会话门禁移除 / 授权到期边界 / skew 丢弃 / nonce 清理变空操作）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
+- 变异：**55/55 KILLED**（0.6.3 新增 M48–M51：会话门禁移除 / 授权到期边界 / skew 丢弃 / nonce 清理变空操作；0.6.4 新增 M52–M55：iss/aud 绑定关闭 / 规范串不升 @2 / 自洽校验关闭 / 鉴别结果值被改）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
 - 证明：**29 obligations / 22 verified functions**（前 20：2026-11-19，WSL + Z3 4.8.12；第 21 条 MQ 容量义务与 0.6.0 新增 8 条控制回路义务待 CI prove job，GAP-1）。
 - 页面：`node scripts/check_pages.mjs` **162 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。

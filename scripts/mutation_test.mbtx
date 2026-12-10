@@ -380,7 +380,35 @@ let mutations : Array[Mutation] = [
     new_sub: "if false {",
     desc: "nonce table purge becomes a no-op (unbounded growth)",
   },
-]
+  {
+    id: "M52",
+    file: "registry/assertion.mbt",
+    old_sub: "if assertion.issuer != \"\" && assertion.issuer != issuer {",
+    new_sub: "if false {",
+    desc: "iss/aud binding check removed (cross-issuer assertion accepted)",
+  },
+  {
+    id: "M53",
+    file: "registry/assertion.mbt",
+    old_sub: "if issuer == \"\" && audience == \"\" {",
+    new_sub: "if true {",
+    desc: "canonical string never upgrades to @2 (iss/aud not signed)",
+  },
+  {
+    id: "M54",
+    file: "registry/assertion.mbt",
+    old_sub: "if canonical != assertion.claims {",
+    new_sub: "if false {",
+    desc: "field/claims self-consistency check removed (unsigned field forgery)",
+  },
+  {
+    id: "M55",
+    file: "registry/assertion.mbt",
+    old_sub: "result=success",
+    new_sub: "result=ok",
+    desc: "@2 authentication result value mutated",
+  },
+  ]
 
 ///|
 fn replace_all(s : String, old : String, new : String) -> String {

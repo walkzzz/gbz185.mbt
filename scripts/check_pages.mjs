@@ -98,9 +98,9 @@ for (const anchor of ['features', 'demo', 'start', 'api', 'quality', 'docs', 'ho
 const mod = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
 const version = (mod.match(/version\s*=\s*"([^"]+)"/) || [])[1] || '';
 check('version matches moon.mod', version.length > 0 && html.includes(version), version);
-check('version is 0.6.3', version === '0.6.3', version);
-check('badge numbers: tests 321 / 292 x 3', html.includes('321') && html.includes('292'));
-check('badge numbers: mutation 51 / 51', html.includes('51 / 51'));
+check('version is 0.6.4', version === '0.6.4', version);
+check('badge numbers: tests 324 / 295 x 3', html.includes('324') && html.includes('295'));
+check('badge numbers: mutation 55 / 55', html.includes('55 / 55'));
 check('coverage number 96.8%', html.includes('96.8%'));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
 

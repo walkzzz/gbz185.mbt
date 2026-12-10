@@ -34,13 +34,11 @@
 - 仍未做：`iat` 的未来时间检查（当前只查 `exp`），以及"授权结果缓存"抽象（Q15）。
 
 ### Q5 断言里为什么没有 issuer / audience？
-**中。**
-- 现有规范串绑定 subject / aic / session / nonce / iat / exp / epoch，缺"谁签发"（工具提供方身份）与"给谁用"（依赖方/资源方）。
-- 0.7 计划：规范串升 `@2`，加 `iss=` / `aud=`，`authorize_session` 校验 audience 与本地标识一致；`@1` 保留以兼容已发布用法。
-
----
-
-## 二、交付与可复现
+**强（0.6.4 已消解）。**
+- 规范串升到 `gbz185.3/assertion@2`：在 `aic` 之后插入 `iss=` / `aud=`，两字段进签名范围；末行 `result=success` 对应 185.3 §9.2 c)2「断言内容应包含明确的鉴别结果」。
+- 校验是 fail-closed：断言自带 `iss`/`aud` 时，调用方（依赖方）必须显式传同名参数且**逐字相等**，漏传或不一致分别返回 `IssuerMismatch` / `AudienceMismatch`（拒绝原因 7 → 9 种）。不做"没声明就跳过"。
+- 兼容：未声明 `iss`/`aud` 的老调用方仍生成 `@1`，字节与 0.6.2 完全一致；`claims_version()` 可区分两形态。
+- 证据：`registry/assertion_hardening_test.mbt`（绑定 2 条）、`docs/assertion-spec-map.md` §2、`examples/echo_demo` 输出 `Assertion binding: v2 iss=… aud=…`；变异 M52（绑定关闭）/ M53（不升 @2）双杀。
 
 ### Q6 mooncakes 上能装到带 §9 的版本吗？
 **中（取决于发布动作）。**
@@ -54,7 +52,7 @@
 
 ### Q8 测试数 314 和 286 差 28，为什么？
 **中。**
-- 差额来自 native-only 包：`transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 3 = 28。js/wasm/wasm-gc 各 286/286。口径写进 `docs/TEST_REPORT.md` 矩阵与 `README.md` 质量门禁表。
+- 差额来自 native-only 包：`transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4 = 29。native 324 / 便携 295。口径写进 `docs/TEST_REPORT.md` 矩阵与 `README.md` 质量门禁表。
 - 风险：评审可能认为"native-only 就是没做到跨目标"。答复：SM2 与异步传输依赖 native 原语/宿主时钟，属平台能力而非实现偷懒；核心协议栈（wire/registry/aip/185.4–185.7）四目标全绿。
 
 ### Q9 覆盖率为什么给两个数？

@@ -43,9 +43,10 @@
 | §9 → 185.6 会话门禁（0.6.3：授权前拒收 / 授权后放行 / 撤销与到期失效 / 外部策略注入） | `aip/auth_test.mbt` 新增 | 3 |
 | §9 时效与重放加固（0.6.3：skew 容忍、nonce 过期清理、epoch 饱和观测） | `registry/assertion_hardening_test.mbt` 新增 | 3 |
 | §9 → 185.6 端到端（0.6.3：断言结论驱动 aip 收包门禁） | `examples/sm2_assertion/guarded_chain.mbt` 新增 | 1 |
-| **合计（native，实测）** | | **321 / 321 全绿**（2026-12-10） |
+| §9 断言绑定与自洽（0.6.4：`iss`/`aud` fail-closed、`@2` 显式 `result=success`、字段/claims 自洽重算挡未签名字段伪造） | `registry/assertion_hardening_test.mbt`、`registry/assertion_selfcheck_wbtest.mbt` 增补 | 2 |
+| **合计（native，实测）** | | **324 / 324 全绿**（2026-12-10） |
 
-js / wasm / wasm-gc：各 **292 / 292**（差额 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4（均为 native-only））。
+js / wasm / wasm-gc：各 **295 / 295**（差额 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4（均为 native-only））。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -96,7 +97,7 @@ moon coverage report -f full_summary
 
 口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 11 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify/sm/control）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
-## 3. 变异测试（51 点，全部 KILLED）
+## 3. 变异测试（55 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -151,8 +152,12 @@ moon coverage report -f full_summary
 | M49 | 会话授权到期边界缩一格 | aip/auth | KILLED |
 | M50 | 过期判定丢弃 skew 容忍 | registry/assertion | KILLED |
 | M51 | nonce 表清理变空操作（无界增长） | registry/assertion | KILLED |
+| M52 | iss/aud 绑定校验关闭（跨签发方断言被接受） | registry/assertion | KILLED |
+| M53 | 规范串永不升 @2（iss/aud 不进签名） | registry/assertion | KILLED |
+| M54 | 字段/claims 自洽校验关闭（未签名字段可伪造） | registry/assertion | KILLED |
+| M55 | @2 断言鉴别结果值被改 | registry/assertion | KILLED |
 
-**结果：killed=51 / survived=0（击杀率 100%）**；基线恢复后 321/321 绿（2026-12-10；M48–M51 逐条复验 + 全量矩阵复跑）。
+**结果：killed=55 / survived=0（击杀率 100%）**；基线恢复后 324/324 绿（2026-12-10；M52–M55 逐条复验 + 全量矩阵复跑）。
 
 变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认为便携目标（224 例），不含 native-only 包（transport_async / sm），2026-12-04 实测 M25–M29 曾全 SURVIVED 后暴露并修复。
 

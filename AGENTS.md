@@ -17,9 +17,9 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
-moon test --target native             # 321/321（seed 固定可复现）
+moon test --target native             # 323/323（seed 固定可复现）
 moon run examples/echo_demo --target native   # 演示含 `Guarded chain: authorized=... recv=... revoked_rejects=...`
-moon test --target js                 # 292/292；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
+moon test --target js                 # 294/294；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
 moon run examples/echo_demo --target native  # 端到端演示（§9 走 SM2 真签名）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）

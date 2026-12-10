@@ -1,6 +1,6 @@
 name = "walkzzz/gbz185.mbt"
 
-version = "0.6.3"
+version = "0.6.4"
 
 license = "MIT"
 

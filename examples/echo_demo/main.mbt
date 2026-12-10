@@ -72,6 +72,8 @@ fn main {
     session_id=session.session_id(),
     now=1000L,
     ttl=300L,
+    issuer=session.local_urn(),
+    audience=session.remote_urn(),
   ) catch {
     _ => panic()
   }
@@ -82,12 +84,18 @@ fn main {
   println(
     "Assertion MAC: SM2 id=\{signer.signing_id().length()}B len=\{assertion.mac().length()}",
   )
+  // 绑定字段（iss/aud）进规范串：版本升 @2，改任一字段都会改变签名
+  println(
+    "Assertion binding: v\{assertion.claims_version()} iss=\{assertion.issuer()} aud=\{assertion.audience()}",
+  )
   let authorized = @registry.TokenRegistry::authorize_session(
     registry,
     assertion,
     signer,
     session.session_id(),
     now=1001L,
+    issuer=session.local_urn(),
+    audience=session.remote_urn(),
   ) catch {
     _ => panic()
   }
@@ -98,6 +106,8 @@ fn main {
     signer,
     session.session_id(),
     now=1002L,
+    issuer=session.local_urn(),
+    audience=session.remote_urn(),
   ) catch {
     _ => panic()
   }

@@ -14,13 +14,14 @@
 | ③ 会话授权衔接 | 校验断言后把会话与该主体绑定；断言不得跨会话或重放 | `TokenRegistry::authorize_session`（内部复用 `check_assertion`） | 断言、`&AssertionSigner`、`session_id`、`now` | `Bool`；`assertion_seq` 递增、nonce 记入 `used_nonces`；失败发 `RegistryEvent::AuthorizationDenied` |
 
 `diagnose_assertion` 与 `authorize_session` 走同一条判定路径，但返回
-`AssertionRejection`（七种），用于可观测的拒绝归因。
+`AssertionRejection`（九种：签名 / 过期 / 未登记 / 非活跃 / 会话 / 世代 / 重放 / 签发方 / 受众），用于可观测的拒绝归因。
 
 ## 2. 断言要素对照
 
 规范串（`AuthAssertion::claims()`）是**换行分隔的 `key=value`**，首行为类型/版本标记：
 
 ```
+# 默认（未声明 iss/aud）：字节与 0.6.2 完全一致
 gbz185.3/assertion@1
 subject=<主体 URN>
 aic=<AIC 身份码 或 ->
@@ -31,11 +32,27 @@ exp=<失效时刻，秒>
 epoch=<签发时的授权世代>
 ```
 
+```
+# 声明了 iss/aud：升版到 @2，两个字段进签名范围
+gbz185.3/assertion@2
+subject=<主体 URN>
+aic=<AIC 身份码 或 ->
+iss=<签发方 URN>
+aud=<受众 URN>
+session=<会话 ID>
+nonce=<主体 URN>#<序号>
+iat=<签发时刻，秒>
+exp=<失效时刻，秒>
+epoch=<签发时的授权世代>
+```
+
 | 要素 | 规范串字段 | 结构体字段 / 来源 | 校验点 | 违反时的拒绝原因 |
 | --- | --- | --- | --- | --- |
-| 断言类型与版本 | `gbz185.3/assertion@1` | `claims()` 常量首行 | 逐字前缀比对（防跨类型混用） | `BadSignature`（完整性不符） |
+| 断言类型与版本 | `gbz185.3/assertion@1` / `@2` | `claims()` 首行；`claims_version()` 返回 1 或 2 | 版本由是否声明 `iss`/`aud` 决定，二者互斥；改任一字段都会改变签名 | `BadSignature`（完整性不符） |
 | 主体标识 | `subject` | `AuthAssertion.subject_urn` ← `issue_assertion` 的 `urn` | 必须已 `register`；`revoke` 后条目移除，视同未登记 | `UnknownSubject` |
 | 主体身份码 | `aic` | `AuthAssertion.aic` ← 注册时 `AgentNode` 的 AIC | 仅作携带与展示，不参与裁决 | —（未登记时为 `-`） |
+| 签发方绑定 | `iss`（仅 `@2`） | `issue_assertion(issuer=…)` → `AuthAssertion.issuer` | 断言自带 `iss` 时，调用方必须显式传 `issuer` 且逐字相等 | `IssuerMismatch` |
+| 受众绑定 | `aud`（仅 `@2`） | `issue_assertion(audience=…)` → `AuthAssertion.audience` | 断言自带 `aud` 时，调用方必须显式传 `audience` 且逐字相等（**未声明即视为不匹配**，fail-closed） | `AudienceMismatch` |
 | 会话绑定 | `session` | `AuthAssertion.session_id` | 必须等于调用方传入的 `session_id` | `SessionMismatch` |
 | 一次性标识 | `nonce` | `assertion_seq` 生成 `<urn>#<n>` | 命中 `used_nonces` 即拒 | `Replayed` |
 | 签发时刻 | `iat` | `AuthAssertion.issued_at` | 与 `exp` 构成有效期窗口 | —（窗口由 `exp` 裁决） |

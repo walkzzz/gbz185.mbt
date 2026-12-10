@@ -198,3 +198,129 @@ test "assertion: epoch saturation is observable and never wraps" {
     @registry.TokenRegistry::epoch_exhausted(reg, "urn:agent:absent"),
   )
 }
+
+///|
+test "assertion: iss/aud binding upgrades claims to @2 and is enforced fail-closed" {
+  let urn = "urn:agent:bind"
+  let reg = hs_registry(urn)
+  let iss = "urn:tool:issuer"
+  let aud = "urn:agent:aud"
+  let a = @registry.TokenRegistry::issue_assertion(
+    reg,
+    urn,
+    "cai:ok",
+    HsAccept::{ },
+    HsSigner::{ },
+    session_id="sess-b",
+    now=0L,
+    ttl=10L,
+    issuer=iss,
+    audience=aud,
+  )
+  assert_eq(a.claims_version(), 2)
+  assert_true(a.claims().has_prefix("gbz185.3/assertion@2"))
+  assert_true(a.claims().contains("iss=\{iss}"))
+  assert_true(a.claims().contains("aud=\{aud}"))
+  // GB/Z 185.3 §9.2 c)2：断言内容含明确的鉴别结果，且结果进签名范围
+  assert_true(a.claims().has_suffix("result=success"))
+  assert_eq(a.issuer(), iss)
+  assert_eq(a.audience(), aud)
+  // 匹配即放行
+  assert_true(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-b",
+      now=1L,
+      issuer=iss,
+      audience=aud,
+    ),
+  )
+  // 受众不符 / 未声明受众：一律拒绝（fail-closed，不做"未声明就跳过"）
+  let b = @registry.TokenRegistry::issue_assertion(
+    reg,
+    urn,
+    "cai:ok",
+    HsAccept::{ },
+    HsSigner::{ },
+    session_id="sess-b",
+    now=0L,
+    ttl=10L,
+    issuer=iss,
+    audience=aud,
+  ) catch {
+    _ => panic()
+  }
+  assert_eq(
+    @registry.TokenRegistry::diagnose_assertion(
+      reg,
+      b,
+      HsSigner::{ },
+      "sess-b",
+      now=1L,
+      issuer=iss,
+      audience="urn:agent:other",
+    ),
+    Err(AudienceMismatch),
+  )
+  assert_eq(
+    @registry.TokenRegistry::diagnose_assertion(
+      reg,
+      b,
+      HsSigner::{ },
+      "sess-b",
+      now=1L,
+      issuer=iss,
+    ),
+    Err(AudienceMismatch),
+  )
+  // 签发方不符
+  assert_eq(
+    @registry.TokenRegistry::diagnose_assertion(
+      reg,
+      b,
+      HsSigner::{ },
+      "sess-b",
+      now=1L,
+      issuer="urn:tool:other",
+      audience=aud,
+    ),
+    Err(IssuerMismatch),
+  )
+  // 授权路径同判：不匹配不消耗 nonce，也不放行
+  assert_false(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      b,
+      HsSigner::{ },
+      "sess-b",
+      now=1L,
+      issuer=iss,
+      audience="urn:agent:other",
+    ),
+  )
+}
+
+///|
+test "assertion: unbound assertions keep byte-identical @1 claims" {
+  let urn = "urn:agent:legacy"
+  let reg = hs_registry(urn)
+  let a = hs_issue(reg, urn)
+  assert_eq(a.claims_version(), 1)
+  assert_true(a.claims().has_prefix("gbz185.3/assertion@1"))
+  assert_false(a.claims().contains("iss="))
+  assert_false(a.claims().contains("aud="))
+  assert_eq(a.issuer(), "")
+  assert_eq(a.audience(), "")
+  // 老口径调用方（不传 issuer/audience）照旧可用
+  assert_true(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-h",
+      now=0L,
+    ),
+  )
+}

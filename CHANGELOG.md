@@ -2,6 +2,31 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.6.4] - 2026-12-10
+
+### Added
+
+- 断言规范串 `gbz185.3/assertion@2`：声明绑定字段时追加 `iss=` / `aud=`（位于 `aic` 之后）与末行 `result=success`（GB/Z 185.3 §9.2 b)3) 受众匹配、§9.2 c)2) 显式鉴别结果），两字段与结果都进签名范围。
+- `AuthAssertion::issuer / audience / claims_version` getter；`issue_assertion` 新增 `issuer~` / `audience~`，`check_assertion` / `authorize_session` / `diagnose_assertion` 新增同名参数并 fail-closed 校验（断言自带绑定即必须显式声明且逐字相等）。
+- `AssertionRejection` 增加 `IssuerMismatch` / `AudienceMismatch`（7 → 9 种拒绝原因）。
+- `check_assertion` 增加字段/claims 自洽校验：用断言字段重算规范串并与签名覆盖串逐字比对，不一致即 `BadSignature`（堵住"字段被改、claims 未变仍验签通过"）。
+- `docs/standard-conformance.md`：GB/Z 185.1–185.7 逐条（`应`/`宜`）符合性对照，含差距汇总。
+- 测试：`registry/assertion_hardening_test.mbt` 增补 2 条（@2 绑定、@1 字节不变）+ `registry/assertion_selfcheck_wbtest.mbt` 1 条（白盒字段伪造）。
+- 变异矩阵新增 M52–M55（绑定校验关闭 / 不升 @2 / 自洽校验关闭 / 鉴别结果值被改）。
+
+### Changed
+
+- 测试总数：native 321 → **324**；js / wasm / wasm-gc 292 → **295**（差额 29 不变）。
+- 变异：51/51 → **55/55 KILLED**。
+- `moon.mod` 0.6.3 → 0.6.4；`docs/index.html` 版本与徽章数字、`scripts/check_pages.mjs` 断言同步。
+- `examples/echo_demo` 断言签发/授权改传 `issuer`/`audience`，新增输出 `Assertion binding: v2 iss=… aud=…`。
+- `docs/assertion-spec-map.md`：规范串两形态、`iss`/`aud` 两行与"九种拒绝原因"同步。
+
+### Notes
+
+- 未声明 `iss`/`aud` 的调用方仍生成 `@1`，字节与 0.6.2 完全一致；`@2` 为推荐形态。
+- 授权范围（scope）与委托链仍未建模（已知缺口 GAP-22）；X.509 证书链不做。
+
 ## [0.6.3] - 2026-12-10
 
 ### Added

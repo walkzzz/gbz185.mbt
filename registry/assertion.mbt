@@ -32,6 +32,10 @@ pub(all) enum AssertionRejection {
   SessionMismatch
   StaleEpoch
   Replayed
+  // 断言自带签发方（iss）但调用方未声明/声明不一致
+  IssuerMismatch
+  // 断言自带受众（aud）但调用方未声明/声明不一致
+  AudienceMismatch
 }
 
 ///|
@@ -51,12 +55,22 @@ pub(all) struct AuthAssertion {
   priv issued_at : Int64
   priv expires_at : Int64
   priv epoch : Int32
+  // 签发方（谁签的断言）与受众（断言给谁用）；空串表示未绑定，见 `assertion_claims`
+  priv issuer : String
+  priv audience : String
   priv claims : String
   priv mac : String
 }
 
 ///|
-/// 规范串：字段顺序固定、以 `\n` 分隔，任何字段改变都会改变签名
+/// 规范串：字段顺序固定、以 `\n` 分隔，任何字段改变都会改变签名。
+///
+/// 两个版本（**同一断言只会落在其中一个**）：
+/// - `gbz185.3/assertion@1`：未声明 `iss`/`aud` 时的历史格式，字节与 0.6.2 完全一致；
+/// - `gbz185.3/assertion@2`：声明了 `iss`/`aud` 时追加 `iss=`/`aud=` 两行（位于 `aic` 之后），
+///   避免空值参与签名造成"`iss=` 与无 `iss`"不可区分；末行 `result=success` 是
+///   GB/Z 185.3 §9.2 c)2「断言内容应包含明确的鉴别结果」的落点——本库只签发成功断言，
+///   失败以 `AssertionRejection` + `AuthenticationDenied`/`AuthorizationDenied` 事件表达。
 fn assertion_claims(
   urn : String,
   aic : String,
@@ -65,8 +79,14 @@ fn assertion_claims(
   issued_at : Int64,
   expires_at : Int64,
   epoch : Int32,
+  issuer : String,
+  audience : String,
 ) -> String {
-  "gbz185.3/assertion@1\nsubject=\{urn}\naic=\{aic}\nsession=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
+  if issuer == "" && audience == "" {
+    "gbz185.3/assertion@1\nsubject=\{urn}\naic=\{aic}\nsession=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
+  } else {
+    "gbz185.3/assertion@2\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\nsession=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}\nresult=success"
+  }
 }
 
 ///|
@@ -102,6 +122,28 @@ pub fn AuthAssertion::expires_at(self : AuthAssertion) -> Int64 {
 ///|
 pub fn AuthAssertion::epoch(self : AuthAssertion) -> Int32 {
   self.epoch
+}
+
+///|
+/// 断言签发方（`iss`；空串表示未绑定）
+pub fn AuthAssertion::issuer(self : AuthAssertion) -> String {
+  self.issuer
+}
+
+///|
+/// 断言受众（`aud`；空串表示未绑定）
+pub fn AuthAssertion::audience(self : AuthAssertion) -> String {
+  self.audience
+}
+
+///|
+/// 规范串版本（`1` = 只在 claims 里出现 `@1`，`2` = 带 iss/aud）
+pub fn AuthAssertion::claims_version(self : AuthAssertion) -> Int32 {
+  if self.issuer == "" && self.audience == "" {
+    1
+  } else {
+    2
+  }
 }
 
 ///|
@@ -142,6 +184,8 @@ pub fn TokenRegistry::issue_assertion(
   session_id~ : String,
   now~ : Int64 = 0L,
   ttl~ : Int64 = 300L,
+  issuer~ : String = "",
+  audience~ : String = "",
 ) -> AuthAssertion raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
@@ -174,6 +218,8 @@ pub fn TokenRegistry::issue_assertion(
           now,
           expires_at,
           epoch,
+          issuer,
+          audience,
         )
         let assertion = {
           subject_urn: urn,
@@ -183,6 +229,8 @@ pub fn TokenRegistry::issue_assertion(
           issued_at: now,
           expires_at,
           epoch,
+          issuer,
+          audience,
           claims,
           mac: signer.sign(claims),
         }
@@ -205,9 +253,34 @@ pub fn TokenRegistry::check_assertion(
   signer : &AssertionSigner,
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
+  issuer~ : String = "",
+  audience~ : String = "",
 ) -> Result[Unit, AssertionRejection] {
+  // 自洽性（185.3 §9.2 c)1 防篡改）：鉴定字段重算的规范串必须与签名覆盖串逐字一致，
+  // 否则「字段被改、claims 未变」仍能验签通过（未签名字段等于可伪造）。
+  let canonical = assertion_claims(
+    assertion.subject_urn,
+    assertion.aic,
+    assertion.session_id,
+    assertion.nonce,
+    assertion.issued_at,
+    assertion.expires_at,
+    assertion.epoch,
+    assertion.issuer,
+    assertion.audience,
+  )
+  if canonical != assertion.claims {
+    return Err(BadSignature)
+  }
   if !signer.verify(assertion.claims, assertion.mac) {
     return Err(BadSignature)
+  }
+  // 绑定校验（fail-closed）：断言自带 iss/aud 时必须由调用方显式声明并严格相等
+  if assertion.issuer != "" && assertion.issuer != issuer {
+    return Err(IssuerMismatch)
+  }
+  if assertion.audience != "" && assertion.audience != audience {
+    return Err(AudienceMismatch)
   }
   if now - skew > assertion.expires_at {
     return Err(Expired)
@@ -240,13 +313,16 @@ pub fn TokenRegistry::authorize_session(
   session_id : String,
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
+  issuer~ : String = "",
+  audience~ : String = "",
 ) -> Bool raise RegistryError {
   if self.entries.get(assertion.subject_urn) is None {
     raise UnknownAgent(assertion.subject_urn)
   }
   // 先按到期时刻清掉历史 nonce：表大小上界 = 「当前仍在有效期内的断言数」
   let _ = self.purge_nonces(now~)
-  let verdict = match self.check_assertion(assertion, signer, now~, skew~) {
+  let verdict = match
+    self.check_assertion(assertion, signer, now~, skew~, issuer~, audience~) {
     Ok(_) =>
       if assertion.session_id != session_id {
         Err(SessionMismatch)
@@ -278,8 +354,11 @@ pub fn TokenRegistry::diagnose_assertion(
   session_id : String,
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
+  issuer~ : String = "",
+  audience~ : String = "",
 ) -> Result[Unit, AssertionRejection] {
-  match self.check_assertion(assertion, signer, now~, skew~) {
+  match
+    self.check_assertion(assertion, signer, now~, skew~, issuer~, audience~) {
     Ok(_) =>
       if assertion.session_id != session_id {
         Err(SessionMismatch)

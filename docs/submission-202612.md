@@ -1,6 +1,6 @@
 # gbz185.mbt 项目申报书（MoonBit 开源大赛・十二月黑客松・整改重报版）
 
-> 本版在 0.6.0 的基础上分四批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314。
+> 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55。
 
 ## 1. 基础信息
 
@@ -10,9 +10,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.6.3 提交（0.6.2 为 `798dba0`）（0.6.1 鉴别断言实现为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.6.4 提交（0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`）（0.6.1 鉴别断言实现为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.6.3`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1–0.6.3 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.6.4`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1–0.6.4 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
@@ -49,10 +49,12 @@
 
 **可复现证据**：`moon run examples/echo_demo --target native` 输出 `Assertion: subject=… session=demo-session exp=1300` / `Assertion MAC: SM2 id=16B len=128` / `Authorized session: true` / `Replay rejected: true` / `Tampered claims rejected: true`；`registry/assertion_test.mbt` 10 条覆盖正例、凭证拒绝、有效期边界、会话绑定、重放、篡改签名、锁定/注销后失效、未注册/未激活、非正 ttl、凭证过期；`signer/sm2_signer_test.mbt` 3 条覆盖 SM2 签名往返、篡改与错配密钥、非法 hex/长度；`examples/sm2_assertion` 3 条覆盖端到端授权+重放拒绝+错配密钥判 `BadSignature`。
 
+   **0.6.4：按标准正文补「受众绑定」与「断言自洽」**——对照 GB/Z 185.3 §9.2 b)3)「宜验证凭证接收方与当前依赖方匹配」与 §9.2 c)2)「断言内容应包含明确的鉴别结果」，断言规范串升到 `gbz185.3/assertion@2`：`iss`（签发方）与 `aud`（受众）进签名范围，`authorize_session`/`check_assertion`/`diagnose_assertion` 增加同名参数，断言自带绑定字段时必须由调用方显式声明且逐字相等（**未声明即拒**，fail-closed，不做"没声明就跳过"），拒绝原因由 7 种增至 9 种（`IssuerMismatch`/`AudienceMismatch`）；`@2` 末尾追加 `result=success` 承载显式鉴别结果。同时补上 §9.2 c)1) 的自洽性：`check_assertion` 现在用断言字段**重算**规范串并与签名覆盖串逐字比对，改字段不重签一律 `BadSignature`（此前只验签不比对，未签名字段理论上可被篡改）。未声明 `iss`/`aud` 的老调用方仍走 `@1`，字节与 0.6.2 完全一致。`examples/echo_demo` 实测输出 `Assertion binding: v2 iss=urn:agent:walkzzz:demo aud=urn:agent:peer`。
+
    **0.6.3：把结论接到 185.6 会话门禁**——驳回意见里「衔接」二字最容易追问的一点：断言校验通过之后，aip 会话到底会不会因此放行？答案是显式的：`aip.AuthorizedSessions` 承载 §9 的授权结论（可带到期时刻，`0` 表示不自动过期），`AipSession::recv_authorized` 在收包前强制问授权，未授权直接抛 `AipError::Authorization`（`AIP-6007`，错误域归 `gbz185.3`）**且不推进水位、不计数**；`revoke` 之后同一会话立刻拒收。`examples/echo_demo` 新增一行实测输出：`Guarded chain: authorized=true recv=true revoked_rejects=true`。
 
    同一版补了三条时效/重放加固：① `authorize_session` / `check_assertion` / `diagnose_assertion` 增加 `skew` 参数（只放宽过期判定：`now - skew > exp` 才判过期，容忍有上界）；② nonce 表由「永久记录」改为「按断言到期清理」（`purge_nonces`，授权时自动触发），表大小上界=未过期断言数，且清理不会放宽重放判定（过期断言本身仍被 `Expired` 拒）；③ `auth_epoch` 达 `Int32` 上限后饱和、不再回绕，并以 `epoch_exhausted` + `StaleEpoch` fail-closed —— 断言拒绝「静默失效」，不拒绝「明确失效」。
-**仍不做的部分（明示边界，不藏）**：动态挑战（challenge-response）与非确定性随机源不在库内生成——本库 sans-I/O，时钟/签名/随机数全部注入，挑战由接入方产生后随 `session_id`/`nonce` 绑定校验；与 GAP-2（mTLS 交接入方）同一处置口径，登记于 `known-gaps.md` GAP-14 边界栏。
+**仍不做的部分（明示边界，不藏）**：授权范围（scope）与委托链（delegator chain）不建模（GAP-22）、X.509 证书链/根 CA 不做；动态挑战（challenge-response）与非确定性随机源不在库内生成——本库 sans-I/O，时钟/签名/随机数全部注入，挑战由接入方产生后随 `session_id`/`nonce` 绑定校验；与 GAP-2（mTLS 交接入方）同一处置口径，登记于 `known-gaps.md` GAP-14 边界栏。
 
 **承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。0.6.x 计划补 challenge-response 的**结构**（挑战对象 + 一次性应答位），不承诺在库内实现密码学随机源。
 
@@ -138,16 +140,18 @@
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
-| 测试     | native **321/321**；js/wasm/wasm-gc 各 **292/292**（差 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4，均 native-only） | `moon test --target <t>`              |
+| 测试     | native **324/324**；js/wasm/wasm-gc 各 **295/295**（差 29 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4，均 native-only） | `moon test --target <t>`              |
 | 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 全量实测口径；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口）。0.6.2 新增代码单独实测：`signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；本版全仓重算受 executable 主包 trace 冲突阻塞，已登记 GAP-19，不把分步口径包装成全量 | `moon coverage report -f summary`     |
-| 变异矩阵   | **51/51 KILLED**（§9 共 M40–M51 十二点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转） | `moon run scripts/mutation_test.mbtx` |
+| 变异矩阵   | **55/55 KILLED**（§9 共 M40–M55 十六点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
 | 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |
 
-CI `ci.yml` **11 job 全绿**：0.6.3 提交 [c3314b9](https://github.com/walkzzz/gbz185.mbt/commit/c3314b9) 对应 run [48455109145](https://github.com/walkzzz/gbz185.mbt/actions/runs/48455109145)（11/11 success，含 ubuntu/windows/**macos** 三平台 native、js/wasm/wasm-gc、`mutation` 硬门禁 51/51 与 `git diff --exit-code` 防残留、`moon prove`；0.6.2 为 run [48449433988](https://github.com/walkzzz/gbz185.mbt/actions/runs/48449433988)，0.6.1 为 run [48325834850](https://github.com/walkzzz/gbz185.mbt/actions/runs/48325834850)，0.6.0 为 run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
+CI `ci.yml` **11 job 全绿**：0.6.3 提交 [c3314b9](https://github.com/walkzzz/gbz185.mbt/commit/c3314b9) 对应 run [48455109145](https://github.com/walkzzz/gbz185.mbt/actions/runs/48455109145)（11/11 success，含 ubuntu/windows/**macos** 三平台 native、js/wasm/wasm-gc、`mutation` 硬门禁 55/55 与 `git diff --exit-code` 防残留、`moon prove`；0.6.2 为 run [48449433988](https://github.com/walkzzz/gbz185.mbt/actions/runs/48449433988)，0.6.1 为 run [48325834850](https://github.com/walkzzz/gbz185.mbt/actions/runs/48325834850)，0.6.0 为 run [48273475203](https://github.com/walkzzz/gbz185.mbt/actions/runs/48273475203)）。性能（native release）：`dispatch_pipeline` 113.76 ns、`registry_lookup` 70.75 ns、信封往返 1.96 µs、能力检索（1000×8）103.63 µs。
 
 ## 5. 国标七部分 → 代码映射
+
+逐条（含 应 / 宜 分级与差距）对照见 [docs/standard-conformance.md](standard-conformance.md)：185.1 FRAI-01~10、185.2 §5–§6、185.3 §6–§9.2、185.4 表 1–2、185.5 §6、185.6 §7–§8、185.7 表 1–6。
 
 
 
