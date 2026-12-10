@@ -1,0 +1,8 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "walkzzz/gbz185.mbt/registry",
+  "walkzzz/gbz185.mbt/sm",
+  "walkzzz/gbz185.mbt/wire",
+}
+
+supported_targets = "native"

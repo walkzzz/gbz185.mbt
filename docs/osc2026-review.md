@@ -62,7 +62,7 @@
 | 构建门禁 | `moon check --deny-warn --target all` | 退出码 0，零警告 |
 | 测试 | `moon test --target native` | 298/298（`moon fmt` 修复后复跑） |
 | 格式 | `moon fmt --check` | **首次失败**（`control/control_test.mbt` 长行未折行）→ 已 `moon fmt` 修复 → 复检退出码 0 |
-| 可运行示例 | `moon run examples/echo_demo` | 正常输出（注册/发送/接收/扇出/会话计数） |
+| 可运行示例 | `moon run examples/echo_demo --target native` | 正常输出（注册/发送/接收/扇出/会话计数） |
 | 代码规模 | `.mbt` 行数统计 | 13135 行（含测试），**6416 行非测试**，远超 4k 参考线 |
 | 仓库洁净 | `git ls-files` | 构建产物/缓存被跟踪数 **0**；`.gitignore` 覆盖 `_build`、`.mooncakes`、`*.coverage` |
 | 许可证 | `LICENSE` + `moon.mod` | MIT，与上游兼容，`THIRD_PARTY_NOTICES.md` 有披露 |
@@ -90,7 +90,7 @@
 | P3 0.6.0 未提交 = 风险 | **仍然成立**：要求“公开仓库 + 连续可追踪提交记录”，且已有项目须有本期实质新增 |
 | P4 申报书 131 行超长 | **不适用**：只需“一页项目说明”，`proposal-osc2026.md`（28 行）可直接用 |
 
-黑客松六条对本项目的对照：MoonBit 为主 ✅；仓库公开（待 P3 提交后成立）；能运行 ✅（`moon run examples/echo_demo`）；工作有效 ✅（0.6.0 控制层为本期新增，需在说明中写明）；开源合规 ✅（MIT + 移植来源）；AI 可解释 ✅（AI 使用章节 + 实测门禁）。
+黑客松六条对本项目的对照：MoonBit 为主 ✅；仓库公开（待 P3 提交后成立）；能运行 ✅（`moon run examples/echo_demo --target native`）；工作有效 ✅（0.6.0 控制层为本期新增，需在说明中写明）；开源合规 ✅（MIT + 移植来源）；AI 可解释 ✅（AI 使用章节 + 实测门禁）。
 
 季度评分四维的现有证据：工程深度（298/276×3、39/39 变异、96.8% 覆盖）、技术贡献（12 包 sans-I/O + 29 条证明义务 + 控制卡四档判据）、生态增量（国标七分部映射；**缺外部基线对比数据，是当前最弱一维**）、开发与验证（变异/覆盖/CI/证明闭环 + 复算命令）。
 

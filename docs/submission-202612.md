@@ -1,6 +1,6 @@
 # gbz185.mbt 项目申报书（MoonBit 开源大赛・十二月黑客松・整改重报版）
 
-> 本版在 0.6.0 的基础上分两批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47。
+> 本版在 0.6.0 的基础上分两批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314。
 
 ## 1. 基础信息
 
@@ -10,9 +10,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = `713fc79`（0.6.1 鉴别断言实现；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.6.2 提交（0.6.1 鉴别断言实现为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.6.1`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.6.2`（`moon.mod`；mooncakes.io 上最新发布仍为 `0.6.0`，0.6.1/0.6.2 待发布）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
@@ -32,7 +32,7 @@
 | 2 | 上游 MIT 版权文字已从根 LICENSE 移除，仅存于 `proposal.md` / `CHANGELOG.md`（本轮未据此判定遗漏，属提示）                      | 已闭环               | `THIRD_PARTY_NOTICES.md` §3                               | LIC9                               |
 | 3 | `CODE_OF_CONDUCT.md` 改编来源已标明，但未明示适用 CC BY 4.0                                                    | 已闭环               | 该文件「归属」节                                                  | LIC6                               |
 | 4 | 未找到覆盖上述缺项的另行授权                                                                                   | 已闭环（不依赖授权，补齐缺项本身） | §2.1–§2.3 全部落点                                            | LIC1–LIC9                          |
-| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.6.1 实现 + 承诺进入路线图） | `registry/assertion.mbt`（§9 三段式）、`examples/echo_demo` 端到端 | `registry/assertion_test.mbt` 10 条；`moon test` 308/308 |
+| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.6.1 实现 + 承诺进入路线图） | `registry/assertion.mbt`（§9 三段式）、`examples/echo_demo` 端到端 | `registry/assertion_test.mbt` 10 条；`moon test` 314/314 |
 
 ### 2.5 身份鉴别断言（185.3 §9）：从「范围外」改为「已实现」
 
@@ -41,10 +41,13 @@
 **0.6.1 实现（`registry/assertion.mbt`，三段式）**：
 
 1. **过程凭证验证**：`issue_assertion` 先查主体 Active、凭证未过期（`now > expires_at` 即 `CredentialExpired`）、`CAIVerifier.verify(cai_ref)` 通过（否则 `CredentialDenied`），失败一律记 `AuthenticationDenied` 审计事件。
-2. **鉴别断言签发**：`AuthAssertion` 携带主体 URN、AIC、会话 ID、nonce、`iat`/`exp`、`auth_epoch` 与 MAC；签名对象是固定字段顺序的规范串 `gbz185.3/assertion@1\nsubject=…\naic=…\nsession=…\nnonce=…\niat=…\nexp=…\nepoch=…`，通过注入的 `AssertionSigner`（HMAC-SM3 / SM2 均可接入）签署。断言有效期必须有界：`ttl <= 0` 直接拒绝。
+2. **鉴别断言签发**：`AuthAssertion` 携带主体 URN、AIC、会话 ID、nonce、`iat`/`exp`、`auth_epoch` 与 MAC；签名对象是固定字段顺序的规范串 `gbz185.3/assertion@1\nsubject=…\naic=…\nsession=…\nnonce=…\niat=…\nexp=…\nepoch=…`。断言有效期必须有界：`ttl <= 0` 直接拒绝。
+   **0.6.2 起库内自带真实实现**：`signer/Sm2AssertionSigner`（native-only）把 `AssertionSigner` 接到 `sm` 包的 SM2——`mac = hex(SM2(sk, claims, ID))`（64 字节 `r‖s` → 128 字符 hex），`verify` 解 hex、校验长度后用导出公钥验签，异常退化为 `""`/`false`；私钥与随机数 `k` 仍按 sans-I/O 注入。签约方不再是「只有接口没有实现」：`examples/echo_demo` 与 `examples/sm2_assertion` 都跑这条真签名路径。
 3. **会话授权衔接**：`authorize_session(assertion, signer, session_id, now)` 依次校验签名 → 有效期（边界时刻有效，与凭证同口径）→ 主体仍在册且 Active → 世代一致 → 会话绑定 → nonce 未消耗，全通过才消耗 nonce（单次使用，重放记为 `Replayed`）。生命周期变更（`lock`/`unlock`/`update`/`revoke`/`renew`）推进 `auth_epoch`，**已签发的旧断言立即失效**，无需等过期。
 
-**可复现证据**：`moon run examples/echo_demo` 输出 `Assertion: subject=… session=demo-session exp=1300` / `Authorized session: true` / `Replay rejected: true`；`registry/assertion_test.mbt` 10 条覆盖正例、凭证拒绝、有效期边界、会话绑定、重放、篡改签名、锁定/注销后失效、未注册/未激活、非正 ttl、凭证过期。
+**要素对照**：§9 的每一项要素（主体 / 身份码 / 会话 / 一次性标识 / 签发与失效时刻 / 授权世代 / 主体活性 / 完整性）到规范串字段、实现函数、拒绝原因与测试的映射见 [`docs/assertion-spec-map.md`](assertion-spec-map.md)；表内不臆造 §9 以下条款编号，只对齐要素与先后关系。
+
+**可复现证据**：`moon run examples/echo_demo --target native` 输出 `Assertion: subject=… session=demo-session exp=1300` / `Assertion MAC: SM2 id=16B len=128` / `Authorized session: true` / `Replay rejected: true` / `Tampered claims rejected: true`；`registry/assertion_test.mbt` 10 条覆盖正例、凭证拒绝、有效期边界、会话绑定、重放、篡改签名、锁定/注销后失效、未注册/未激活、非正 ttl、凭证过期；`signer/sm2_signer_test.mbt` 3 条覆盖 SM2 签名往返、篡改与错配密钥、非法 hex/长度；`examples/sm2_assertion` 3 条覆盖端到端授权+重放拒绝+错配密钥判 `BadSignature`。
 
 **仍不做的部分（明示边界，不藏）**：动态挑战（challenge-response）与非确定性随机源不在库内生成——本库 sans-I/O，时钟/签名/随机数全部注入，挑战由接入方产生后随 `session_id`/`nonce` 绑定校验；与 GAP-2（mTLS 交接入方）同一处置口径，登记于 `known-gaps.md` GAP-14 边界栏。
 
@@ -132,8 +135,8 @@
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
-| 测试     | native **308/308**；js/wasm/wasm-gc 各 **286/286**（差 22 = `transport_async` 7 + `sm` 15） | `moon test --target <t>`              |
-| 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 复算；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口；新增 `registry/assertion.mbt` 67/76 = 88.2%） | `moon coverage report -f summary`     |
+| 测试     | native **314/314**；js/wasm/wasm-gc 各 **286/286**（差 28 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 3，均 native-only） | `moon test --target <t>`              |
+| 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 全量实测口径；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口）。0.6.2 新增代码单独实测：`signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；本版全仓重算受 executable 主包 trace 冲突阻塞，已登记 GAP-19，不把分步口径包装成全量 | `moon coverage report -f summary`     |
 | 变异矩阵   | **47/47 KILLED**（含 §9 新增 M40–M47 八点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
@@ -154,7 +157,7 @@ CI `ci.yml` **11 job 全绿**：0.6.1 提交 [713fc79](https://github.com/walkzz
 | 185.5 发现   | `discovery`                                      | 可见性 + 能力双过滤，单节点原子判定与批量检索同源                                |
 | 185.6 信封分发 | `aip`                                            | 信封编解码、单调序号防重放、独立序号空间会话、`MqBroker` FIFO + 背压不静默丢消息         |
 | 185.7 工具调用 | `tooling`                                        | `ToolDescriptor` 单源模型、`ToolRegistry` 调用日志、MCP 视图、表 1–6 格式 |
-| 公共层        | `wire` `verify` `sm` `transport_async` `control` | 严格 JSON 三分型、29 条证明义务、国密 KAT、TLS 指纹钉扎、控制卡四档审计              |
+| 公共层        | `wire` `verify` `sm` `transport_async` `signer` `control` | 严格 JSON 三分型、29 条证明义务、国密 KAT、SM2 断言签名（`signer/Sm2AssertionSigner`）、TLS 指纹钉扎、控制卡四档审计              |
 
 ## 6. 移植与本次变更
 
@@ -173,7 +176,10 @@ CI `ci.yml` **11 job 全绿**：0.6.1 提交 [713fc79](https://github.com/walkzz
 ```
 git clone https://github.com/walkzzz/gbz185.mbt.git && cd gbz185.mbt
 
-moon run examples/echo\_demo                 # 30 秒：identity → capability → aip → 扇出 → 会话状态
+moon run examples/echo\_demo --target native   # 30 秒：identity → capability → aip → 扇出 → §9 SM2 真签名断言 → 会话授权
+
+moon test -p walkzzz/gbz185.mbt/signer --target native            # SM2 签名器 3 条（往返 / 篡改 / 错配密钥 / 非法 hex）
+moon test -p walkzzz/gbz185.mbt/examples/sm2_assertion --target native  # §9 端到端 3 条
 
 node scripts/check\_licensing.mjs            # 27 条许可判据（本次整改）
 

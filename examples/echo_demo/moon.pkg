@@ -1,7 +1,10 @@
 import {
   "walkzzz/gbz185.mbt/aip",
   "walkzzz/gbz185.mbt/discovery",
+  "walkzzz/gbz185.mbt/examples/sm2_assertion",
   "walkzzz/gbz185.mbt/registry",
 }
 
 pkgtype(kind: "executable")
+
+supported_targets = "native"

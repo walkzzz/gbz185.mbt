@@ -1,6 +1,9 @@
 // GB/Z 185-2026 AIP 最小演示：智能体节点 → 会话收发 → 群组扇出 → §9 鉴别断言。
 // GB/Z 185-2026 AIP minimal demo: agent node -> session -> fanout -> §9 assertion.
 // 运行 / Run: moon run examples/echo_demo
+//
+// §9 的断言签名用真实 SM2（signer 包）：mac = SM2(sk, 规范串, ID) 的 hex。
+// 演示私钥与 nonce 派生的注意事项见 examples/sm2_assertion。
 
 ///|
 /// 演示用凭证校验器（生产为 CAI 过程凭证验证，如 mooncred）
@@ -9,20 +12,6 @@ struct AcceptAnyCredential {}
 ///|
 impl @registry.CAIVerifier for AcceptAnyCredential with fn verify(_self, _cai) {
   true
-}
-
-///|
-/// 演示用签名器（生产为 HMAC-SM3 / SM2；此处仅演示契约）
-struct DemoSigner {}
-
-///|
-impl @registry.AssertionSigner for DemoSigner with fn sign(_self, claims) {
-  "demo-mac:" + claims
-}
-
-///|
-impl @registry.AssertionSigner for DemoSigner with fn verify(_self, claims, mac) {
-  mac == "demo-mac:" + claims
 }
 
 ///|
@@ -73,12 +62,13 @@ fn main {
   }) catch {
     _ => panic()
   }
+  let signer = @sm2_assertion.demo_signer()
   let assertion = @registry.TokenRegistry::issue_assertion(
     registry,
     node.urn,
     "cai:demo",
     AcceptAnyCredential::{ },
-    DemoSigner::{ },
+    signer,
     session_id=session.session_id(),
     now=1000L,
     ttl=300L,
@@ -88,10 +78,14 @@ fn main {
   println(
     "Assertion: subject=\{assertion.subject_urn()} session=\{assertion.session_id()} exp=\{assertion.expires_at()}",
   )
+  // 断言签名是 SM2 的 64 字节 r||s（hex 128 字符），不是前缀拼接
+  println(
+    "Assertion MAC: SM2 id=\{signer.signing_id().length()}B len=\{assertion.mac().length()}",
+  )
   let authorized = @registry.TokenRegistry::authorize_session(
     registry,
     assertion,
-    DemoSigner::{ },
+    signer,
     session.session_id(),
     now=1001L,
   ) catch {
@@ -101,13 +95,19 @@ fn main {
   let replay = @registry.TokenRegistry::authorize_session(
     registry,
     assertion,
-    DemoSigner::{ },
+    signer,
     session.session_id(),
     now=1002L,
   ) catch {
     _ => panic()
   }
   println("Replay rejected: \{!replay}")
+
+  // 篡改检测：改动规范串后同一 mac 必须验签失败（SM2 验签，非字符串比较）
+  let tampered = assertion.claims().replace(old="exp=1300", new="exp=9300")
+  println(
+    "Tampered claims rejected: \{!signer.verify_claims(tampered, assertion.mac())}",
+  )
 
   // 形式化不变量断言（verify 包证明函数的运行时投影）
   // Formal invariant assertion (runtime projection of proven functions)

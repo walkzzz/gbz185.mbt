@@ -12,7 +12,7 @@
 - 12 包 + 演示层；四目标 `moon check --deny-warn` 零警告
 - 测试 native 298/298、便携 276×3；覆盖率 2010/2076 = 96.8%
 - 变异矩阵 39/39 KILLED（CI 硬门禁）；证明 29 条义务（20 已证 / 9 待 CI）
-- 页面门禁 162 项；`moon run examples/echo_demo` 可直接运行
+- 页面门禁 162 项；`moon run examples/echo_demo --target native` 可直接运行
 - mooncakes.io 已发布 0.6.0；仓库 main = commit `21dd5ea`
 - 文档：中英 README + 架构 / 性能 / 对比 / 迁移 / 安全 / 控制回路 / 验收 / 上线清单
 

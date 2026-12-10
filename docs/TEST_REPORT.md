@@ -38,9 +38,11 @@
 | 第四档证明投影（0.6.0，8 函数可执行投影） | `verify/verify_cover_test.mbt` 增补 | 1 |
 | 身份鉴别断言（0.6.1，185.3 §9 三段式：签发 / 检查 / 会话授权 / 重放 / epoch） | `registry/assertion_test.mbt` 新增 | 10 |
 | 示例/演示包 | `examples/echo_demo`、`playground` 测试 | 12 |
-| **合计（native，实测）** | | **308 / 308 全绿**（2026-12-09） |
+| §9 SM2 真签名（0.6.2：签名往返 / 篡改 / 错配密钥 / 非法 hex 与长度） | `signer/sm2_signer_test.mbt` 新增 | 3 |
+| §9 端到端（0.6.2：SM2 签发→授权→重放拒绝 / 错配密钥判 BadSignature / 篡改拒绝） | `examples/sm2_assertion/sm2_assertion_test.mbt` 新增 | 3 |
+| **合计（native，实测）** | | **314 / 314 全绿**（2026-12-10） |
 
-js / wasm / wasm-gc：各 **286 / 286**（差额 22 = `transport_async` native-only 7 + `sm` 包 native-only 15）。
+js / wasm / wasm-gc：各 **286 / 286**（差额 28 = `transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 3（均为 native-only））。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 

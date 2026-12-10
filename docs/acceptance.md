@@ -53,7 +53,7 @@
 验收「能运行」一项不需要等全套门禁，先跑这一条即可：
 
 ```powershell
-moon run examples/echo_demo
+moon run examples/echo_demo --target native
 ```
 
 实测输出（2026-12-08，Windows / PowerShell，一条命令直出、无网络依赖）：

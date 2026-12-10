@@ -2,6 +2,33 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.6.2] - 2026-12-10
+
+> 初审驳回整改加强版：把 §9 断言从「只有注入点」补成「库内自带真实国密签名实现」，
+> 并补齐要素/条文对照与端到端证据。
+
+### Added — SM2 真签名（回应「签名与凭证验证谁在做」）
+
+- `signer/sm2_signer.mbt`（native-only）：`Sm2AssertionSigner` 实现 `@registry.AssertionSigner`——
+  `mac = hex(SM2(sk, claims, ID))`（64 字节 `r‖s` → 128 字符 hex），`verify` 解 hex、校验长度、
+  用导出公钥 `sm2_verify` 验签；底层异常一律退化为 `""` / `false`（契约不抛）。
+  私钥与随机数 `k` 均为参数注入（sans-I/O），默认用户标识 `sm2_default_id = "1234567812345678"`。
+- `examples/sm2_assertion`（native-only）：把「过程凭证验证 → 断言签发 → 会话授权」封装为可复用范例
+  （`demo_signer` / `demo_registry` / `run_section9_demo`），公钥为 GB/T 32918 公开发布向量；演示 `k`
+  由 `SM3` 派生仅为可复现，注释明示不具生产安全性。
+- `docs/assertion-spec-map.md`：§9 要素 → 规范串字段 → 实现函数 → 测试 → 拒绝原因 对照表，
+  并显式声明不臆造 §9 以下的条款编号。
+
+### Changed
+
+- `examples/echo_demo`：§9 段从 `DemoSigner`（`"demo-mac:" + claims` 字符串拼接）换成
+  `Sm2AssertionSigner` 真签名，新增输出 `Assertion MAC: SM2 id=16B len=128` 与
+  `Tampered claims rejected: true`；包因依赖 `sm` 而限定 `native`，
+  运行命令改为 `moon run examples/echo_demo --target native`。
+- 测试 native 308 → **314**（`signer` 3 条 + `examples/sm2_assertion` 3 条），
+  js / wasm / wasm-gc 保持 **286/286**（新增包均 native-only，差额 22 → 28）。
+- `moon.mod` 0.6.1 → 0.6.2；README 质量门禁表补 SM2 一行，标出 `signer/` 包。
+
 ## [0.6.1] - 2026-12-09
 
 ### Added — 185.3 §9 身份鉴别断言（回应十二月黑客松初审驳回）

@@ -1,6 +1,6 @@
 # gbz185.mbt Agent Guide
 
-MoonBit 项目：**walkzzz/gbz185.mbt** —— GB/Z 185-2026《人工智能 智能体互联》协议栈（12 包：wire/arch 根包/identity/registry/capability/discovery/aip/tooling/transport_async/verify/sm/control）。依赖：moonbitlang/async@0.22.9、cc06b/mooncry@0.95.0（transport_async 与 sm 使用）；核心协议包零 mooncakes 依赖（sm 为 native-only，依赖 mooncry + wire）。
+MoonBit 项目：**walkzzz/gbz185.mbt** —— GB/Z 185-2026《人工智能 智能体互联》协议栈（13 包：wire/arch 根包/identity/registry/capability/discovery/aip/tooling/transport_async/verify/sm/signer/control）。依赖：moonbitlang/async@0.22.9、cc06b/mooncry@0.95.0（transport_async 与 sm 使用）；核心协议包零 mooncakes 依赖（sm 与 signer 为 native-only：sm 依赖 mooncry + wire，signer 依赖 sm + registry + wire）。
 
 ## One-Line Summary
 
@@ -17,8 +17,9 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
-moon test --target native             # 308/308（seed 固定可复现）
-moon test --target js                 # 286/286；wasm / wasm-gc 同（transport_async / sm 为 native-only）
+moon test --target native             # 314/314（seed 固定可复现）
+moon test --target js                 # 286/286；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
+moon run examples/echo_demo --target native  # 端到端演示（§9 走 SM2 真签名）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
