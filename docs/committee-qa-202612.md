@@ -48,6 +48,7 @@
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**
 - **0.7.1 提交 `9b76f8b` 对应 run `48471432732`：11/11 success**（含 `moon coverage analyze`——这是 GAP-19 修复后 CI 首次整仓跑通覆盖率、`mutation matrix`（65/65 KILLED）、`moon prove`、4 目标 `--deny-warn`、`.mbti` 漂移），2026-12-10 实测。
+- **0.7.2 提交 `853b56b` 对应 run `48494303541`：11/11 success**（含 `moon check --deny-warn` 4 目标——首次把 `examples/tls_loopback` 纳入，`Tls::server_from_pair` 的 `alert_internal` 已用 `#warnings("-alert_internal")` 在示例包内局部压制并注明理由；`moon test --target native` 在 ubuntu / windows / macos 三平台均绿，ubuntu 上 TLS 回环真握手通过；`moon coverage analyze` 报 `Total: 165 uncovered line(s) in 14 file(s)`；`mutation matrix` 65/65 KILLED），2026-12-10 实测。
 - **0.7.2 本地实测**：native **349/349**（Linux/WSL；Windows 348）、js/wasm/wasm-gc 311×3、`moon check --deny-warn --target all --warn-list +73` 零警告、`moon fmt --check` 通过；覆盖率 **2428/2891 = 84.0%**，`transport_async` 两个文件从 0/29、13/53 升到 23/33、28/53；TLS 回环实测暴露并修复 `close` 丢写缓冲（新增 `shutdown`）。
 - 0.7.0 提交 `43e2095` 对应 run `48465039586`：11/11 success（ubuntu/windows/macos 三平台 native、js/wasm/wasm-gc、mutation、`.mbti` 漂移、`moon prove`、coverage）；0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（65/65，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
 - 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。

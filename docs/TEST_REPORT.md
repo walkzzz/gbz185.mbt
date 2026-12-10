@@ -100,6 +100,8 @@ moon coverage report -f full_summary
 
 口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 11 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify/sm/control）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
+0.7.2 的 CI 侧证据：run `48494303541`（`853b56b`）11/11 success，`moon coverage analyze` 报 `Total: 165 uncovered line(s) in 14 file(s)`（该 job 用行口径做"报告可跑通"守卫，数字与本表的插桩点口径不同）。
+
 ## 3. 变异测试（65 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
