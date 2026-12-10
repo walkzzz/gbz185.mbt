@@ -6,6 +6,10 @@
 
 ///|
 /// 起本地 TLS 服务端（openssl 后端：PEM）。
+/// `Tls::server_from_pair` 在 moonbitlang/async 里标了 `#internal`（"do not use, for internal
+/// testing only"）：该版本没有公开的服务端构造入口，而覆盖客户端的握手路径必须有对端，
+/// 故此处仅用于测试，并显式压掉 alert_internal。
+#warnings("-alert_internal")
 #cfg(not(platform="windows"))
 async fn tls_serve(tcp : @socket.Tcp) -> @tls.Tls {
   @tls.Tls::server_from_pair(
