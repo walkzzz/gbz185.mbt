@@ -58,7 +58,7 @@
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
-| 3.10 | CI：`.github/workflows/ci.yml` 11 个 job | 0.7.2 提交 `10195f7` → run `48495066124` **11/11 success**；0.7.3 见 tag `v0.7.3` 对应 run |
+| 3.10 | CI：`.github/workflows/ci.yml` 11 个 job | 0.7.2 提交 `10195f7` → run `48495066124` **11/11 success**；0.7.3 最终提交 `f25e581` → run `48507707205` **11/11 success**（tag `v0.7.3`） |
 
 覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
 
