@@ -26,7 +26,7 @@
 
 - 断言规范串三形态并存：无绑定 → `@1`（字节与 0.6.2 一致）；只带 `iss`/`aud` → `@2`（字节与 0.6.4 一致）；带 `scope`/`chal` → `@3`。旧调用方行为不变。
 - 审计链不解决"整链被重写后重建"：需把 `head()` 周期性外锚到库外（时间戳/另一系统），属部署侧动作。
-- X.509 证书链解析不在库内：MoonBit 生态已有 `moonbitstack/mooncred@0.9.0`（`x509`：DER/PEM、链验 Roots、Policy），部署层解析后把命中的 `iss` 注入 `trusted_issuers~` 即可；本库不引入该依赖以保持零新增依赖与跨 target 干净度。
+- X.509 证书链解析不在库内：MoonBit 生态已有 `moonbitstack/mooncred@0.9.0`（Apache-2.0；`x509::verify(chain, roots, now~, host?, policy~)` 实测可拉取，`roots::mozilla()` 自带 Mozilla CA 锚），部署层解析后把命中的 `iss` 注入 `trusted_issuers~` 即可；本库不引入该依赖，避免把 DER/ASN.1 解析耦合进 `registry` 的可移植面。
 
 ## [0.6.4] - 2026-12-10
 

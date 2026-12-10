@@ -47,7 +47,7 @@
 
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**
-- 0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（62/62，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
+- 0.7.0 提交 `43e2095` 对应 run `48465039586`：11/11 success（ubuntu/windows/macos 三平台 native、js/wasm/wasm-gc、mutation、`.mbti` 漂移、`moon prove`、coverage）；0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（62/62，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
 - 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。
 
 ### Q8 测试数 314 和 286 差 28，为什么？
@@ -121,7 +121,7 @@
 **上游与生态核查（回答"是不是重复造轮子"）**：
 
 - 上游 `agentskills-runtime`（`E:\fordeveco\forMoonbit\agentskills-runtime`，HEAD `9b7409b3 v0.0.31`）是 **Cangjie** 工程，不是 MoonBit 实现；它把安全能力做成库级构件——`libs/jinguissl_core`（`crypto/x509/x509.cj`、`crypto/sm3/sm3.cj`）、`libs/jwt4cj`、`libs/fountain/f_jwt`、`src/security/permission_service.cj`，业务层只做策略与编排。这与 gbz185 的"库 + 注入点"定位一致，**它没有 GB/Z 185 的身份层**，所以 §9 的 scope/委托/断言语义无直接可抄实现，只能参照其"原语下沉、策略上移"的分层。
-- MoonBit 生态（`moon search` 实时核对，2026-12-10）：`moonbitstack/mooncred@0.9.0` 覆盖 JWT/JWK/**X.509**，其 `x509` 子包提供 DER/PEM 解析、对 Roots 的链校验与 Policy、自签生成与 DNS 匹配；`2d5rrr333/toolsfx-moonbit`（国密 SM2/SM3/SM4 国标向量）、`wbgxiaosu/smcrypto`（SM4-GCM / HMAC-SM3 / PBKDF2）、`cc06b/mooncry`（本仓 `sm` 已基于它）。结论：**X.509 不必自研**，交 mooncred 在部署层解析即可；**scope/委托/审计链生态里没有对应实现**，属国标语义，必须库内自建。
+- MoonBit 生态（`moon search` + **实机 `moon add` 验证**，2026-12-10）：`moonbitstack/mooncred@0.9.0`（Apache-2.0，拉取成功、依赖 `moonjson/moonseed/moonbase/moondate`）覆盖 JWT/JWK/**X.509**；其 `x509` 子包实测入口为 `pub fn verify(chain : ArrayView[Bytes], roots : Roots, now~ : Int64, host? : String, policy~ : Policy)`（返回已验路径 `Array[Cert]`，失败抛 `Refused`，含 candidate-issuer 选择与 budget 约束）+ `pub fn parse(der) -> Cert` + `roots::mozilla()` 自带 Mozilla CA 锚；`2d5rrr333/toolsfx-moonbit`（国密 SM2/SM3/SM4 国标向量）、`wbgxiaosu/smcrypto`（SM4-GCM / HMAC-SM3 / PBKDF2）、`cc06b/mooncry`（本仓 `sm` 已基于它）。结论：**X.509 不必自研**，交 mooncred 在部署层解析即可；**scope/委托/审计链生态里没有对应实现**，属国标语义，必须库内自建。
 - 依赖取舍：本仓已依赖 `cc06b/mooncry`（`sm` 薄包装）与 `moonbitlang/async`，所以"零依赖"不是理由；真正的理由是 `mooncred` 会把 DER/ASN.1 解析与 `registry` 的可移植面耦合进来，而库只需要"信任锚命中"这一结论。因此 0.7.0 只做锚，不做解析，并在 §2.5 明写"部署层接 mooncred"。
 
 **证据**：`moon test --target native` **336/336**、js/wasm/wasm-gc 各 **306/306**、变异 **62/62 KILLED**（新增 M56–M62）、`moon check --deny-warn --target all --warn-list +73` 零警告、`check_pages` 162 PASS、`check_licensing` 27/27、`moon fmt --check` 通过；`examples/echo_demo` 实测断言升 `v3`、`Audit chain: entries=2 head=… verify=true`。
