@@ -10,6 +10,17 @@ import {
 }
 
 // Values
+pub fn audit_genesis() -> String
+
+pub fn issue_delegation(String, String, Array[String], &AssertionSigner, now~ : Int64, ttl? : Int64) -> DelegationLink
+
+pub fn scope_covers(Array[String], Array[String]) -> Bool
+
+pub fn scope_subset(Array[String], Array[String]) -> Bool
+
+pub fn scope_text(Array[String]) -> String
+
+pub fn verify_delegation_chain(String, String, Array[DelegationLink], &AssertionSigner, now? : Int64, skew? : Int64) -> Result[Array[String], DelegationRejection]
 
 // Errors
 pub(all) suberror RegistryError {
@@ -43,16 +54,38 @@ pub(all) enum AssertionRejection {
   Replayed
   IssuerMismatch
   AudienceMismatch
+  UntrustedIssuer
+  ScopeDenied
+  ChallengeMismatch
 }
 pub fn AssertionRejection::equal(Self, Self) -> Bool
 pub fn AssertionRejection::not_equal(Self, Self) -> Bool
 pub fn AssertionRejection::to_repr(Self) -> @debug.Repr
+
+pub(all) struct AuditChain {
+  // private fields
+}
+pub fn AuditChain::append(Self, &EventDigest, String) -> AuditEntry
+pub fn AuditChain::entries(Self) -> Array[AuditEntry]
+pub fn AuditChain::first_tampered(Self, &EventDigest) -> Int32?
+pub fn AuditChain::head(Self) -> String
+pub fn AuditChain::len(Self) -> Int32
+pub fn AuditChain::new() -> Self
+pub fn AuditChain::verify(Self, &EventDigest) -> Bool
+
+pub(all) struct AuditEntry {
+  seq : Int32
+  prev : String
+  body : String
+  mac : String
+}
 
 pub(all) struct AuthAssertion {
   // private fields
 }
 pub fn AuthAssertion::aic(Self) -> String
 pub fn AuthAssertion::audience(Self) -> String
+pub fn AuthAssertion::challenge(Self) -> String
 pub fn AuthAssertion::claims(Self) -> String
 pub fn AuthAssertion::claims_version(Self) -> Int32
 pub fn AuthAssertion::epoch(Self) -> Int32
@@ -62,8 +95,29 @@ pub fn AuthAssertion::issued_at(Self) -> Int64
 pub fn AuthAssertion::issuer(Self) -> String
 pub fn AuthAssertion::mac(Self) -> String
 pub fn AuthAssertion::nonce(Self) -> String
+pub fn AuthAssertion::scope(Self) -> Array[String]
 pub fn AuthAssertion::session_id(Self) -> String
 pub fn AuthAssertion::subject_urn(Self) -> String
+
+pub(all) struct DelegationLink {
+  // private fields
+}
+pub fn DelegationLink::claims(Self) -> String
+pub fn DelegationLink::delegatee(Self) -> String
+pub fn DelegationLink::delegator(Self) -> String
+pub fn DelegationLink::expires_at(Self) -> Int64
+pub fn DelegationLink::mac(Self) -> String
+pub fn DelegationLink::scope(Self) -> Array[String]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DelegationRejection {
+  DelegationBadSignature
+  DelegationExpired
+  BrokenChain
+  RootMismatch
+  SubjectMismatch
+  ScopeEscalation
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RegistryEvent {
@@ -88,18 +142,18 @@ pub struct TokenRegistry {
 pub fn TokenRegistry::aic_of(Self, String) -> String?
 pub fn TokenRegistry::assertion_epoch_of(Self, String) -> Int32?
 pub fn TokenRegistry::authenticate(Self, String, String, &CAIVerifier, now? : Int64) -> Bool raise RegistryError
-pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String) -> Bool raise RegistryError
+pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, trusted_issuers? : Array[String]) -> Bool raise RegistryError
 pub fn TokenRegistry::capacity(Self) -> Int32
-pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64, skew? : Int64, issuer? : String, audience? : String) -> Result[Unit, AssertionRejection]
+pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, trusted_issuers? : Array[String]) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::clear_events(Self) -> Unit
 pub fn TokenRegistry::consumed_nonce_count(Self) -> Int32
 pub fn TokenRegistry::count(Self) -> Int32
-pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String) -> Result[Unit, AssertionRejection]
+pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, trusted_issuers? : Array[String]) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::epoch_exhausted(Self, String) -> Bool
 pub fn TokenRegistry::events(Self) -> Array[RegistryEvent]
 pub fn TokenRegistry::find_by_capability(Self, ArrayView[String]) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::is_registered(Self, String) -> Bool
-pub fn TokenRegistry::issue_assertion(Self, String, String, &CAIVerifier, &AssertionSigner, session_id~ : String, now? : Int64, ttl? : Int64, issuer? : String, audience? : String) -> AuthAssertion raise RegistryError
+pub fn TokenRegistry::issue_assertion(Self, String, String, &CAIVerifier, &AssertionSigner, session_id~ : String, now? : Int64, ttl? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String) -> AuthAssertion raise RegistryError
 pub fn TokenRegistry::last_seen_of(Self, String) -> Int64?
 pub fn TokenRegistry::list_active(Self) -> Array[@discovery.AgentNode]
 pub fn TokenRegistry::lock(Self, String, reason? : String) -> Unit raise RegistryError
@@ -128,4 +182,8 @@ pub(open) trait AssertionSigner {
 
 pub(open) trait CAIVerifier {
   fn verify(Self, String) -> Bool
+}
+
+pub(open) trait EventDigest {
+  fn digest(Self, String) -> String
 }

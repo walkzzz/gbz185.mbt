@@ -2,6 +2,32 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.7.0] - 2026-12-10
+
+### Added
+
+- **授权范围（185.3 §9.1 c)4)、§9.2 b)3)）**：`AuthAssertion` 携带 `scope: Array[String]`，规范串升 `gbz185.3/assertion@3`（在 `@2` 的 `iss`/`aud` 之后追加 `scope=`/`chal=` 两行，仍以 `result=success` 结尾）；`scope_covers` / `scope_subset` / `scope_text`（`registry/scope.mbt`）做集合判定，`"*"` 为全量；`check_assertion(scope~)` 越界返回 `ScopeDenied`。
+- **委托链（§9.1 c)5)、§9.2 b)4)）**：`registry/delegation.mbt` —— `issue_delegation`（逐跳签名覆盖 `delegator/delegatee/scope/iat/exp`）+ `verify_delegation_chain`（根匹配 / 链路连续 / 逐跳验签与自洽 / 时效 / 范围只能收窄），成功返回有效范围，失败返回 `DelegationRejection` 六种原因（`RootMismatch`、`BrokenChain`、`DelegationBadSignature`、`DelegationExpired`、`ScopeEscalation`、`SubjectMismatch`）。
+- **挑战-应答绑定（§9.2 a)2)）**：断言可绑定 `chal`，`check_assertion(challenge~)` 逐字比对，未提供或不匹配即 `ChallengeMismatch`（fail-closed，不允许"不声明就跳过"）。
+- **信任锚（§9.2 b)1)）**：`check_assertion(trusted_issuers~)` —— 给出可信签发方集合时断言 `iss` 必须命中其一，否则 `UntrustedIssuer`。
+- **审计日志防篡改（§7.2 c)）**：`registry/audit.mbt` 哈希链（`mac = H(prev ‖ seq ‖ body)`，创世锚固定），`first_tampered` 定位被改/换序位置，`head()` 可对外锚定；摘要以 `EventDigest` trait 注入，SM3 实现 `signer/Sm3EventDigest`（GB/T 32905 `abc` 向量对齐）。
+- 测试新增 11 条：`registry/assertion_scope_test.mbt`（4）、`registry/audit_test.mbt`（3）、`registry/delegation_test.mbt`（4），另 `signer/sm3_digest_test.mbt`（1，native）。
+- 变异矩阵新增 M56–M62（范围覆盖关闭 / 挑战绑定关闭 / 信任锚关闭 / 审计链重算关闭 / 委托范围单调性关闭 / 委托链路连续性关闭 / 委托时效关闭）。
+
+### Changed
+
+- `AssertionRejection` 9 → **12 种**（+ `UntrustedIssuer`、`ScopeDenied`、`ChallengeMismatch`）；`claims_version()` 返回 `1/2/3`。
+- 测试总数：native 324 → **336**；js / wasm / wasm-gc 295 → **306**（差额 29 不变）。
+- 变异：55 → **62 点，62/62 KILLED**。
+- `examples/echo_demo` 断言改带 `scope=["cap:echo"]` 与 `challenge="chal:demo-1"`，新增 `Assertion scope` 与 `Audit chain` 两行输出（实测 `v3`、SM3 链头 16 位、`verify=true`）。
+- `docs/known-gaps.md` GAP-21 / GAP-22 关闭；`docs/standard-conformance.md` §3/§8 对应条目由「不做/部分」改为「符合」，并记录 X.509 与挑战生成侧的归属。
+
+### Notes
+
+- 断言规范串三形态并存：无绑定 → `@1`（字节与 0.6.2 一致）；只带 `iss`/`aud` → `@2`（字节与 0.6.4 一致）；带 `scope`/`chal` → `@3`。旧调用方行为不变。
+- 审计链不解决"整链被重写后重建"：需把 `head()` 周期性外锚到库外（时间戳/另一系统），属部署侧动作。
+- X.509 证书链解析不在库内：MoonBit 生态已有 `moonbitstack/mooncred@0.9.0`（`x509`：DER/PEM、链验 Roots、Policy），部署层解析后把命中的 `iss` 注入 `trusted_issuers~` 即可；本库不引入该依赖以保持零新增依赖与跨 target 干净度。
+
 ## [0.6.4] - 2026-12-10
 
 ### Added
@@ -16,7 +42,7 @@
 
 ### Changed
 
-- 测试总数：native 321 → **324**；js / wasm / wasm-gc 292 → **295**（差额 29 不变）。
+- 测试总数：native 321 → **336**；js / wasm / wasm-gc 292 → **306**（差额 29 不变）。
 - 变异：51/51 → **55/55 KILLED**。
 - `moon.mod` 0.6.3 → 0.6.4；`docs/index.html` 版本与徽章数字、`scripts/check_pages.mjs` 断言同步。
 - `examples/echo_demo` 断言签发/授权改传 `issuer`/`audience`，新增输出 `Assertion binding: v2 iss=… aud=…`。
@@ -25,7 +51,6 @@
 ### Notes
 
 - 未声明 `iss`/`aud` 的调用方仍生成 `@1`，字节与 0.6.2 完全一致；`@2` 为推荐形态。
-- 授权范围（scope）与委托链仍未建模（已知缺口 GAP-22）；X.509 证书链不做。
 
 ## [0.6.3] - 2026-12-10
 

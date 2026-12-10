@@ -14,7 +14,7 @@
 | ③ 会话授权衔接 | 校验断言后把会话与该主体绑定；断言不得跨会话或重放 | `TokenRegistry::authorize_session`（内部复用 `check_assertion`） | 断言、`&AssertionSigner`、`session_id`、`now` | `Bool`；`assertion_seq` 递增、nonce 记入 `used_nonces`；失败发 `RegistryEvent::AuthorizationDenied` |
 
 `diagnose_assertion` 与 `authorize_session` 走同一条判定路径，但返回
-`AssertionRejection`（九种：签名 / 过期 / 未登记 / 非活跃 / 会话 / 世代 / 重放 / 签发方 / 受众），用于可观测的拒绝归因。
+`AssertionRejection`（**十二种**：签名 / 过期 / 未登记 / 非活跃 / 会话 / 世代 / 重放 / 签发方 / 受众 / 信任锚外签发方 / 范围越界 / 挑战不匹配），用于可观测的拒绝归因。
 
 ## 2. 断言要素对照
 
@@ -44,11 +44,32 @@ nonce=<主体 URN>#<序号>
 iat=<签发时刻，秒>
 exp=<失效时刻，秒>
 epoch=<签发时的授权世代>
+result=success
+```
+
+```
+# 再声明 scope/chal：升版到 @3（0.7.0），四行都进签名范围
+gbz185.3/assertion@3
+subject=<主体 URN>
+aic=<AIC 身份码 或 ->
+iss=<签发方 URN>
+aud=<受众 URN>
+scope=<能力标识，逗号分隔；"*" 为全量>
+chal=<挑战值原文，可为空>
+session=<会话 ID>
+nonce=<主体 URN>#<序号>
+iat=<签发时刻，秒>
+exp=<失效时刻，秒>
+epoch=<签发时的授权世代>
+result=success
 ```
 
 | 要素 | 规范串字段 | 结构体字段 / 来源 | 校验点 | 违反时的拒绝原因 |
 | --- | --- | --- | --- | --- |
-| 断言类型与版本 | `gbz185.3/assertion@1` / `@2` | `claims()` 首行；`claims_version()` 返回 1 或 2 | 版本由是否声明 `iss`/`aud` 决定，二者互斥；改任一字段都会改变签名 | `BadSignature`（完整性不符） |
+| 断言类型与版本 | `gbz185.3/assertion@1` / `@2` / `@3` | `claims()` 首行；`claims_version()` 返回 1 / 2 / 3 | 三形态互斥且由字段决定：无绑定 `@1`、只有 iss/aud `@2`、带 scope 或 chal `@3`；改任一字段都会改变签名（字节口径：`@1` 同 0.6.2、`@2` 同 0.6.4） | `BadSignature`（完整性不符） |
+| 授权范围 | `scope`（仅在 `@3`） | `issue_assertion(scope=[…])` → `AuthAssertion.scope` | 请求范围必须是授予范围的子集（`scope_covers`，`"*"` 为全量；空请求不限制） | `ScopeDenied` |
+| 挑战值 | `chal`（仅在 `@3`） | `issue_assertion(challenge="…")` → `AuthAssertion.challenge` | 断言自带 `chal` 时必须逐字相等；未提供即拒（fail-closed） | `ChallengeMismatch` |
+| 信任锚 | 无独立字段（用 `iss`） | `check_assertion(trusted_issuers=[…])` | 给出锚集合时 `iss` 必须命中其一 | `UntrustedIssuer` |
 | 主体标识 | `subject` | `AuthAssertion.subject_urn` ← `issue_assertion` 的 `urn` | 必须已 `register`；`revoke` 后条目移除，视同未登记 | `UnknownSubject` |
 | 主体身份码 | `aic` | `AuthAssertion.aic` ← 注册时 `AgentNode` 的 AIC | 仅作携带与展示，不参与裁决 | —（未登记时为 `-`） |
 | 签发方绑定 | `iss`（仅 `@2`） | `issue_assertion(issuer=…)` → `AuthAssertion.issuer` | 断言自带 `iss` 时，调用方必须显式传 `issuer` 且逐字相等 | `IssuerMismatch` |

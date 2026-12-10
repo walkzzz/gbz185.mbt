@@ -74,6 +74,8 @@ fn main {
     ttl=300L,
     issuer=session.local_urn(),
     audience=session.remote_urn(),
+    scope=["cap:echo"],
+    challenge="chal:demo-1",
   ) catch {
     _ => panic()
   }
@@ -88,6 +90,23 @@ fn main {
   println(
     "Assertion binding: v\{assertion.claims_version()} iss=\{assertion.issuer()} aud=\{assertion.audience()}",
   )
+  // 范围与挑战值也进规范串：版本升 @3（GB/Z 185.3 §9.2 a)2 / b)3）
+  println(
+    "Assertion scope: scope=\{@registry.scope_text(assertion.scope())} chal=\{assertion.challenge()}",
+  )
+  // 审计哈希链（§7.2 c)）：SM3 链式摘要，任一记录被改都会在 first_tampered 暴露
+  let audit = @registry.AuditChain::new()
+  let _ = audit.append(
+    @sm2_assertion.demo_digest(),
+    "assert:\{assertion.subject_urn()}",
+  )
+  let _ = audit.append(
+    @sm2_assertion.demo_digest(),
+    "authorize:\{assertion.session_id()}",
+  )
+  println(
+    "Audit chain: entries=\{audit.len()} head=\{audit.head()[:16]} verify=\{audit.verify(@sm2_assertion.demo_digest())}",
+  )
   let authorized = @registry.TokenRegistry::authorize_session(
     registry,
     assertion,
@@ -96,6 +115,8 @@ fn main {
     now=1001L,
     issuer=session.local_urn(),
     audience=session.remote_urn(),
+    scope=["cap:echo"],
+    challenge="chal:demo-1",
   ) catch {
     _ => panic()
   }

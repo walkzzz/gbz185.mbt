@@ -1,3 +1,9 @@
+///|
+/// 审计链演示用摘要（SM3）。
+pub fn demo_digest() -> @signer.Sm3EventDigest {
+  @signer.Sm3EventDigest::new()
+}
+
 // GB/Z 185.3 §9 的可运行范例：用 sm 包的 SM2 真签名保护身份鉴别断言。
 // Runnable example for GB/Z 185.3 §9: identity-authentication assertions protected
 // by a real SM2 signature (signer/Sm2AssertionSigner) instead of a placeholder MAC.

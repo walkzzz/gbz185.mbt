@@ -408,6 +408,55 @@ let mutations : Array[Mutation] = [
     new_sub: "result=ok",
     desc: "@2 authentication result value mutated",
   },
+  {
+    id: "M56",
+    file: "registry/assertion.mbt",
+    old_sub: "if !scope_covers(assertion.scope, scope) {",
+    new_sub: "if false {",
+    desc: "scope coverage check removed (out-of-scope request accepted)",
+  },
+  {
+    id: "M57",
+    file: "registry/assertion.mbt",
+    old_sub: "if assertion.challenge != \"\" && assertion.challenge != challenge {",
+    new_sub: "if false {",
+    desc: "challenge-response binding removed (stale/foreign challenge accepted)",
+  },
+  {
+    id: "M58",
+    file: "registry/assertion.mbt",
+    old_sub: "if trusted_issuers.length() > 0 {",
+    new_sub: "if false {",
+    desc: "trust anchor check removed (untrusted issuer accepted)",
+  },
+  {
+    id: "M59",
+    file: "registry/audit.mbt",
+    old_sub: "if e.mac != audit_mac(digest, e.prev, e.seq, e.body) {",
+    new_sub: "if false {",
+    desc: "audit hash-chain recomputation removed (tampered log passes verify)",
+  },
+  {
+    id: "M60",
+    file: "registry/delegation.mbt",
+    old_sub: "if !first && !scope_subset(link.scope, effective) {",
+    new_sub: "if false {",
+    desc: "delegation scope monotonicity removed (privilege amplification)",
+  },
+  {
+    id: "M61",
+    file: "registry/delegation.mbt",
+    old_sub: "} else if link.delegator != expected {",
+    new_sub: "} else if false {",
+    desc: "delegation chain continuity removed (grafted hop accepted)",
+  },
+  {
+    id: "M62",
+    file: "registry/delegation.mbt",
+    old_sub: "if now - skew > link.expires_at {",
+    new_sub: "if false {",
+    desc: "delegation expiry check removed (stale delegation accepted)",
+  },
   ]
 
 ///|
@@ -446,7 +495,7 @@ async fn main {
     "registry/registry.mbt", "registry/assertion.mbt", "discovery/discovery.mbt",
     "tooling/tooling.mbt", "control/card.mbt", "control/budget.mbt", "control/retry.mbt",
     "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
-    "sm/errors.mbt",
+    "sm/errors.mbt", "registry/audit.mbt", "registry/delegation.mbt", "registry/scope.mbt",
   ]
   let sources : Map[String, String] = Map([])
   for f in files {

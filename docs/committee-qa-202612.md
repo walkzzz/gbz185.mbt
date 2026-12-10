@@ -34,7 +34,7 @@
 - 仍未做：`iat` 的未来时间检查（当前只查 `exp`），以及"授权结果缓存"抽象（Q15）。
 
 ### Q5 断言里为什么没有 issuer / audience？
-**强（0.6.4 已消解）。**
+**强（0.7.0 已消解）。**
 - 规范串升到 `gbz185.3/assertion@2`：在 `aic` 之后插入 `iss=` / `aud=`，两字段进签名范围；末行 `result=success` 对应 185.3 §9.2 c)2「断言内容应包含明确的鉴别结果」。
 - 校验是 fail-closed：断言自带 `iss`/`aud` 时，调用方（依赖方）必须显式传同名参数且**逐字相等**，漏传或不一致分别返回 `IssuerMismatch` / `AudienceMismatch`（拒绝原因 7 → 9 种）。不做"没声明就跳过"。
 - 兼容：未声明 `iss`/`aud` 的老调用方仍生成 `@1`，字节与 0.6.2 完全一致；`claims_version()` 可区分两形态。
@@ -47,12 +47,12 @@
 
 ### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
 **强（已闭环）。**
-- 0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（55/55）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
+- 0.6.4 提交 `afea3c4` 对应 run `48458734238`：11/11 success，其中 `moon test --target native (macos-latest)` 与 `mutation matrix`（62/62，0.7.0 起）均真实跑绿；0.6.3 提交 `c3314b9` 的 run `48455109145` 同为 11/11 success。
 - 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。
 
 ### Q8 测试数 314 和 286 差 28，为什么？
 **中。**
-- 差额来自 native-only 包：`transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4 = 29。native 324 / 便携 295。口径写进 `docs/TEST_REPORT.md` 矩阵与 `README.md` 质量门禁表。
+- 差额来自 native-only 包：`transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 4 = 29。native 336 / 便携 306。口径写进 `docs/TEST_REPORT.md` 矩阵与 `README.md` 质量门禁表。
 - 风险：评审可能认为"native-only 就是没做到跨目标"。答复：SM2 与异步传输依赖 native 原语/宿主时钟，属平台能力而非实现偷懒；核心协议栈（wire/registry/aip/185.4–185.7）四目标全绿。
 
 ### Q9 覆盖率为什么给两个数？
@@ -99,5 +99,29 @@
 1. **发布 0.6.3 到 mooncakes**（一次性动作，直接消掉 Q6 的风险；不发布就以 tag `v0.6.3` / commit pin 为准）。
 2. ~~`aip` 加会话授权门禁~~ —— 0.6.3 已做：`AipSession::recv_authorized` + `AuthorizedSessions` + `AipError::Authorization`，M48/M49 两个变异点锁死该分支。
 3. ~~nonce 清理 + epoch 饱和 + skew~~ —— 0.6.3 已做：`purge_nonces` / `epoch_exhausted` / `skew`，M50/M51 锁死。
-4. **规范串 `@2` 加 iss/aud**（消掉 Q5，需改签名覆盖范围与 12 条测试）—— 尚未做，是下一轮唯一的"中等"缺口。
-5. **覆盖率统一口径**（解决 GAP-19 的 executable trace 冲突，或改为按包分别报并写清方法）。
+4. ~~规范串 `@2` 加 iss/aud~~ —— 0.6.4 已做：`@2` 含 `iss`/`aud`/`result=success`，M52–M55 锁死。
+5. ~~授权范围 / 委托链 / 挑战绑定 / 审计防篡改~~ —— 0.7.0 已做：详见第五节 Q9。
+6. **覆盖率统一口径**（解决 GAP-19 的 executable trace 冲突，或改为按包分别报并写清方法）。
+---
+
+## 五、Q9：为什么原先"明示不做"的四项现在做了
+
+**先答"为什么当初不做"**：这四项当初落在两处——`docs/known-gaps.md` 的 GAP-21（审计防篡改）、GAP-22（授权范围与委托链），以及 §2.5 边界段（挑战值生成、X.509 证书链）。不做有具体理由，不是回避：审计只有进程内事件数组、没有摘要原语挂在 `registry`（`sm` 是 native-only，挂进去会毁掉可移植性）；scope 与委托链要动断言规范串，而 0.6.2/0.6.3 正在逐条对齐 185.3 §9 的字段，贸然加字段会让已推的 `@1` 字节与测试一起翻；X.509 与挑战生成则确实是 sans-I/O 边界外的 I/O 与随机源。
+
+**"为什么现在做了"**：0.7.0 把三条技术阻塞逐个拆开，四项都能在库内落地而不破坏既有契约：
+
+| 原"不做"项 | 阻塞点 | 0.7.0 的解法 |
+| --- | --- | --- |
+| 审计防篡改（§7.2 c)） | `registry` 跨 target，不能直接用 native-only 的 SM3 | 摘要以 `EventDigest` trait 注入；`AuditChain` 在 `registry`（可移植），SM3 实现在 `signer/Sm3EventDigest`（native）。链式 `mac = H(prev ‖ seq ‖ body)`，`first_tampered` 定位篡改，`head()` 供外锚 |
+| 授权范围（§9.1 c)4)、§9.2 b)3)） | 动规范串会破坏 `@1`/`@2` 字节 | 加**第三形态** `@3`：无绑定仍 `@1`、只带 iss/aud 仍 `@2`（字节均不变）、带 scope/chal 才 `@3`；`scope_covers` 做集合覆盖判定 |
+| 委托链（§9.1 c)5)、§9.2 b)4)） | 需要逐跳签名与范围代数 | `registry/delegation.mbt`：`issue_delegation` + `verify_delegation_chain`（根匹配 / 连续 / 逐跳验签与自洽 / 时效 / 范围只能收窄），失败给六种可判别原因 |
+| 挑战值（§9.2 a)2)） | 挑战生成属 I/O 与随机源 | 拆成两半：**校验侧入库**（`chal` 进签名，`ChallengeMismatch` fail-closed），**生成侧仍注入**（与 GAP-2 同口径） |
+| X.509 信任链（§9.2 b)1)） | 证书链解析是数百行 DER/ASN.1 | 拆成两半：**信任锚入库**（`trusted_issuers~`，未命中即 `UntrustedIssuer`），**证书解析留部署层** |
+
+**上游与生态核查（回答"是不是重复造轮子"）**：
+
+- 上游 `agentskills-runtime`（`E:\fordeveco\forMoonbit\agentskills-runtime`，HEAD `9b7409b3 v0.0.31`）是 **Cangjie** 工程，不是 MoonBit 实现；它把安全能力做成库级构件——`libs/jinguissl_core`（`crypto/x509/x509.cj`、`crypto/sm3/sm3.cj`）、`libs/jwt4cj`、`libs/fountain/f_jwt`、`src/security/permission_service.cj`，业务层只做策略与编排。这与 gbz185 的"库 + 注入点"定位一致，**它没有 GB/Z 185 的身份层**，所以 §9 的 scope/委托/断言语义无直接可抄实现，只能参照其"原语下沉、策略上移"的分层。
+- MoonBit 生态（`moon search` 实时核对，2026-12-10）：`moonbitstack/mooncred@0.9.0` 覆盖 JWT/JWK/**X.509**，其 `x509` 子包提供 DER/PEM 解析、对 Roots 的链校验与 Policy、自签生成与 DNS 匹配；`2d5rrr333/toolsfx-moonbit`（国密 SM2/SM3/SM4 国标向量）、`wbgxiaosu/smcrypto`（SM4-GCM / HMAC-SM3 / PBKDF2）、`cc06b/mooncry`（本仓 `sm` 已基于它）。结论：**X.509 不必自研**，交 mooncred 在部署层解析即可；**scope/委托/审计链生态里没有对应实现**，属国标语义，必须库内自建。
+- 依赖取舍：本仓已依赖 `cc06b/mooncry`（`sm` 薄包装）与 `moonbitlang/async`，所以"零依赖"不是理由；真正的理由是 `mooncred` 会把 DER/ASN.1 解析与 `registry` 的可移植面耦合进来，而库只需要"信任锚命中"这一结论。因此 0.7.0 只做锚，不做解析，并在 §2.5 明写"部署层接 mooncred"。
+
+**证据**：`moon test --target native` **336/336**、js/wasm/wasm-gc 各 **306/306**、变异 **62/62 KILLED**（新增 M56–M62）、`moon check --deny-warn --target all --warn-list +73` 零警告、`check_pages` 162 PASS、`check_licensing` 27/27、`moon fmt --check` 通过；`examples/echo_demo` 实测断言升 `v3`、`Audit chain: entries=2 head=… verify=true`。

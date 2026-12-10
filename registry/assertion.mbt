@@ -36,6 +36,12 @@ pub(all) enum AssertionRejection {
   IssuerMismatch
   // 断言自带受众（aud）但调用方未声明/声明不一致
   AudienceMismatch
+  // 断言签发方不在调用方给出的可信锚集合内（§9.2 b)1 信任链落点）
+  UntrustedIssuer
+  // 请求范围超出断言授予范围（§9.2 b)3）
+  ScopeDenied
+  // 断言绑定了挑战值，但挑战值不匹配/未提供（§9.2 a)2）
+  ChallengeMismatch
 }
 
 ///|
@@ -58,6 +64,10 @@ pub(all) struct AuthAssertion {
   // 签发方（谁签的断言）与受众（断言给谁用）；空串表示未绑定，见 `assertion_claims`
   priv issuer : String
   priv audience : String
+  // 授予的授权范围（空数组 = 未声明，不做范围校验）
+  priv scope : Array[String]
+  // 绑定的挑战值（空串 = 未绑定；用于 §9.2 a)2 的挑战-应答绑定）
+  priv challenge : String
   priv claims : String
   priv mac : String
 }
@@ -67,10 +77,13 @@ pub(all) struct AuthAssertion {
 ///
 /// 两个版本（**同一断言只会落在其中一个**）：
 /// - `gbz185.3/assertion@1`：未声明 `iss`/`aud` 时的历史格式，字节与 0.6.2 完全一致；
-/// - `gbz185.3/assertion@2`：声明了 `iss`/`aud` 时追加 `iss=`/`aud=` 两行（位于 `aic` 之后），
-///   避免空值参与签名造成"`iss=` 与无 `iss`"不可区分；末行 `result=success` 是
-///   GB/Z 185.3 §9.2 c)2「断言内容应包含明确的鉴别结果」的落点——本库只签发成功断言，
-///   失败以 `AssertionRejection` + `AuthenticationDenied`/`AuthorizationDenied` 事件表达。
+/// - `gbz185.3/assertion@2`：只声明 `iss`/`aud` 时追加两行（位于 `aic` 之后），
+///   字节与 0.6.4 完全一致；
+/// - `gbz185.3/assertion@3`：再声明 `scope`/`chal` 时使用（顺序：iss、aud、scope、chal），
+///   `scope` 为逗号分隔、`chal` 为挑战值原文；末行仍为 `result=success`
+///   （GB/Z 185.3 §9.2 c)2「断言内容应包含明确的鉴别结果」）。
+///   本库只签发成功断言，失败以 `AssertionRejection` +
+///   `AuthenticationDenied`/`AuthorizationDenied` 事件表达。
 fn assertion_claims(
   urn : String,
   aic : String,
@@ -81,11 +94,16 @@ fn assertion_claims(
   epoch : Int32,
   issuer : String,
   audience : String,
+  scope : Array[String],
+  challenge : String,
 ) -> String {
-  if issuer == "" && audience == "" {
-    "gbz185.3/assertion@1\nsubject=\{urn}\naic=\{aic}\nsession=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
+  let tail = "session=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
+  if issuer == "" && audience == "" && scope.length() == 0 && challenge == "" {
+    "gbz185.3/assertion@1\nsubject=\{urn}\naic=\{aic}\n\{tail}"
+  } else if scope.length() == 0 && challenge == "" {
+    "gbz185.3/assertion@2\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\n\{tail}\nresult=success"
   } else {
-    "gbz185.3/assertion@2\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\nsession=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}\nresult=success"
+    "gbz185.3/assertion@3\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\nscope=\{scope_text(scope)}\nchal=\{challenge}\n\{tail}\nresult=success"
   }
 }
 
@@ -137,12 +155,29 @@ pub fn AuthAssertion::audience(self : AuthAssertion) -> String {
 }
 
 ///|
-/// 规范串版本（`1` = 只在 claims 里出现 `@1`，`2` = 带 iss/aud）
+/// 授予范围（空数组表示未声明；声明后由 `check_assertion` 的 `scope~` 做覆盖判定）
+pub fn AuthAssertion::scope(self : AuthAssertion) -> Array[String] {
+  self.scope
+}
+
+///|
+/// 绑定的挑战值（空串表示未绑定）
+pub fn AuthAssertion::challenge(self : AuthAssertion) -> String {
+  self.challenge
+}
+
+///|
+/// 规范串版本（`1` = 无绑定；`2` = 仅 iss/aud；`3` = 含 scope/chal）
 pub fn AuthAssertion::claims_version(self : AuthAssertion) -> Int32 {
-  if self.issuer == "" && self.audience == "" {
+  if self.issuer == "" &&
+    self.audience == "" &&
+    self.scope.length() == 0 &&
+    self.challenge == "" {
     1
-  } else {
+  } else if self.scope.length() == 0 && self.challenge == "" {
     2
+  } else {
+    3
   }
 }
 
@@ -186,6 +221,8 @@ pub fn TokenRegistry::issue_assertion(
   ttl~ : Int64 = 300L,
   issuer~ : String = "",
   audience~ : String = "",
+  scope~ : Array[String] = [],
+  challenge~ : String = "",
 ) -> AuthAssertion raise RegistryError {
   match self.entries.get(urn) {
     Some(e) =>
@@ -220,6 +257,8 @@ pub fn TokenRegistry::issue_assertion(
           epoch,
           issuer,
           audience,
+          scope,
+          challenge,
         )
         let assertion = {
           subject_urn: urn,
@@ -231,6 +270,8 @@ pub fn TokenRegistry::issue_assertion(
           epoch,
           issuer,
           audience,
+          scope,
+          challenge,
           claims,
           mac: signer.sign(claims),
         }
@@ -255,6 +296,9 @@ pub fn TokenRegistry::check_assertion(
   skew~ : Int64 = 0L,
   issuer~ : String = "",
   audience~ : String = "",
+  scope~ : Array[String] = [],
+  challenge~ : String = "",
+  trusted_issuers~ : Array[String] = [],
 ) -> Result[Unit, AssertionRejection] {
   // 自洽性（185.3 §9.2 c)1 防篡改）：鉴定字段重算的规范串必须与签名覆盖串逐字一致，
   // 否则「字段被改、claims 未变」仍能验签通过（未签名字段等于可伪造）。
@@ -268,6 +312,8 @@ pub fn TokenRegistry::check_assertion(
     assertion.epoch,
     assertion.issuer,
     assertion.audience,
+    assertion.scope,
+    assertion.challenge,
   )
   if canonical != assertion.claims {
     return Err(BadSignature)
@@ -281,6 +327,27 @@ pub fn TokenRegistry::check_assertion(
   }
   if assertion.audience != "" && assertion.audience != audience {
     return Err(AudienceMismatch)
+  }
+  // 信任锚（§9.2 b)1）：给出可信签发方集合时，断言 iss 必须命中其一（fail-closed）
+  if trusted_issuers.length() > 0 {
+    let mut anchored = false
+    for t in trusted_issuers {
+      if t == assertion.issuer {
+        anchored = true
+        break
+      }
+    }
+    if !anchored {
+      return Err(UntrustedIssuer)
+    }
+  }
+  // 挑战-应答绑定（§9.2 a)2）：断言自带 chal 时必须逐字相等
+  if assertion.challenge != "" && assertion.challenge != challenge {
+    return Err(ChallengeMismatch)
+  }
+  // 授权范围（§9.2 b)3）：请求范围必须被授予范围覆盖
+  if !scope_covers(assertion.scope, scope) {
+    return Err(ScopeDenied)
   }
   if now - skew > assertion.expires_at {
     return Err(Expired)
@@ -315,6 +382,9 @@ pub fn TokenRegistry::authorize_session(
   skew~ : Int64 = 0L,
   issuer~ : String = "",
   audience~ : String = "",
+  scope~ : Array[String] = [],
+  challenge~ : String = "",
+  trusted_issuers~ : Array[String] = [],
 ) -> Bool raise RegistryError {
   if self.entries.get(assertion.subject_urn) is None {
     raise UnknownAgent(assertion.subject_urn)
@@ -322,7 +392,17 @@ pub fn TokenRegistry::authorize_session(
   // 先按到期时刻清掉历史 nonce：表大小上界 = 「当前仍在有效期内的断言数」
   let _ = self.purge_nonces(now~)
   let verdict = match
-    self.check_assertion(assertion, signer, now~, skew~, issuer~, audience~) {
+    self.check_assertion(
+      assertion,
+      signer,
+      now~,
+      skew~,
+      issuer~,
+      audience~,
+      scope~,
+      challenge~,
+      trusted_issuers~,
+    ) {
     Ok(_) =>
       if assertion.session_id != session_id {
         Err(SessionMismatch)
@@ -356,9 +436,22 @@ pub fn TokenRegistry::diagnose_assertion(
   skew~ : Int64 = 0L,
   issuer~ : String = "",
   audience~ : String = "",
+  scope~ : Array[String] = [],
+  challenge~ : String = "",
+  trusted_issuers~ : Array[String] = [],
 ) -> Result[Unit, AssertionRejection] {
   match
-    self.check_assertion(assertion, signer, now~, skew~, issuer~, audience~) {
+    self.check_assertion(
+      assertion,
+      signer,
+      now~,
+      skew~,
+      issuer~,
+      audience~,
+      scope~,
+      challenge~,
+      trusted_issuers~,
+    ) {
     Ok(_) =>
       if assertion.session_id != session_id {
         Err(SessionMismatch)

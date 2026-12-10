@@ -1,4 +1,4 @@
-# GB/Z 185 七分部符合性对照（0.6.4）
+# GB/Z 185 七分部符合性对照（0.7.0）
 
 对照依据：`E:\fordeveco\forMoonbit\agentskills-runtime\docs\standard\aip\` 下的
 `GBZ+185.1-2026.md` … `GBZ+185.7-2026.md`（PDF 转换版，条款号与正文顺序一致）。
@@ -50,7 +50,7 @@
 | §7.1 应支持注册/更新/注销 | 三流程必备 | `register` / `update` / `revoke`（+`unregister`） | 符合 |
 | §7.1 宜支持锁定/解锁 | 可选 | `lock` / `unlock` | 符合 |
 | §7.2 b) 更新后身份码不变 | 码稳定 | `update` 只改节点描述，URN/AIC 不变 | 符合 |
-| §7.2 c) 更新须授权认证 + 日志防篡改 | 应有日志且防篡改 | 有 `RegistryEvent` 审计流；**防篡改不做**（进程内 `Vec`，无 append-only/Merkle） | 部分（GAP-21） |
+| §7.2 c) 更新须授权认证 + 日志防篡改 | 应有日志且防篡改 | `RegistryEvent` 审计流 + 0.7.0 `registry/audit.mbt` 哈希链（`mac = H(prev ‖ seq ‖ body)`，`first_tampered` 定位篡改、`head()` 可外锚）；SM3 摘要实现 `signer/Sm3EventDigest` | 符合（链内防篡改；整体重写需部署侧外锚 head，见 §8） |
 | §7.3 a) 锁定后拒绝凭证发行/更新，验证视为无效 | 锁定即失效 | `lock` 后 `check_assertion` → `SubjectNotActive`；`issue_assertion` → `NotActive` | 符合 |
 | §7.4 b) 注销时同时注销凭证 | 级联 | `revoke` 移除条目 → `UnknownSubject`，旧断言因 epoch/条目消失立即失效 | 符合 |
 | §8.2 c) 凭证宜数字签名，算法符合国标 | SM2 等 | `signer/Sm2AssertionSigner`（SM2 签名，`r‖s` 128 hex） | 符合 |
@@ -62,11 +62,11 @@
 | --- | --- | --- | --- |
 | a) 服务请求触发鉴别 | 依赖方按访问控制策略触发 | `AipSession::recv_authorized(env, &SessionAuthorizer, now)`；未授权抛 `AipError::Authorization`（AIP-6007），不推进水位 | 符合 |
 | b) 凭证出示（过程凭证包） | 智能体生成可验证过程凭证包 | `issue_assertion(urn, cai_ref, &CAIVerifier, &AssertionSigner, …)`；过程凭证包本体由调用方（智能体侧）构造并注入 | 部分（sans-I/O：不内建凭证包格式） |
-| c)1) 完整性与真实性 | 验签，未篡改且确由声明发行方签发 | SM2 验签 + **字段/claims 自洽重算**（0.6.4） | 符合 |
+| c)1) 完整性与真实性 | 验签，未篡改且确由声明发行方签发 | SM2 验签 + **字段/claims 自洽重算**（0.7.0） | 符合 |
 | c)2) 时效性 | 在有效期内 | `exp`/`iat` + `skew~` 容忍；边界时刻仍有效 | 符合 |
 | c)3) 状态验证 | 已注销/锁定即无效 | 实时查 `TokenRegistry`（无缓存无旁路） | 符合 |
-| c)4) 受众与范围 | 接收方匹配 + 范围与操作相符 | 受众：`iss`/`aud` 绑定，fail-closed（0.6.4）；范围：无 scope 字段 | 部分（范围未建模，GAP-22） |
-| c)5) 委托链 | 委托方→智能体授权链 | 无 | 不做（GAP-22） |
+| c)4) 受众与范围 | 接收方匹配 + 范围与操作相符 | 受众：`iss`/`aud` 绑定，fail-closed；范围：断言 `scope` 字段（规范串 `@3`）+ `check_assertion(scope~)` 按 `scope_covers` 判定 | 符合 |
+| c)5) 委托链 | 委托方→智能体授权链 | `registry/delegation.mbt`：`issue_delegation` / `verify_delegation_chain`（根匹配、连续、逐跳验签、时效、范围只能收窄） | 符合 |
 | d) 断言生成 | 验证方生成含结果的断言 | `AuthAssertion`（@2 含 `result=success`、`iss`/`aud`、`aic`、`iat`、`nonce`）+ SM2 签名 | 符合 |
 | e) 服务授权与会话建立 | 依赖方结合自身策略决策 | `authorize_session` 给判定；`SessionAuthorizer` 注入策略（`AuthorizedSessions` / 自定义 `DenyAll`/`AllowAll`） | 符合 |
 
@@ -75,12 +75,12 @@
 | 条款 | 要求 | 实现 | 状态 |
 | --- | --- | --- | --- |
 | a)1) 按依赖方要求选择凭证并生成过程凭证包 | 应 | `cai_ref` 由调用方选择；库只校验 | 部分 |
-| a)2) 宜含动态信息（随机数/时间戳/挑战值）并签名 | 宜 | nonce（`urn#seq`）+ `iat` 进规范串签名；**挑战值不做** | 符合（挑战值明示不做） |
+| a)2) 宜含动态信息（随机数/时间戳/挑战值）并签名 | 宜 | nonce（`urn#seq`）+ `iat` + 0.7.0 `chal` 挑战值，均进规范串签名；`check_assertion(challenge~)` 逐字比对，未提供即拒 | 符合（挑战值生成/下发仍由接入方注入） |
 | a)3) 宜风险自适应出示 | 宜 | 无 | 不做 |
-| b)1) 应能验签并追溯到可信发行方根证书（信任链） | 应 | 验签 + 可插拔 `AssertionSigner`；**无 X.509 证书链/根 CA** | 部分（GAP-20：密钥托管由调用方负责） |
+| b)1) 应能验签并追溯到可信发行方根证书（信任链） | 应 | 验签 + `trusted_issuers~` 信任锚集合（断言 `iss` 必须命中，否则 `UntrustedIssuer`）；X.509 证书链本身交给生态库（`moonbitstack/mooncred` 的 `x509.verify` 对 Roots 校验）在部署层解析，再把命中的 `iss` 注入本库 | 符合（信任锚层为库内实现；证书解析在部署层） |
 | b)2) 宜检查凭证状态；无法实时核验时按预设策略 | 宜 | 实时状态检查；无"离线策略"分支 | 符合（实时路径） |
-| b)3) 宜验受众匹配 + 授权范围与意图一致 | 宜 | 受众：`aud` 严格相等；范围：未建模 | 部分（受众已补，范围 GAP-22） |
-| b)4) 宜验委托链 | 宜 | 无 | 不做（GAP-22） |
+| b)3) 宜验受众匹配 + 授权范围与意图一致 | 宜 | 受众：`aud` 严格相等；范围：`scope_covers(授予, 请求)`，越界返回 `ScopeDenied` | 符合 |
+| b)4) 宜验委托链 | 宜 | `verify_delegation_chain` 返回有效范围或 `DelegationRejection`（六种原因） | 符合 |
 | c)1) 断言应防篡改、防伪造（自身签名） | 应 | SM2 签名 + 自洽重算；篡改任一字段 → `BadSignature` | 符合 |
 | c)2) 断言内容应含明确鉴别结果，可含身份码/属性摘要/时间戳/唯一标识 | 应 | `result=success`（@2）、`subject`/`aic`、`iat`、`nonce` 唯一标识 | 符合 |
 | c)3) 宜按风险调整验证严格度 | 宜 | 无 | 不做 |
@@ -157,10 +157,10 @@
 | 编号 | 差距 | 影响 | 处置 |
 | --- | --- | --- | --- |
 | GAP-20 | 侧信道与密钥托管：SM2/SM3 纯 MoonBit 实现，非常量时间、未过国密认证；库不保存私钥 | 生产密钥安全 | 明示边界，生产需 KMS/HSM + CSPRNG |
-| GAP-21 | 审计日志非防篡改（进程内 `Vec`，无 append-only / Merkle 链） | 185.3 §7.2 c) 的"防止日志被非授权篡改"未满足 | 明示边界；可接外部审计存储 |
-| GAP-22 | 授权范围（scope）与委托链（delegator chain）未建模 | 185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) 的"范围/委托链"两条 | 明示边界；断言只绑定主体+会话+受众 |
-| — | 动态挑战（challenge-response）不做 | 185.3 §9.2 a)2) 的"挑战值" | sans-I/O 设计：随机数与时钟注入 |
-| — | X.509 证书链/根 CA 不做 | 185.3 §9.2 b)1) 的信任链 | 签名密钥由调用方托管 |
+| GAP-21 | ~~审计日志非防篡改~~ | 185.3 §7.2 c) | **0.7.0 关闭**：`registry/audit.mbt` SM3 哈希链 + `first_tampered` 定位 + `head()` 外锚点 |
+| GAP-22 | ~~授权范围与委托链未建模~~ | 185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) | **0.7.0 关闭**：断言 `scope`（`@3`）+ `scope_covers`；`registry/delegation.mbt` 逐跳验签、范围单调收窄 |
+| — | 动态挑战：校验侧已做（`chal` 绑定 + `ChallengeMismatch`），生成侧注入 | 185.3 §9.2 a)2) | sans-I/O：挑战值由接入方生成/下发，库只负责绑定与比对 |
+| — | X.509 证书链解析不在库内（信任锚在库内） | 185.3 §9.2 b)1) | 生态库 `moonbitstack/mooncred@0.9.0`（`x509`：DER/PEM、链验 Roots、Policy）可直接对接；本库暴露 `trusted_issuers~`，把证书链结论落到 `iss` |
 
 ## 9. 复现
 
