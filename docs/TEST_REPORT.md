@@ -66,7 +66,7 @@ moon coverage report -f full_summary
 
 | 文件（仅列存在未覆盖插桩点者） | 覆盖 |
 | --- | --- |
-| `transport_async/mtls.mbt` | 23/33 |
+| `transport_async/mtls.mbt` | 29/33 |
 | `playground/playground.mbt` | 0/256 |
 | `examples/echo_demo/main.mbt` | 0/1 |
 | `examples/echo_demo_lib/demo.mbt` | 0/50 |
@@ -92,9 +92,9 @@ moon coverage report -f full_summary
 | `aip/route.mbt` | 71/72 |
 | `identity/identity.mbt` | 78/79 |
 | `aip/content.mbt` | 118/119 |
-| **全仓合计** | **2428/2891 = 84.0%**（2026-12-10 实测，349 例插桩；GAP-19 修复后首次可整仓复跑） |
+| **全仓合计** | **2434/2891 = 84.2%**（2026-12-10 实测，352 例插桩；GAP-19 修复后首次可整仓复跑） |
 
-排除 `playground`（0/256，交互演示不进测试）后为 **2428/2635 = 92.1%**。
+排除 `playground`（0/256，交互演示不进测试）后为 **2434/2635 = 92.4%**。
 
 剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（51/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，仅剩错误注入分支）、`examples`（67/141，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 11、`delegation` 6）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt`、`registry/scope.mbt` 的未覆盖点为 0–1 个防御臂。见 known-gaps GAP-9 / GAP-16 / GAP-19。
 
@@ -172,7 +172,7 @@ moon coverage report -f full_summary
 | M64 | 挑战 TTL 校验关闭（过期挑战被接受） | registry/challenge | KILLED |
 | M65 | 挑战会话绑定关闭（跨会话重放） | registry/challenge | KILLED |
 
-**结果：killed=65 / survived=0（击杀率 100%）**；基线恢复后 349/349 绿（2026-12-10；M56–M65 逐条复验 + 全量矩阵复跑）。
+**结果：killed=65 / survived=0（击杀率 100%）**；基线恢复后 352/352 绿（2026-12-10；M56–M65 逐条复验 + 全量矩阵复跑）。
 
 变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认为便携目标（224 例），不含 native-only 包（transport_async / sm），2026-12-04 实测 M25–M29 曾全 SURVIVED 后暴露并修复。
 
@@ -235,5 +235,5 @@ moon coverage report -f full_summary
 ## 7. 结论
 
 - 298/298（native）与 276/276（js/wasm/wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-08）。
-- 覆盖率 84.0%（2371/2862 插桩点；排除 playground / transport_async 后 92.1%，2026-12-10 复算；0.6.1 口径：2010/2076 = 96.8%；0.5.0：96.4%；0.5.0-MQ：96.8%；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 39/39 KILLED；29 条证明义务机器可查（20 条已证，9 条待 CI prove）。
+- 覆盖率 84.2%（2371/2862 插桩点；排除 playground / transport_async 后 92.4%，2026-12-10 复算；0.6.1 口径：2010/2076 = 96.8%；0.5.0：96.4%；0.5.0-MQ：96.8%；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 39/39 KILLED；29 条证明义务机器可查（20 条已证，9 条待 CI prove）。
 - 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）；0.6.0 为控制回路增强层（`control/`，纯加法新包，**非 GB/Z 185 条文**，明确标注为受约束的工程增强层）。

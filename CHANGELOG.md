@@ -2,6 +2,22 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.7.3] - 2026-12-10
+
+### Added
+
+- `examples/tls_loopback`：三条 TLS 错误路径用例 —— 对端不是 TLS（纯 TCP 回 400 后关闭，握手失败）、对端握手后直接关闭（不发 close_notify）、对端收帧不读就硬关（RST/FIN 收敛）。
+
+### Changed
+
+- `transport_async/mtls.mbt` 行覆盖 **23/33 → 29/33**：`tls.shutdown` 与 `write`/`read` 失败臂、`recv` 的 `None => None` 分支、`close()` 与 `shutdown()` 的 catch 臂均由真实 TLS 失败路径命中。
+- 全仓 native 行覆盖 **2428/2891 = 84.0% → 2434/2891 = 84.2%**（排除 `playground` 后 92.4%）；native 测试 **349 → 352**（Windows 348 → 349，握手类用例进 `#cfg(not(platform="windows"))`）。
+
+### Tests
+
+- Linux native **352/352**、Windows native **349/349**、js/wasm/wasm-gc 各 **311**；变异矩阵维持 **65/65 KILLED**（错误臂不改变可选变异点）。
+- `docs/review-checklist-202612.md`：新增「驳回意见 → 整改 → 代码位置 → 复现命令 → 证据」自查表。
+
 ## [0.7.2] - 2026-12-10
 
 ### Added

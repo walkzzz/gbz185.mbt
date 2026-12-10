@@ -1,0 +1,92 @@
+# 立项评审自查表（v0.7.3 / 2026-12-10）
+
+本表把初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
+目的是让评审不必读完全部文档即可判定：**驳回的两条意见是否已经在库内闭环，而不是被移出交付范围**。
+
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.7.3` 见 CI 徽章）
+- 申报人：蒋本雄（GitHub `walkzzz`）
+- 版本：`moon.mod` = 0.7.3；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
+- 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
+
+---
+
+## 一、驳回意见 1：把必要的身份鉴别断言流程列为交付范围外
+
+**判定标准**：断言流程必须是库内可调用的实现，有结构、有签名、有判定、有失败诊断，且能被执行证据复现。
+
+| # | 整改动作 | 代码位置 | 复现命令 | 证据 |
+|---|---|---|---|---|
+| 1.1 | 身份鉴别断言结构入库（subject/aic/session_id/nonce/issued_at/expires_at/epoch/iss/aud/scope/challenge/claims@2/mac） | `registry/assertion.mbt` | `moon test registry --target native`（`assertion*_test.mbt` 共 4 个文件） | `docs/standard-conformance.md`（185.3 §9 逐字段对照） |
+| 1.2 | 真国密签名（不是占位 MAC）：SM2 签名 + SM3 摘要，随机源可注入 | `registry/assertion.mbt`、`sm/`、`examples/sm2_assertion/` | `moon test examples/sm2_assertion --target native` | 4 条用例：签发→授权→重放拒绝、异钥 `BadSignature`、篡改 claims 失败、门禁链端到端 |
+| 1.3 | 断言判定（校验即判定，含失败原因枚举） | `registry/assertion.mbt` `TokenRegistry::check_assertion` | `moon test registry --target native` | `registry/assertion_hardening_test.mbt`、`assertion_selfcheck_wbtest.mbt` |
+| 1.4 | 0.6.1「三段式」：凭证验证 → 鉴别断言 → 会话授权 显式拆段 | `registry/assertion.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `docs/standard-conformance.md` 三段式映射 |
+| 1.5 | 0.7.0 把原「明示不做」的四项做进库：scope 收敛、挑战绑定、信任锚、委托链、审计 SM3 哈希链 | `registry/scope.mbt`、`registry/challenge.mbt`、`registry/delegation.mbt`、`registry/audit.mbt` | `moon test registry --target native`（`scope` / `challenge` / `delegation` / `audit` 各有独立测试文件） | 变异点 M52–M55 全部 KILLED（见 3.5） |
+| 1.6 | 0.7.1 挑战**签发侧**（服务端一次性 nonce、过期、绑 session） | `registry/challenge.mbt` | `moon test registry --target native` | `registry/challenge_test.mbt` |
+| 1.7 | 0.7.1 X.509 信任锚**实机验链**（真 PEM 解析、CN/SAN 校验、过期判定） | `examples/x509_anchor/`、`registry/assertion.mbt` | `moon test examples/x509_anchor --target native` | `anchor_test.mbt`；依赖 `moonbitstack/mooncred@0.9.0`（GAP-24 已登记） |
+
+**结论（1）**：断言不再位于交付范围外 —— 结构、签名算法、判定、失败原因、挑战签发、信任锚均在库内，且每条都有可复现命令。
+
+---
+
+## 二、驳回意见 2：注册鉴权接口未完成「过程凭证验证 → 鉴别断言 → 会话授权」衔接
+
+**判定标准**：三个环节必须在同一调用路径上串起来，且**未授权/断言不通过时不得推进会话状态**。
+
+| # | 衔接点 | 代码位置 | 复现命令 | 证据 |
+|---|---|---|---|---|
+| 2.1 | 凭证（过程凭证）→ 断言：`issue_assertion` / `check_assertion` 消费凭证并产出判定 | `registry/assertion.mbt`（`issue_assertion` / `check_assertion`） | `moon test registry --target native` | `assertion_test.mbt` 过期/epoch/重放分支 |
+| 2.2 | 判定 → 会话授权：`TokenRegistry::authorize_session` 产出授权结论 | `registry/assertion.mbt`（`authorize_session`） | `moon test examples/sm2_assertion --target native` | `examples/sm2_assertion/` 可执行演示 |
+| 2.3 | 会话门禁：`AuthorizedSessions::grant/revoke/is_granted/purge` + `SessionAuthorizer` trait | `aip/auth.mbt` | `moon test aip --target native`（`auth_test.mbt` 3 条） | 未授权返回 `AipError::Authorization`，**不推进水位、不计数**（`aip/auth.mbt:105` 文档注释与实现一致） |
+| 2.4 | 门禁接管接收：`AipSession::recv_authorized` 先问授权再走 `recv` 全量校验 | `aip/auth.mbt:105` | `moon test examples/sm2_assertion --target native`（4 条，含 guarded chain） | 用例 `guarded chain: assertion verdict gates aip recv end to end` |
+| 2.5 | 衔接点有传输层落脚：mTLS 通道 + 异步传输真实收发 | `transport_async/mtls.mbt`、`transport_async/transport.mbt`、`examples/tls_loopback/` | `moon test transport_async examples/tls_loopback --target native` | 0.7.2 TCP/TLS 回环；0.7.3 新增 4 条 TLS 错误路径（见 3.4） |
+| 2.6 | 回绕/收尾正确性缺陷已修：`close` 不再丢 TLS 写缓冲 | `transport_async/mtls.mbt` `TlsTcpChannel::shutdown` | `moon test examples/tls_loopback --target native` | GAP-26 已关闭；`close` 保留硬关闭语义并在 doc 注明适用场景 |
+
+**结论（2）**：三环节在 `aip/auth.mbt:105` 与 `registry/assertion.mbt` 上闭环，存在端到端用例与可执行演示，不再只是接口签名。
+
+---
+
+## 三、质量门禁（评审可逐条复核，期望输出已写明）
+
+| # | 命令 | 期望 |
+|---|---|---|
+| 3.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `alert_internal`） |
+| 3.2 | `moon test --target native` | **352/352 passed**（Windows：349/349） |
+| 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **311/311 passed** |
+| 3.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
+| 3.5 | `moon run scripts/mutation_test.mbtx` | **65/65 KILLED**，`survived = 0`，基线自动还原 |
+| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f summary` | 全仓 **2434/2891 = 84.2%**；排除 `playground` 后 **92.4%**（Linux 口径） |
+| 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
+| 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
+| 3.9 | `moon fmt --check` | 无差异 |
+| 3.10 | CI：`.github/workflows/ci.yml` 11 个 job | 0.7.2 提交 `10195f7` → run `48495066124` **11/11 success**；0.7.3 见 tag `v0.7.3` 对应 run |
+
+覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
+
+| 文件 | 覆盖 | 说明 |
+|---|---|---|
+| `transport_async/mtls.mbt` | **29/33** | 剩 3 行：`read` 抛错臂、证书读取异常/缺失两臂（见 4.1） |
+| `transport_async/transport.mbt` | 28/53 | 剩余为同进程内的错误注入臂 |
+| `examples/tls_loopback/tls_loopback.mbt` | 19/25 | 剩 5 行为夹具构造失败的 `panic()` 臂（见 4.2） |
+
+---
+
+## 四、已知边界（主动列出，未做/不可做都在这里）
+
+1. **`mtls.mbt` 剩余 3 行未覆盖**：`read` 失败臂需要内核回 RST；实测对端「握手后不读就硬关」在 Linux 上收敛为干净 EOF（FIN），无法稳定构造 RST，故该行按不可构造处理。证书读取异常 / 证书为 `None` 两行属配置错误的防御臂。
+2. **`tls_loopback.mbt` 剩余 5 行**均为夹具构造失败时的 `panic()`（随机源、证书签发、PEM 写出、监听解析），测试夹具故意不构造失败。
+3. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12 容器；本仓不落盘私钥容器，故握手类用例以 `#cfg(not(platform="windows"))` 排除，Windows 只跑错误路径（GAP-2）。
+4. **形式化证明**：`verify/` 29 条义务中 20 条已机器证明，其余见 GAP-16；未证前不宣称「全部机器证明」。
+5. **侧信道/密钥托管**：SM2/SM3 为纯 MoonBit 实现，未做常量时间与掩码防护，未过国密认证（GAP-20）。
+6. **发布**：`mooncakes` 上最新已发布版本仍为 `0.6.0`；0.6.1–0.7.3 的发布动作由申报人执行，本表仅覆盖仓库与 CI 状态。
+
+---
+
+## 五、评审 5 分钟路径
+
+```bash
+moon check --deny-warn --target all --warn-list +73   # 3.1 零警告
+moon test --target native                             # 3.2 352/352
+moon test examples/sm2_assertion --target native      # 二、1.2/2.4 驳回意见闭环
+```
+
+三条命令全绿，即可认为驳回的两条意见已在库内闭环；其余数字（覆盖率/变异/许可/页面）按第三节逐条复核。

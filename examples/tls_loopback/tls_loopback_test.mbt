@@ -110,3 +110,143 @@ async test "tls: 非法地址得到 AddrInvalid" {
   }
   assert_eq(got, "addr-invalid")
 }
+
+///|
+/// 对端不是 TLS（纯 TCP 回一行 HTTP 错误再关）：握手阶段失败 → ConnectionClosed。
+/// 全平台——服务端不需要证书，Windows 的 schannel 客户端同样会走这条错误路径。
+async test "tls: 对端不是 TLS 时握手失败" {
+  @async.with_task_group(async fn(tg) {
+    let (server, addr) = @tls_loopback.lo_listen()
+    tg.spawn_bg(async fn() {
+      let (tcp, _peer) = server.accept() catch { _ => return }
+      tcp.write("HTTP/1.1 400 Bad Request\r\n\r\n") catch {
+        _ => ()
+      }
+      tcp.close()
+      server.close()
+    })
+    let got = try {
+      let _ = @transport_async.TlsTcpChannel::connect_tls(
+        addr,
+        host="localhost",
+        trust=@tls_loopback.lo_trust,
+      )
+      "connected"
+    } catch {
+      ConnectionClosed(_) => "connection-closed"
+      _ => "other"
+    }
+    assert_eq(got, "connection-closed")
+  })
+}
+
+///|
+/// 对端握手后不发帧就硬关（不发 close_notify）：
+/// `recv_env` 收敛为 None 或被 RST 打断成 ConnectionClosed；
+/// 之后 `send_env` 必须报错而不是静默成功；`shutdown` 在已 EOF 的通道上会抛、
+/// wrapper 要吃掉，`close` 幂等——这条把 mtls 的写失败/读收敛/关闭三条错误臂一起压住。
+#cfg(not(platform="windows"))
+async test "tls: 对端握手后直接关闭" {
+  @tls_loopback.lo_keypair()
+  @async.with_task_group(async fn(tg) {
+    let (server, addr) = @tls_loopback.lo_listen()
+    tg.spawn_bg(async fn() {
+      let (tcp, _peer) = server.accept() catch { _ => return }
+      let tls = tls_serve(tcp) catch {
+        _ => {
+          server.close()
+          return
+        }
+      }
+      // 不读、不写、不发 close_notify，直接硬关（Tls::close 只释放 SSL/CTX，
+      // 底层 Tcp 必须自己关，否则对端读不到 EOF 会一直挂着）
+      tls.close()
+      tcp.close()
+      server.close()
+    })
+    let ch = @transport_async.TlsTcpChannel::connect_tls(
+      addr,
+      host="localhost",
+      trust=@tls_loopback.lo_trust,
+    ) catch {
+      _ => panic()
+    }
+    let env = @tls_loopback.lo_env() catch { _ => panic() }
+    let read_outcome = try {
+      match @transport_async.TlsTcpChannel::recv_env(ch) {
+        Some(_) => "frame"
+        None => "eof"
+      }
+    } catch {
+      ConnectionClosed(_) => "closed"
+      _ => "other"
+    }
+    // 干净 EOF 或 RST 都算"对端已断"，但不允许 panic 或读到伪帧
+    assert_true(read_outcome == "eof" || read_outcome == "closed")
+    // 对端已断：再写必须收敛为 ConnectionClosed，不能静默成功
+    let write_after = try {
+      @transport_async.TlsTcpChannel::send_env(ch, env)
+      "ok"
+    } catch {
+      ConnectionClosed(_) => "closed"
+      _ => "other"
+    }
+    assert_eq(write_after, "closed")
+    // 收尾：shutdown 在 EOF/RST 之后会抛，wrapper 内部吃掉；close 幂等
+    @transport_async.TlsTcpChannel::shutdown(ch)
+    @transport_async.TlsTcpChannel::close(ch)
+  })
+}
+
+///|
+/// 对端收了帧却一直不读、随后硬关：接收缓冲里有未读数据，内核会回 RST，
+/// 客户端 `read_until` 拿到的是错误而不是干净 EOF —— 这条压 `recv_env` 的读失败臂。
+#cfg(not(platform="windows"))
+async test "tls: 对端不读就硬关（RST）" {
+  @tls_loopback.lo_keypair()
+  @async.with_task_group(async fn(tg) {
+    let (server, addr) = @tls_loopback.lo_listen()
+    tg.spawn_bg(async fn() {
+      let (tcp, _peer) = server.accept() catch { _ => return }
+      let tls = tls_serve(tcp) catch {
+        _ => {
+          server.close()
+          return
+        }
+      }
+      // 给客户端留出写帧的窗口，但全程不读 —— 关闭时接收缓冲非空 → RST
+      @async.sleep(300)
+      tls.close()
+      tcp.close()
+      server.close()
+    })
+    let ch = @transport_async.TlsTcpChannel::connect_tls(
+      addr,
+      host="localhost",
+      trust=@tls_loopback.lo_trust,
+    ) catch {
+      _ => panic()
+    }
+    let env = @tls_loopback.lo_env() catch { _ => panic() }
+    let wrote = try {
+      @transport_async.TlsTcpChannel::send_env(ch, env)
+      "ok"
+    } catch {
+      ConnectionClosed(_) => "closed"
+      _ => "other"
+    }
+    assert_eq(wrote, "ok")
+    let read_outcome = try {
+      match @transport_async.TlsTcpChannel::recv_env(ch) {
+        Some(_) => "frame"
+        None => "eof"
+      }
+    } catch {
+      ConnectionClosed(_) => "closed"
+      _ => "other"
+    }
+    // RST 断 → "closed"；个别平台按 FIN 处理 → "eof"。两者都不允许读到伪帧
+    assert_true(read_outcome == "closed" || read_outcome == "eof")
+    @transport_async.TlsTcpChannel::close(ch)
+  })
+}

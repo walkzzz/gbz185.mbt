@@ -68,7 +68,7 @@
 
 **0.7.2：把「异步传输路径没有测试」这条补上**——① 覆盖率报告里 `transport_async/mtls.mbt` 曾 0/29、`transport.mbt` 13/53，原因是这些行全在 `async fn` 内、旧测试块不能 await；新工具链支持 `async test`，于是补 TCP 回环（`transport_e2e_test.mbt`，3 条）与 **TLS 真握手回环**（`examples/tls_loopback`，3 条：握手 + NDJSON 往返 + 对端证书 SHA-256 指纹）。
 
-② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 23/33、`transport.mbt` 28/53，全仓 **2428/2891 = 84.0%**（排除 `playground` 后 92.1%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
+② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 29/33、`transport.mbt` 28/53，全仓 **2434/2891 = 84.2%**（排除 `playground` 后 92.4%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
 **承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。challenge-response 的**结构**（发行 / 一次性消耗 / 限时 / 会话绑定）与 **X.509 锚判定接线**均已在 0.7.1 落地并有测试；仍不承诺在库内实现密码学随机源与证书解析。
 
 ### 2.1 分发合规：Apache-2.0 §4 (a) 正文与 §4 (d) NOTICE
@@ -153,7 +153,7 @@
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
-| 测试     | native **349/349**；js/wasm/wasm-gc 各 **311/311**（差 38，全部来自 native-only 包：`transport_async` 10、`examples/tls_loopback` 3、`sm` 15、`signer` 3、`examples/sm2_assertion` 4、`examples/x509_anchor` 2 等） | `moon test --target <t>`              |
+| 测试     | native **352/352**；js/wasm/wasm-gc 各 **311/311**（差 41，全部来自 native-only 包：`transport_async` 10、`examples/tls_loopback` 3、`sm` 15、`signer` 3、`examples/sm2_assertion` 4、`examples/x509_anchor` 2 等） | `moon test --target <t>`              |
 | 覆盖率    | 核心 **1915/1979 = 96.8%**（0.6.1 全量实测口径；全仓含 `sm`/`transport_async`/`playground`/`examples` 为 1915/2521 = 76.0%，四包在本地 coverage 构建下 0 命中，属采集缺口）。0.6.2 新增代码单独实测：`signer/sm2_signer.mbt` **41/48 = 85.4%**、`registry/assertion.mbt` **67/76 = 88.2%**；本版全仓重算受 executable 主包 trace 冲突阻塞，已登记 GAP-19，不把分步口径包装成全量 | `moon coverage report -f summary`     |
 | 变异矩阵   | **65/65 KILLED**（§9 共 M40–M62 二十三点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改、范围覆盖关闭、挑战绑定关闭、信任锚关闭、审计链重算关闭、委托范围单调性关闭、委托链路连续性关闭、委托时效关闭） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
@@ -263,3 +263,5 @@ bash scripts/local\_ci.sh                    # 全套（含变异矩阵，慢）
 > `../THIRD_PARTY_NOTICES.md`
 >
 > 。
+
+> 逐条自查（驳回意见 → 整改动作 → 代码位置 → 复现命令 → 证据）见 `review-checklist-202612.md`。

@@ -98,8 +98,8 @@ for (const anchor of ['features', 'demo', 'start', 'api', 'quality', 'docs', 'ho
 const mod = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
 const version = (mod.match(/version\s*=\s*"([^"]+)"/) || [])[1] || '';
 check('version matches moon.mod', version.length > 0 && html.includes(version), version);
-check('version is 0.7.2', version === '0.7.2', version);
-check('badge numbers: tests 349 / 311 x 3', html.includes('349') && html.includes('311'));
+check('version is 0.7.3', version === '0.7.3', version);
+check('badge numbers: tests 352 / 311 x 3', html.includes('352') && html.includes('311'));
 check('badge numbers: mutation 62 / 62', html.includes('62 / 62'));
 check('coverage number 96.8%', html.includes('96.8%'));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
