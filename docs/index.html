@@ -466,7 +466,7 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <div class="stat"><strong>4</strong><span>编译目标同源</span></div>
       </div>
       <div class="quality-notes">
-        <p><strong>覆盖率口径</strong>：native 插桩点 1915/1979 = 96.8%（0.6.1 复算；0.6.0：2010/2076 = 96.8%），排除 <code>sm</code>、<code>transport_async</code>、<code>playground</code>、<code>examples</code> 四包——它们在本地 coverage 构建下记录为 0 命中（<code>moon test -p …/sm</code> 单独执行 15/15 通过，属插桩采集缺口而非用例缺失）；含四包的全仓口径为 1915/2521 = 76.0%；新增 <code>registry/assertion.mbt</code> 67/76 = 88.2%。<code>moon coverage report -f summary</code> 实测（2026-12-09）。</p>
+        <p><strong>覆盖率口径</strong>：native 插桩点 1915/1979 = 96.8%（0.6.1 复算；0.6.0：2010/2076 = 96.8%），排除 <code>sm</code>、<code>transport_async</code>、<code>playground</code>、<code>examples</code> 四包——它们在本地 coverage 构建下记录为 0 命中（<code>moon test -p …/sm</code> 单独执行 15/15 通过，属插桩采集缺口而非用例缺失）；含四包的全仓口径为 1915/2521 = 76.0%；0.6.2 新增 <code>signer/sm2_signer.mbt</code> 41/48 = 85.4%、<code>registry/assertion.mbt</code> 67/76 = 88.2%；本版全仓重算受 executable 主包 trace 冲突阻塞（GAP-19），故不重报合计数。<code>moon coverage report -f summary</code> 实测（2026-12-09）。</p>
         <p><strong>性能实测</strong>：dispatch 113.76 ns、registry_lookup 70.75 ns、envelope 往返 1.96 µs、能力检索（1000 节点 × 8 需求）103.63 µs（native release，2026-12-03）。</p>
         <p><strong>防重放</strong>：<code>next_seq</code> 与 <code>inbox_advance</code> 由 Z3 证明，并在 <code>dispatch</code> / <code>receive</code> 真实调用；群组扇出各对端序号空间独立。</p>
         <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 导出（12 个函数），与库同一份源码；发布后另有真实浏览器验收。</p>
