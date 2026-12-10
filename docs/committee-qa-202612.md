@@ -1,0 +1,105 @@
+# 立项答辩问题预判（0.6.2 口径）
+
+本文档是给评审/答辩用的自审清单：列出组委会最可能追问、且**能被证据击穿**的问题，逐条给出当前答复强度、支撑材料路径，以及仍未补齐的部分。凡是标 **弱** 的，说明按现有材料会在答辩现场失分，需要 0.7 轮次补齐或在答辩中主动承认。
+
+强度口径：**强** = 有可复现命令输出与测试断言；**中** = 有实现与文档，但口径或覆盖面可被质疑；**弱** = 只有文字声明，缺实现或证据。
+
+---
+
+## 一、身份鉴别（GB/Z 185.3 §9）
+
+### Q1 签名与凭证验证是谁在做？是不是只有接口、没有实现？
+**0.6.2 后：强。**
+- 库内提供真实国密实现 `signer/Sm2AssertionSigner`（`signer/sm2_signer.mbt`），`mac` 为 SM2 签名 64 字节 `r‖s` 的 hex（128 字符），签名 ID 默认 `1234567812345678`（GB/T 32918 推荐缺省值）。
+- `sm/sm_test.mbt` 与 `signer/sm2_signer_test.mbt` 共用 GB/T 32918 公开测试向量（sk/k/msg/sig 全量写在测试里），签名与验签都跑对。
+- demo 已改为真签名：`moon run examples/echo_demo --target native` 输出 `Assertion MAC: SM2 id=16B len=128` 与 `Tampered claims rejected: true`（后者是真实 SM2 验签失败，不是字符串比较）。
+- 剩余边界（主动声明）：`CAIVerifier` / `AssertionSigner` 仍是 trait 注入点，这是 sans-I/O 设计的一部分；但"没实现"这个指控已不成立。
+
+### Q2 §9 的字段和编码对得上条文吗？
+**中偏强。**
+- `docs/assertion-spec-map.md` 做要素级对照：断言类型版本 / 主体 / AIC / 会话 / nonce / iat / exp / epoch / 主体活性 / 完整性 → 字段 → 校验点 → 拒绝原因，共 10 个要素 12 条测试映射。
+- 规范串有版本标识 `gbz185.3/assertion@1`，字段定序、`\n` 分隔、无尾随换行，签名覆盖整串。
+- 风险：文档**刻意不写 §9 以下条款编号**，只对要素不对编号。若评审要求逐条引用条号，答复口径是"以要素与先后关系对齐，避免误引征求意见稿编号"。
+
+### Q3 主链路是否强制校验？还是只有 demo 会调？
+**弱（未修复）。**
+- 现状：`registry` 暴露 `issue_assertion` → `authorize_session` 完整三段式，`examples/sm2_assertion` 端到端跑通；但 `aip` 的 dispatch/receive 不强制调用 `authorize_session`，是否校验由宿主决定（GAP-14）。
+- 这是最容易被击穿的一条，因为驳回理由里"衔接"二字正好指这里。0.7 计划：在 `aip` 接收路径提供 `require_authorization` 开关（默认关闭以保持兼容），打开后未授权会话直接 `AuthorizationDenied`。
+
+### Q4 nonce 表、`auth_epoch`、时钟
+**弱（未修复）。**
+- `used_nonces` 目前无上限、无按 `exp` 清理；长跑进程会单调增长。
+- `auth_epoch: Int32` 是单调计数器，`lock/unlock/update/revoke/renew` 递增，2^31 次状态变更后回绕（实际不可达，但没有断言保护）。
+- 无时钟 skew 容忍，`iat/exp` 直接与宿主时钟比较。
+- 0.7 计划：nonce 按 `exp` 分批清理 + 容量上限；epoch 加溢出断言；`authorize_session` 接受 `skew` 参数（默认 0，保持现有测试不变）。
+
+### Q5 断言里为什么没有 issuer / audience？
+**中。**
+- 现有规范串绑定 subject / aic / session / nonce / iat / exp / epoch，缺"谁签发"（工具提供方身份）与"给谁用"（依赖方/资源方）。
+- 0.7 计划：规范串升 `@2`，加 `iss=` / `aud=`，`authorize_session` 校验 audience 与本地标识一致；`@1` 保留以兼容已发布用法。
+
+---
+
+## 二、交付与可复现
+
+### Q6 mooncakes 上能装到带 §9 的版本吗？
+**中（取决于发布动作）。**
+- 现状：`walkzzz/gbz185.mbt@0.6.0` 是 mooncakes 最新；0.6.1 / 0.6.2 均未发布，发布由作者本人执行。
+- 风险很实：评审现场 `moon add walkzzz/gbz185.mbt` 只会拿到 0.6.0，看不到 §9。**必须在提交前发布 0.6.2**，或申报书明确写"以 tag `v0.6.2` / commit `73a6ce5` 为准，mooncakes 待发"。
+
+### Q7 "11 job 全绿"成立吗？macos 不是一直在排队？
+**强（已闭环）。**
+- 0.6.2 提交 `798dba0` 对应 run `48449433988`：11/11 success，其中 `moon test --target native (macos-latest)` 本次真实分配到机器并通过；工作区最新提交 `73a6ce5` 的 run `48450561054` 同为 11/11 success。
+- 历史红点（`48325915347` macos cancelled）保留在 Actions 列表里，答辩时应主动说明"那是排队超时的旧 run，`continue-on-error` 只影响该 job 不阻断整体，且最新两次都是真实跑绿"。
+
+### Q8 测试数 314 和 286 差 28，为什么？
+**中。**
+- 差额来自 native-only 包：`transport_async` 7 + `sm` 15 + `signer` 3 + `examples/sm2_assertion` 3 = 28。js/wasm/wasm-gc 各 286/286。口径写进 `docs/TEST_REPORT.md` 矩阵与 `README.md` 质量门禁表。
+- 风险：评审可能认为"native-only 就是没做到跨目标"。答复：SM2 与异步传输依赖 native 原语/宿主时钟，属平台能力而非实现偷懒；核心协议栈（wire/registry/aip/185.4–185.7）四目标全绿。
+
+### Q9 覆盖率为什么给两个数？
+**中。**
+- 核心口径 1915/1979 = 96.8%（0.6.1 全量复算，排除 `sm`/`transport_async`/`playground`/`examples`）；0.6.2 只报单文件：`signer/sm2_signer.mbt` 41/48 = 85.4%、`registry/assertion.mbt` 67/76 = 88.2%。
+- 为什么不全仓重算：`examples/echo_demo` 作为 executable 在插桩构建下产生重复 file id，`moon coverage report` 报 `conflicting trace metadata`；分步插桩会丢包数据。已登记 GAP-19，并在申报书里明确"不重报合计数"，不挑好看的数报。
+
+### Q10 29 条义务只证了 20 条？
+**中。**
+- `moon prove`（Why3 + Z3）CI 绿只说明已写的 20 条通过，不代表 29 条全覆盖；GAP-16 列出 9 条待证（多为跨版本/回滚与并发时序，不适合当前建模粒度）。
+
+### Q11 185.5/6/7 有没有第三方互操作？
+**中。**
+- 全部为自测口径，无外部实现对接（同标准无公开第三方实现）。答辩时应承认，并把价值落在"可执行的形式化约束 + 可复现门禁"而不是"互操作认证"。
+
+### Q12 是移植还是原创？
+**中。**
+- 代码为原创实现，参考的是标准文本与公开测试向量，未搬运他仓代码；LIC2 全文与 NOTICE 已随仓库落盘，`check_licensing` 27/27 通过。
+- 已知差异：LIC2 正文 11834 B vs 工具链内置 7992 B，属版本/排版差异，非条款增删。
+
+---
+
+## 三、0.6.2 新引入的问题（评委会顺着新代码问）
+
+### Q13 SM2 是自己实现的吗？有没有侧信道防护？私钥怎么保管？
+**弱（只能如实说）。**
+- `sm/` 是纯 MoonBit 自实现 SM2/SM3，无第三方密码库依赖；**未做常量时间实现、未做侧信道防护、未过国密认证**。
+- demo 私钥就是 GB/T 32918 的公开测试向量，注释里明示"不具生产安全性"；`Sm2AssertionSigner::new` 允许注入随机源，生产场景需宿主提供 CSPRNG。
+- 答辩口径：算法正确性以标准测试向量对齐，安全性边界写在 `docs/known-gaps.md`，不宣称可用于生产密钥。
+
+### Q14 为什么 `echo_demo` 和 `signer` 被限成 native-only？
+**中。**
+- 原因：SM2 需要真随机源注入与 64 位整数运算，异步传输需要宿主时钟；`signer`、`examples/echo_demo`、`examples/sm2_assertion` 均标 `supported_targets = "native"`。
+- 副作用：裸 `moon run examples/echo_demo` 会报目标不支持，必须带 `--target native`；文档（README/AGENTS/acceptance/proposal/复现命令）已统一加 `--target native`，但评审手敲裸命令仍会撞错，需在答辩时提示一句。
+
+### Q15 断言是一次性的，那多副本/重试场景怎么办？
+**中。**
+- nonce 单次消耗 + `SessionMismatch` 绑定会话，意味着同一断言不能跨会话复用；重试要么重新 `issue_assertion`，要么宿主缓存授权结果。当前未提供"授权结果缓存"抽象，属 GAP-14 延伸项。
+
+---
+
+## 四、按性价比排序的补强清单
+
+1. **发布 0.6.2 到 mooncakes**（一次性动作，直接消掉 Q6 的风险）。
+2. **`aip` 加 `require_authorization` gate + 测试**（消掉 Q3，约 20–40 行 + 3 条测试）。
+3. **nonce 清理 + epoch 溢出断言 + skew 参数**（消掉 Q4）。
+4. **规范串 `@2` 加 iss/aud**（消掉 Q5，需改签名覆盖范围与 12 条测试）。
+5. **覆盖率统一口径**（解决 GAP-19 的 executable trace 冲突，或改为按包分别报并写清方法）。
