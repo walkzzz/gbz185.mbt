@@ -79,9 +79,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest","windows-latest"]') || fromJSON('["ubuntu-latest","windows-latest","macos-latest"]') }}
-    # macos 只在 nightly / 手动触发时进入矩阵（push 时 macos runner 常排不上队）；
-    # 注意：job 级 if 不能用 matrix 上下文，因此用 matrix 表达式控制平台列表。
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    # 三平台都跑（macos 也跑，接受排队等待）；macos 队列取消不染红整条 run，见下方 continue-on-error。
     runs-on: ${{ matrix.os }}
     # macOS 宿主队列不稳定：runner 长时间未分配时 GitHub 会在 ~15 分钟后把 job 标记为 cancelled
     # （steps 为空、runner_id=0），与代码无关，却会把整条 run 染红。因此 macos 作为观察性平台：
