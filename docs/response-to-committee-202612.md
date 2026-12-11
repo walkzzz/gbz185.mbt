@@ -82,6 +82,7 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 | 许可与分发 | **27/27 PASS** | `node scripts/check_licensing.mjs` |
 | 页面门禁 | **163 项 PASS** | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG8 全绿 | `node scripts/check_docs.mjs` |
+| CI | 11 job 全绿（`f950a48`，run 48768279906） | GitHub Actions |
 
 ## 7. 主动登记的边界（不掩饰）
 
