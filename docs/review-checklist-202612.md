@@ -1,6 +1,6 @@
 # 立项评审自查表（v0.7.3 / 2026-12-10）
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。

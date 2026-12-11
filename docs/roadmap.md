@@ -1,6 +1,6 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。

@@ -1,6 +1,6 @@
 # MVP 闭环：过程凭证 → 鉴别断言 → 会话授权（2026-12-11）
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 对应 12 月黑客松初审驳回：「MVP 的过程凭证验证仍是直接放行的占位实现；演示链中的校验器无条件返回 true；

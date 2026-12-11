@@ -1,6 +1,6 @@
 # 控制回路层（`control/`）：本体—增强—边界的代码落点
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > **定位**：`control/` 是**工程增强层**，不是 GB/Z 185-2026 的条文实现。协议语义（身份/注册/能力/发现/交互/工具/国密）仍以 `identity`、`registry`、`capability`、`discovery`、`aip`、`tooling`、`sm` 为准；本层只回答“这条协议栈在运行中如何被观察、被调节、被证明，以及哪些部分**不能**被伪装成精确控制”。

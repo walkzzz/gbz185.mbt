@@ -1,6 +1,6 @@
 # 文档治理（gbz185.mbt）
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本文把「测试系统理论」的四层结构与反馈闭环，用到开源文档上。结论只有一句：**文档里的每个数字都必须能追到一次可复跑的命令，且同一事实只允许有一个副本。** 其余规则都是这句话的推论。
 

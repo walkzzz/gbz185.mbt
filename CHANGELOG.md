@@ -2,7 +2,7 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
-## [Unreleased]
+## [0.8.1] - 2026-12-11
 
 ### Added
 

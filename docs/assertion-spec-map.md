@@ -1,6 +1,6 @@
 # GB/Z 185.3 §9 身份鉴别断言：要素 → 字段 → 实现 → 测试 对照表
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 本表用于回答「断言的字段与编码是否对得上条文」这一质询：把 GB/Z 185.3 §9

@@ -1,6 +1,6 @@
 # 对组委会关切的回应（gbz185.mbt 0.8.0，2026-12-11）
 
-> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11《MoonBit 开源大赛-十二月黑客松》报名初审驳回意见。全文 ≤150 行，可直接转发。
 
