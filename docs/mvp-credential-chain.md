@@ -75,7 +75,7 @@ baseline restored: tests green
 
 ## 4. 仍然差的（主动列出）
 
-- **GAP-28（0.8.0 关闭）**：X.509 示例是**两段链**（`examples/x509_anchor/chain.mbt`）。`ca_root_der` 自签并带 BasicConstraints `cA=TRUE`；`issued_der` 用 `mooncrypt/asn1` 公开原语手组 TBS（`explicit(0)` 版本号 / 序列号 / 签名算法 / issuer / 有效期 / subject / SPKI），再由 CA 私钥 `signature_value` 签出叶证书，叶的 `subject` = 被鉴权主体。`demo_run` 的锚集合**只放 CA 根**，凭证必须自己走通链验；`X509CredentialVerifier` 代码未改。负例三条由 `chain_test.mbt` 断言：签名冒用（issuer 名对、密钥错）、非 CA 中间层（缺 `cA=TRUE`）、过期。`moonbitstack/mooncred@0.9.0` 仍无「CA 签私钥签发叶」便捷 API——这是构造方式，不是能力缺口。
+- **GAP-28（0.8.1 关闭）**：X.509 示例是**两段链**（`examples/x509_anchor/chain.mbt`）。`ca_root_der` 自签并带 BasicConstraints `cA=TRUE`；`issued_der` 用 `mooncrypt/asn1` 公开原语手组 TBS（`explicit(0)` 版本号 / 序列号 / 签名算法 / issuer / 有效期 / subject / SPKI），再由 CA 私钥 `signature_value` 签出叶证书，叶的 `subject` = 被鉴权主体。`demo_run` 的锚集合**只放 CA 根**，凭证必须自己走通链验；`X509CredentialVerifier` 代码未改。负例三条由 `chain_test.mbt` 断言：签名冒用（issuer 名对、密钥错）、非 CA 中间层（缺 `cA=TRUE`）、过期。`moonbitstack/mooncred@0.9.0` 仍无「CA 签私钥签发叶」便捷 API——这是构造方式，不是能力缺口。
 - **GAP-20**：`sm/` 薄包装 `cc06b/mooncry`（标量乘在上游），未做常量时间/掩码，私钥不落地（调用方注入 `sk` 与随机源），生产需 KMS/HSM。
 - 演示中的 P-256 私钥来自 `moonseed::Replay` 固定种子，仅为可复现，不可用于生产。
 

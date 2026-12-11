@@ -4,6 +4,8 @@
 
 ## [0.8.1] - 2026-12-11
 
+> 发布：2026-12-11 已上架 mooncakes.io（`walkzzz/gbz185.mbt@0.8.1`）。0.8.0 版本号已被占用（`moon publish` 返回 409），故以补丁版本重发；打包校验、解包 `moon check` 通过，服务器返回 200；tag `v0.8.1`。
+
 ### Added
 
 - `examples/x509_anchor/chain.mbt`：CA → 叶**两段链**。`mooncred@0.9.0` 没有「CA 私钥签发叶证书」的 API，

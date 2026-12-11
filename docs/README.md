@@ -31,7 +31,7 @@
 | [known-gaps.md](known-gaps.md) | 真话台账：每个未兑现承诺的编号、证据、关闭条件 | 任何承诺前 |
 | [TEST_REPORT.md](TEST_REPORT.md) | 测试矩阵、覆盖率、变异、基准 | 复验质量 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
-| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.8.0 口径） | 报名 |
+| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.8.1 口径） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |
 | [proposal-osc2026.md](proposal-osc2026.md) | OSC 2026 议题提案 | 投稿 |

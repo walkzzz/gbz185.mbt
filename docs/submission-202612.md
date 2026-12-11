@@ -5,7 +5,9 @@
 
 > 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55；第六批（**0.7.0**）把原「明示不做」的四项做进库内——授权范围 `scope`（规范串升 `@3`）、委托链 `delegation`、挑战值 `chal` 绑定、SM3 审计哈希链，并加 `trusted_issuers` 信任锚，测试 324 → 336、变异 55 → 62；第七批（**0.7.1**）补挑战**签发侧**（`registry/challenge.mbt`）与 X.509 **实机验链**（`examples/x509_anchor`），并修复覆盖率汇总（GAP-19）；第八批（**0.7.2**）用 `async test` 把异步传输（TCP + TLS 握手回环）纳入测试，顺带修掉 `close` 丢 TLS 写缓冲的真缺陷；第九批（**0.7.3**）补 TLS 失败路径三条用例、修夹具竞态（GAP-27），测试 336 → **352**、变异 62 → **65**、覆盖率 **2439/2895 = 84.2%**，CI **11/11**，并已发布 `walkzzz/gbz185.mbt@0.7.3`。<!-- metrics:history 0.7.3 -->
 
-**第十批（0.8.0，2026-12-11）**：初审驳回的第二条根因——`CAIVerifier` 返回布尔、结论不携带主体——改为 `verify(cai_ref, subject_urn) -> CredentialVerdict?`；断言规范串升 `gbz185.3/assertion@4` 并把凭证 SM3 指纹写进签名；会话授权须出示同指纹（不符即 `CredentialMismatch`）；`examples/x509_anchor` 与 `examples/sm2_assertion` 改为「验链 → 主体绑定 → 指纹进断言」闭环。测试 **351/351**（发布口径）<!-- metrics:history 0.8.0 -->、变异 **67/67**，已发布 `walkzzz/gbz185.mbt@0.8.0`。其后复核补强（未随 0.8.0 制品发布）：`examples/x509_anchor/chain.mbt` 把自签凭证换成 **CA → 叶两段链**，测试 351 → **356**；覆盖率改由 `scripts/coverage.mjs` 逐包求和复算。逐条见 §2「最新一条」。
+**第十批（0.8.0，2026-12-11）**：初审驳回的第二条根因——`CAIVerifier` 返回布尔、结论不携带主体——改为 `verify(cai_ref, subject_urn) -> CredentialVerdict?`；断言规范串升 `gbz185.3/assertion@4` 并把凭证 SM3 指纹写进签名；会话授权须出示同指纹（不符即 `CredentialMismatch`）；`examples/x509_anchor` 与 `examples/sm2_assertion` 改为「验链 → 主体绑定 → 指纹进断言」闭环。测试 **351/351**（发布口径）<!-- metrics:history 0.8.0 -->、变异 **67/67**，已发布 `walkzzz/gbz185.mbt@0.8.0`。逐条见 §2「最新一条」。
+
+**第十一批（0.8.1，2026-12-11）**：把 0.8.0 的 X.509 示例从「自签凭证 + 凭证入锚」升级为**真正的 CA → 叶两段链**——`examples/x509_anchor/chain.mbt` 用 `mooncrypt/asn1` 公开原语手组 TBS（`explicit(0)` 版本号 / 序列号 / 签名算法 / issuer / 有效期 / subject / SPKI），交 CA 私钥 `signature_value` 签出叶证书；`demo_run` 的锚集合只放 CA 根，凭证必须自己走通链验（`X509CredentialVerifier` 代码未改），负例覆盖签名冒用 / 非 CA 中间层 / 过期。新增 `scripts/coverage.mjs` 逐包报告求和，绕开 GAP-19 的 `conflicting trace metadata`；并修正三处口径漂移——证明义务 **29/29 全证**（GAP-16）、覆盖率补计 native-only 的 `signer`（**2305/2400 = 96.0%**）、`sm` 改为「薄包装 mooncry」（GAP-20）。测试 **356/356**、变异 **67/67**，已发布 `walkzzz/gbz185.mbt@0.8.1`。
 
 ## 1. 基础信息
 
@@ -14,9 +16,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 本次复核提交（两段链 + 口径修正）、0.8.0 发布提交 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.8.1 发布提交（tag `v0.8.1`，两段链 + 覆盖率脚本 + 口径修正）、0.8.0 为 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.8.0`（`moon.mod`）；**mooncakes.io 已发布 `0.8.0`**（2026-12-11，`moon add walkzzz/gbz185.mbt@0.8.0`；`moon publish` 打包校验与服务器 200 通过，0.6.1–0.7.2 未单独发布，代码以 tag `v0.8.0` 为准）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.8.1`（`moon.mod`）；**mooncakes.io 已发布 `0.8.1`**（2026-12-11，`moon add walkzzz/gbz185.mbt@0.8.1`；0.8.0 的版本号已被占用，故以补丁版本重发两段链与覆盖率脚本；打包校验与服务器 200 通过，0.6.1–0.7.2 未单独发布，代码以 tag `v0.8.1` 为准）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
@@ -26,7 +28,7 @@
 
 ## 2. 对组委会关切的逐条回应
 
-### 最新一条：2026-12-11 初审驳回（0.8.0 已关闭）
+### 最新一条：2026-12-11 初审驳回（0.8.1 已关闭）
 
 **驳回原文**：「MVP 的过程凭证验证仍是直接放行的占位实现。演示链中的校验器无条件返回 true，X.509 示例也没有把传入的过程凭证接入断言签发，未完成申报的『凭证验证 → 断言 → 会话授权』核心任务。」
 
@@ -65,12 +67,12 @@ Authorized session: true / Replay rejected: true / Tampered claims rejected: tru
 
 > 一页式逐条答复（≤150 行，可直接转发给组委会）：[docs/response-to-committee-202612.md](response-to-committee-202612.md)。
 
-**定稿口径（0.8.0，2026-12-11 实测）**
+**定稿口径（0.8.1，2026-12-11 实测）**
 
 - **关切 1–4（许可与分发）**：`LICENSES/Apache-2.0.txt` 正文 + `NOTICE`（含 IDEA 归属）+ 站点同级 `docs/licenses/` + JS 产物许可头四件套齐备，`node scripts/check_licensing.mjs` **27/27 PASS**（LIC2 仅提示工具链 NOTICE 版本差异）。
 - **关切 5 前半（断言被列为范围外）**：185.3 §9 已进交付范围并在库内实现——`registry/assertion.mbt` 三段式（凭证验证 → 鉴别断言 → 会话授权）、`@3` 规范串、SM2 真签名、scope / 挑战绑定 / 信任锚 / 委托链 / SM3 审计哈希链，`registry/challenge.mbt` 补齐签发侧，`examples/x509_anchor` 真证书链驱动锚判定。
 - **关切 5 后半（衔接缺失）**：`aip/auth.mbt` 的 `AuthorizedSessions` + `AipSession::recv_authorized` 让会话收包前强制问授权（未授权抛 `AIP-6007`，不推进水位、不计数）；`transport_async` 已有真实 TCP/TLS 收发与**失败路径**用例，衔接点不再只停在类型层。
-- **数字口径（0.8.0，2026-12-11）**：native **356/356**、便携 **311×3**、覆盖率核心包 **2305/2400 = 96.0%**（`registry/assertion.mbt` **117/130 = 90.0%**；逐包报告求和，整仓 `-f summary` 仍受 GAP-19 残留阻塞）、变异 **67/67 KILLED**、页面门禁 **162 项**、CI **11/11**；逐条证据见 [review-checklist-202612.md](review-checklist-202612.md) 的 1.1–1.7 / 2.1–2.6，数字唯一来源 [metrics.json](metrics.json)。
+- **数字口径（0.8.1，2026-12-11）**：native **356/356**、便携 **311×3**、覆盖率核心包 **2305/2400 = 96.0%**（`registry/assertion.mbt` **117/130 = 90.0%**；逐包报告求和，整仓 `-f summary` 仍受 GAP-19 残留阻塞）、变异 **67/67 KILLED**、页面门禁 **163 项**、CI **11/11**；逐条证据见 [review-checklist-202612.md](review-checklist-202612.md) 的 1.1–1.7 / 2.1–2.6，数字唯一来源 [metrics.json](metrics.json)。
 
 
 **汇总**
@@ -82,7 +84,7 @@ Authorized session: true / Replay rejected: true / Tampered claims rejected: tru
 | 2 | 上游 MIT 版权文字已从根 LICENSE 移除，仅存于 `proposal.md` / `CHANGELOG.md`（本轮未据此判定遗漏，属提示）                      | 已闭环               | `THIRD_PARTY_NOTICES.md` §3                               | LIC9                               |
 | 3 | `CODE_OF_CONDUCT.md` 改编来源已标明，但未明示适用 CC BY 4.0                                                    | 已闭环               | 该文件「归属」节                                                  | LIC6                               |
 | 4 | 未找到覆盖上述缺项的另行授权                                                                                   | 已闭环（不依赖授权，补齐缺项本身） | §2.1–§2.3 全部落点                                            | LIC1–LIC9                          |
-| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.8.0 凭证结论绑定主体、指纹进 `@4`；0.6.1 三段式 → 0.7.3 失败路径全覆盖；13 个整改点逐条有命令与证据） | `registry/assertion.mbt`（§9 三段式，`@3` 规范串）、`registry/challenge.mbt`、`registry/audit.mbt`、`aip/auth.mbt`（会话门禁）、`transport_async/mtls.mbt`、`examples/tls_loopback`、`examples/x509_anchor` | `moon test --target native` **356/356**；便携 **311×3**；变异 **67/67**；自查表 1.1–1.7 / 2.1–2.6 |
+| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.8.0 凭证结论绑定主体、指纹进 `@4`；0.6.1 三段式 → 0.7.3 失败路径全覆盖；13 个整改点逐条有命令与证据） | `registry/assertion.mbt`（§9 三段式，`@4` 规范串）、`registry/challenge.mbt`、`registry/audit.mbt`、`aip/auth.mbt`（会话门禁）、`transport_async/mtls.mbt`、`examples/tls_loopback`、`examples/x509_anchor` | `moon test --target native` **356/356**；便携 **311×3**；变异 **67/67**；自查表 1.1–1.7 / 2.1–2.6 |
 
 ### 2.5 身份鉴别断言（185.3 §9）：从「范围外」改为「已实现」
 
@@ -268,9 +270,9 @@ bash scripts/local\_ci.sh                    # 全套（含变异矩阵，慢）
 ## 8. 计划与边界
 
 
-* **计划**（0.8.0 已发布，以下是剩余项）：`transport_async` `.mbti` 缺口跟踪（GAP-7；0.8.0 证明义务 29 条已全部机器证明）；1.0 前完成跨版本升级 / 回滚实证与一轮外部互操作一致性测试（当前全部为自测口径）。
+* **计划**（0.8.1 已发布，以下是剩余项）：`transport_async` `.mbti` 缺口跟踪（GAP-7；0.8.0 证明义务 29 条已全部机器证明）；1.0 前完成跨版本升级 / 回滚实证与一轮外部互操作一致性测试（当前全部为自测口径）。
 
-* **未做**：SM2/SM3 的常量时间实现与侧信道防护、国密认证（GAP-20，纯算法正确性以 GB/T 32918 向量对齐，生产需 KMS/HSM + CSPRNG）；mTLS 双向证书（以证书 SHA-256 指纹钉扎等效，GAP-2）；185.1 描述管理侧流程（GAP-13）；X.509 证书链解析算法（0.7.1 已补 `registry/challenge.mbt` 挑战签发侧；0.8.0 起 `examples/x509_anchor` 生成并验证 CA → 叶两段链；仍不做的是通用解析库与随机源，见 §2.5）；控制层组织侧（GAP-17）。
+* **未做**：SM2/SM3 的常量时间实现与侧信道防护、国密认证（GAP-20，纯算法正确性以 GB/T 32918 向量对齐，生产需 KMS/HSM + CSPRNG）；mTLS 双向证书（以证书 SHA-256 指纹钉扎等效，GAP-2）；185.1 描述管理侧流程（GAP-13）；X.509 证书链解析算法（0.7.1 已补 `registry/challenge.mbt` 挑战签发侧；0.8.1 起 `examples/x509_anchor` 生成并验证 CA → 叶两段链；仍不做的是通用解析库与随机源，见 §2.5）；控制层组织侧（GAP-17）。
 
 * **不承诺**：96.0% 覆盖率不是正确性证明；`moon prove` 全部通过只说明已写的 29 条义务成立，不说明协议实现无缺陷。
 

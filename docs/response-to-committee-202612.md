@@ -1,4 +1,4 @@
-# 对组委会关切的回应（gbz185.mbt 0.8.0，2026-12-11）
+# 对组委会关切的回应（gbz185.mbt 0.8.1，2026-12-11）
 
 > 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
@@ -7,8 +7,8 @@
 ## 0. 结论
 
 1. **驳回成立，且第一条逐字成立。** 0.7.3 的演示链里 `CAIVerifier` 实现确实是 `fn verify(_self, _cai) { true }`，凭证验证这一环是空的。
-2. **0.8.0 已改完并发布**：`CAIVerifier::verify(cai_ref, subject_urn) -> CredentialVerdict?`，凭证结论携带主体 / 签发者 / SM3 指纹；断言升 `gbz185.3/assertion@4` 并把指纹纳入 SM2 签名；会话授权须出示同指纹，不符即 `CredentialMismatch`（fail-closed）。
-3. **可复验**：仓库 `848735e`（tag `v0.8.0`）、mooncakes `walkzzz/gbz185.mbt@0.8.0`；`moon test --target native` **356/356**、变异 **67/67**。
+2. **0.8.0 改完并发布、0.8.1 补齐两段链后重发**：`CAIVerifier::verify(cai_ref, subject_urn) -> CredentialVerdict?`，凭证结论携带主体 / 签发者 / SM3 指纹；断言升 `gbz185.3/assertion@4` 并把指纹纳入 SM2 签名；会话授权须出示同指纹，不符即 `CredentialMismatch`（fail-closed）。
+3. **可复验**：仓库 tag `v0.8.1`、mooncakes `walkzzz/gbz185.mbt@0.8.1`；`moon test --target native` **356/356**、变异 **67/67**。
 
 ## 1. 驳回两条的核对与处置
 
@@ -94,8 +94,8 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 
 ## 8. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` 为本次复核提交（两段链 + 口径修正），0.8.0 发布提交 `848735e`（tag `v0.8.0`）。
-- 发布：`moon add walkzzz/gbz185.mbt@0.8.0`（2026-12-11 发布，打包校验与服务器 200 通过）。制品是发布时快照，**不含其后加入的 `chain.mbt`**；复审以仓库 `main` 为准，如需制品同步可随时重发。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` = 0.8.1 发布提交（tag `v0.8.1`，含两段链、覆盖率脚本与口径修正）；0.8.0 为 `848735e`（tag `v0.8.0`）。
+- 发布：`moon add walkzzz/gbz185.mbt@0.8.1`（2026-12-11 发布，打包校验与解包 `moon check` 通过、服务器 200）。0.8.0 的版本号已被占用，故以补丁版本重发，`chain.mbt` 与 `scripts/coverage.mjs` **已在制品内**。
 - 材料：申报书 `docs/submission-202612.md` §2「最新一条」；证据包 `docs/mvp-credential-chain.md`；命令与期望输出 `docs/review-checklist-202612.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 

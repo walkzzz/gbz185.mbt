@@ -60,7 +60,7 @@ js / wasm / wasm-gc：各 **311 / 311**（差额 45，全部来自 native-only �
 
 ## 2. 覆盖率（native 插桩点口径）
 
-**0.8.0 口径（2026-12-11，当前有效）**：核心包 **2305/2400 = 96.0%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/assertion.mbt` **117/130 = 90.0%**。下列 0.7.3 整仓表仅作历史对照，数字不回写。<!-- metrics:history 0.8.0 -->
+**0.8.1 口径（2026-12-11，当前有效）**：核心包 **2305/2400 = 96.0%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/assertion.mbt` **117/130 = 90.0%**。下列 0.7.3 整仓表仅作历史对照，数字不回写。<!-- metrics:history 0.8.0 -->
 
 口径平台：**Ubuntu 24.04（WSL，与 CI runner 同构）**。Windows 上同命令得 2397/2895 = 82.8%，差额来自 TLS 握手用例被 `#cfg(not(platform="windows"))` 跳过（schannel 后端的服务端只接受 PKCS#12）。<!-- metrics:history 0.7.3 -->
 
