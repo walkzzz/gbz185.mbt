@@ -71,8 +71,12 @@ let not_before_epoch : Int64 = 1700000000L
 let not_after_epoch : Int64 = 2000000000L
 
 ///|
-/// CA 根证书 DER：自签，且带 BasicConstraints `cA=TRUE`
-/// （mooncred 的链验要求「每个 issuer 必须是 CA」，缺这条链验直接拒）。
+/// CA 根证书 DER：自签，且带 BasicConstraints `cA=TRUE`。
+///
+/// `cA=TRUE` 不是为了「根当锚」这一步——mooncred 的链验对**锚**不做 CA 资格检查
+/// （RFC 5280 的信任锚本就不要求是 CA 证书，实测无 exts 的自签根照样能当锚），
+/// 而是为了让这张证书符合「签发者必须是 CA」的规范语义，并在它被当作**中间层**时合格：
+/// 缺 `cA=TRUE` 的中间层会被 `Authority` 拒绝，见 `chain_test.mbt`。
 pub fn ca_root_der(ca_cn : String) -> Bytes {
   let exts : @x509.Exts = @x509.Exts::{
     san: [],
