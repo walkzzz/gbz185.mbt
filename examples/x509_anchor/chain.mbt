@@ -78,7 +78,7 @@ let not_after_epoch : Int64 = 2000000000L
 /// 而是为了让这张证书符合「签发者必须是 CA」的规范语义，并在它被当作**中间层**时合格：
 /// 缺 `cA=TRUE` 的中间层会被 `Authority` 拒绝，见 `chain_test.mbt`。
 pub fn ca_root_der(ca_cn : String) -> Bytes {
-  let exts : @x509.Exts = @x509.Exts::{
+  let exts = @x509.Exts::{
     san: [],
     ca: true,
     path_len: None,
