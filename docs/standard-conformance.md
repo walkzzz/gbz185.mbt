@@ -159,7 +159,7 @@
 
 | 编号 | 差距 | 影响 | 处置 |
 | --- | --- | --- | --- |
-| GAP-20 | 侧信道与密钥托管：SM2/SM3 纯 MoonBit 实现，非常量时间、未过国密认证；库不保存私钥 | 生产密钥安全 | 明示边界，生产需 KMS/HSM + CSPRNG |
+| GAP-20 | 侧信道与密钥托管：`sm/` 薄包装 `cc06b/mooncry`（SM2 标量乘在上游 `bigint` 位循环），非常量时间、未过国密认证；库不保存私钥 | 生产密钥安全 | 明示边界，生产需 KMS/HSM + CSPRNG |
 | GAP-21 | ~~审计日志非防篡改~~ | 185.3 §7.2 c) | **0.7.0 关闭**：`registry/audit.mbt` SM3 哈希链 + `first_tampered` 定位 + `head()` 外锚点 |
 | GAP-22 | ~~授权范围与委托链未建模~~ | 185.3 §9.1 c)4)/c)5)、§9.2 b)3)/b)4) | **0.7.0 关闭**：断言 `scope`（`@3`）+ `scope_covers`；`registry/delegation.mbt` 逐跳验签、范围单调收窄 |
 | — | ~~动态挑战只做校验侧、生成侧留给接入方~~ | 185.3 §9.2 a)2) | **0.7.1 双侧入库**：校验侧 `chal` 绑定 + `ChallengeMismatch`（0.7.0）；生成侧 `registry/challenge.mbt`（`ChallengeSource` 注入随机、`ChallengeBook::issue/consume/purge`，一次性 + 限时 + 会话绑定，三种拒绝原因）；随机性与传输仍归接入方（sans-I/O） |

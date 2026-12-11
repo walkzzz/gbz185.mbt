@@ -4,6 +4,7 @@ import {
   "walkzzz/gbz185.mbt/registry",
   "walkzzz/gbz185.mbt/sm",
   "moonbitstack/mooncred/x509",
+  "moonbitstack/mooncrypt/asn1",
   "moonbitstack/moonseed",
   "moonbitstack/mooncrypt/sign/ecdsa",
 }

@@ -5,24 +5,24 @@
   "published": "0.8.0",
   "date": "2026-12-11",
   "tests": {
-    "native": 351,
+    "native": 356,
     "portable": 311,
-    "delta": 40,
+    "delta": 45,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
   "prove": {
     "obligations": 29,
-    "proved": 20
+    "proved": 29
   },
   "mutation": {
     "total": 67,
     "killed": 67
   },
   "coverage": {
-    "scope": "core-packages（显式 trace，排除 transport_async / playground / examples）",
-    "hit": 2261,
-    "total": 2349,
-    "pct": 96.3,
+    "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
+    "hit": 2305,
+    "total": 2400,
+    "pct": 96.0,
     "files": [
       { "path": "registry/assertion.mbt", "hit": 117, "total": 130, "pct": 90.0 }
     ]
@@ -32,12 +32,12 @@
     "check": "moon check --deny-warn --target all",
     "test_native": "moon test --target native",
     "test_portable": "moon test --target js",
-    "coverage": "moon coverage clean && moon test --target native --enable-coverage --no-parallelize && moon coverage report -f full_summary <显式 trace 列表>",
+    "coverage": "node scripts/coverage.mjs --run（逐包报告后求和，规避 -f summary 的合并冲突）；等价手工：moon coverage clean && moon test --target native --enable-coverage --no-parallelize && moon coverage report -f full_summary <逐包 trace>",
     "mutation": "moon run scripts/mutation_test.mbtx",
     "docs": "node scripts/check_docs.mjs"
   },
   "retired": {
-    "tests": [352, 349],
+    "tests": [352, 351, 349],
     "mutation": [65, 39],
     "coverage_pct": [84.2, 92.4, 94.8],
     "coverage_pairs": [[2439, 2895], [2439, 2639]]

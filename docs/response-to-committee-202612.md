@@ -8,7 +8,7 @@
 
 1. **驳回成立，且第一条逐字成立。** 0.7.3 的演示链里 `CAIVerifier` 实现确实是 `fn verify(_self, _cai) { true }`，凭证验证这一环是空的。
 2. **0.8.0 已改完并发布**：`CAIVerifier::verify(cai_ref, subject_urn) -> CredentialVerdict?`，凭证结论携带主体 / 签发者 / SM3 指纹；断言升 `gbz185.3/assertion@4` 并把指纹纳入 SM2 签名；会话授权须出示同指纹，不符即 `CredentialMismatch`（fail-closed）。
-3. **可复验**：仓库 `848735e`（tag `v0.8.0`）、mooncakes `walkzzz/gbz185.mbt@0.8.0`；`moon test --target native` **351/351**、变异 **67/67**。
+3. **可复验**：仓库 `848735e`（tag `v0.8.0`）、mooncakes `walkzzz/gbz185.mbt@0.8.0`；`moon test --target native` **356/356**、变异 **67/67**。
 
 ## 1. 驳回两条的核对与处置
 
@@ -42,8 +42,8 @@ registry 的 `register` / `update` / `renew` / `authenticate` / `issue_assertion
 
 `examples/x509_anchor` 是以测试驱动的示例（非 main 包，随 `moon test --target native` 执行）：
 
-1. 读入凭证 PEM 与根 PEM，PEM 不可解析即拒绝；
-2. mooncred 验链：签名、有效期、锚归属；
+1. 生成两段链：CA 根（`cA=TRUE`）签出叶证书（`chain.mbt` 用 `mooncrypt/asn1` 手组 TBS + CA 私钥签名）；
+2. 读入凭证 PEM 与根 PEM，PEM 不可解析即拒绝；mooncred 验链：签名、有效期、锚归属（锚只放 CA 根）；
 3. 取叶证书 CN，要求逐字等于被鉴权 URN；
 4. 返回 `CredentialVerdict`，`issuer_urn` 取自凭证签发者，不再取常量；
 5. 签发断言并要求 `claims_version() == 4` 且含 `cred=`；
@@ -76,8 +76,9 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 | 门禁 | 结果 | 命令 |
 | --- | --- | --- |
 | 四目标零警告 | 通过 | `moon check --deny-warn --target all` |
-| 测试 | native **351/351**；js / wasm / wasm-gc 各 **311/311** | `moon test --target <t>` |
-| 覆盖率 | 核心包 **2261/2349 = 96.3%**；`registry/assertion.mbt` **117/130 = 90.0%** | `moon coverage report -f full_summary <trace>` |
+| 测试 | native **356/356**；js / wasm / wasm-gc 各 **311/311** | `moon test --target <t>` |
+| 覆盖率 | 核心包 **2305/2400 = 96.0%**；`registry/assertion.mbt` **117/130 = 90.0%** | `node scripts/coverage.mjs`（逐包求和） |
+| 形式化证明 | **29 条义务 / 29 函数全证**（`29 goals proved` / `1 of 1 packages proved`） | `moon prove`（CI job 149925537246） |
 | 变异矩阵 | **67/67 KILLED**（新增 M66 主体绑定、M67 断言指纹） | `moon run scripts/mutation_test.mbtx` |
 | 许可与分发 | **27/27 PASS** | `node scripts/check_licensing.mjs` |
 | 页面门禁 | **163 项 PASS** | `node scripts/check_pages.mjs` |
@@ -86,15 +87,15 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 
 ## 7. 主动登记的边界（不掩饰）
 
-- **GAP-28**：`moonbitstack/mooncred@0.9.0` 只提供 `x509::self_signed`，没有 CA 签发叶证书的 API，因此示例是「单证书钉扎 + 链验 + 主体绑定」，不是两段链。链验、主体绑定、指纹绑定三项能力不受影响；接入真实两段链只需替换 `cai_ref` / `roots_pem`，校验器代码不变。
-- **GAP-19**：整仓 `moon coverage report -f summary` 报 `conflicting trace metadata`，故只报核心包显式 trace 口径。
-- **GAP-20**：SM2 实现无常量时间防护，属上游算法实现边界。
-- **GAP-16**：`verify/` 29 条义务已机器证明 20 条，其余待 CI 环境。
+- **GAP-28（已关闭）**：两段链已落地——`examples/x509_anchor/chain.mbt` 用 `mooncrypt/asn1` 公开原语手组 TBS（含 `explicit(0)` 版本号、有效期、SPKI），由 CA 私钥 `signature_value` 签出叶证书；CA 根带 `cA=TRUE`，叶的 `issuer` = CA、`subject` = 被鉴权主体。`demo_run` 的锚集合**只放 CA 根**，凭证必须自己走通链。负例：签名冒用、非 CA 中间层、过期均被拒。`mooncred@0.9.0` 仍无「CA 签叶」便捷 API——这是构造方式，不是能力缺口。
+- **GAP-19（已绕开）**：`moon coverage report -f summary` 合并多份 trace 时报 `conflicting trace metadata`（上游元数据判定不一致，串行同样复现）。`scripts/coverage.mjs` 改为逐包报告后求和并去重副本，核心口径 2305/2400 = 96.0% 一键可复算；残留仅 `echo_demo` / `echo_demo_lib` / `playground` 三包单包报告不可读（演示与交互页，不在核心口径）。
+- **GAP-20**：`sm/` 是 `cc06b/mooncry` 的薄包装，SM2 标量乘在上游 `bigint` 位循环里，非常量时间、未过国密认证；本仓 `sm/sm2.mbt` 仅约 130 行转接，属上游实现边界，不承诺常量时间。
+- **GAP-16（已关闭）**：`verify/` 29 条义务**全部**已机器证明。CI prove job（run 48768279906 / job 149925537246）报 `Succeeded: 29 goals proved`、`1 of 1 packages proved`；此前「20 条已证、9 条待 CI」是 0.6.0 旧口径，属数字漂移而非能力缺口。
 
 ## 8. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` = `848735e`，tag `v0.8.0`。
-- 发布：`moon add walkzzz/gbz185.mbt@0.8.0`（2026-12-11 发布，打包校验与服务器 200 通过）。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` 为本次复核提交（两段链 + 口径修正），0.8.0 发布提交 `848735e`（tag `v0.8.0`）。
+- 发布：`moon add walkzzz/gbz185.mbt@0.8.0`（2026-12-11 发布，打包校验与服务器 200 通过）。制品是发布时快照，**不含其后加入的 `chain.mbt`**；复审以仓库 `main` 为准，如需制品同步可随时重发。
 - 材料：申报书 `docs/submission-202612.md` §2「最新一条」；证据包 `docs/mvp-credential-chain.md`；命令与期望输出 `docs/review-checklist-202612.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
@@ -111,8 +112,8 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
-moon test --target native                       # 期望 351/351
-moon test --target native                       # 含 x509_anchor / sm2_assertion 的凭证链用例
+moon test --target native -p examples/x509_anchor   # 两段链：CA 签叶、锚只放根、三条负例
+moon test --target native                       # 期望 356/356
 moon run examples/echo_demo --target native     # 期望打印 SM3(cai_ref)=a893f6b1…
 node scripts/check_licensing.mjs                # 期望 27/27
 ```

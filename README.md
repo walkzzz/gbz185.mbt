@@ -5,7 +5,7 @@
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="version" src="https://img.shields.io/badge/version-0.8.0-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-351%20native%20%C2%B7%20311%C3%973-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-356%20native%20%C2%B7%20311%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-29%20obligations-blue">
   <img alt="Mutation" src="https://img.shields.io/badge/mutation-67%2F67%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
@@ -50,7 +50,7 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
 | GB/Z 185.7 | `tooling/` | 智能体工具调用：`ToolDescriptor` 单源模型（表 1 六属性）、表 2-6 消息格式类型 + wire codec、调用流程、绑定契约（ToolCallable） | ✅ |
 | 增强层 | `control/` | 控制回路（**非国标条文**）：控制卡审计四档（对应可建模/可验证/仅可启发三分类）· 三层回路 · SLO 错误预算 · 重试预算/熔断 · 冗余独立性 · 证据包 | ✅ |
 
-公共层：`wire/`（**ProtocolError** 统一错误特征 + JSON 编解码工具 + 信封常量）、`transport_async/`（传输扩展：TCP NDJSON + TLS 对端指纹钉扎）、`signer/`（§9 断言完整性：`Sm2AssertionSigner` 把 `AssertionSigner` 接到 `sm` 的 SM2，`mac` = 64 字节签名的 hex，native-only）、`verify/`（`proof_enabled` 形式化验证：**22 个验证函数 / 29 条证明义务**（20 条已机器证明；control 新增 8 条待 CI prove，GAP-1）——防重放链、钳制防护、ATR 状态机核、跨机组合、容量防护、JS 精度安全域）。控制回路增强层 `control/`（非国标条文）见 [docs/control-loop.md](docs/control-loop.md)。
+公共层：`wire/`（**ProtocolError** 统一错误特征 + JSON 编解码工具 + 信封常量）、`transport_async/`（传输扩展：TCP NDJSON + TLS 对端指纹钉扎）、`signer/`（§9 断言完整性：`Sm2AssertionSigner` 把 `AssertionSigner` 接到 `sm` 的 SM2，`mac` = 64 字节签名的 hex，native-only）、`verify/`（`proof_enabled` 形式化验证：**29 个验证函数 / 29 条证明义务**（全部由 CI prove job 机器证明，2026-12-11）——防重放链、钳制防护、ATR 状态机核、跨机组合、容量防护、JS 精度安全域）。控制回路增强层 `control/`（非国标条文）见 [docs/control-loop.md](docs/control-loop.md)。
 
 ## 在线演示（浏览器内 AIP 编解码）
 
@@ -107,9 +107,9 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | **351/351 全绿（2026-12-11 实测）**；js / wasm / wasm-gc 各 **311/311**（差额 40 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
-| 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（22 个验证函数）**：20 条机器证明（Z3 4.8.12/WSL，2026-11-19），新增 MQ 容量义务 `mq_publish_within_capacity` 与已证明的 `register_within_capacity` 同构、由 `publish`/`requeue`/`publish_fanout` 真实调用，待 CI prove job 补齐证明（本地 WSL 工具链丢失，GAP-1） |
-| 覆盖率 | 核心包 **2261/2349 = 96.3%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-11，351 例插桩；整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数）；`registry/assertion.mbt` **117/130 = 90.0%**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
+| `moon test --target native` | **356/356 全绿（2026-12-11 实测）**；js / wasm / wasm-gc 各 **311/311**（差额 45 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
+| 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（29 个验证函数）**：全部由 CI prove job 机器证明（Z3；`moon prove` 报 `29 goals proved` / `1 of 1 packages proved`，2026-12-11，run 48768279906），含 MQ 容量义务 `mq_publish_within_capacity` 与 0.6.0 第四档 8 条控制回路义务——防重放、钳制、预算、熔断均由证明覆盖 |
+| 覆盖率 | 核心包 **2305/2400 = 96.0%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-11，356 例插桩；逐包报告求和（`node scripts/coverage.mjs`，含 native-only 的 `sm`/`signer`；GAP-19 已由逐包口径绕开））；`registry/assertion.mbt` **117/130 = 90.0%**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
 | 变异测试 | **67/67 KILLED**（击杀率 100%；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹） |
 | §9 断言完整性 | `signer/Sm2AssertionSigner` **SM2 真签名**（GB/T 32918，`mac` = 64 字节 `r‖s` 的 hex，native-only）；`examples/sm2_assertion` 端到端；要素对照 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) |
 | §9 → 185.6 会话门禁 | `AipSession::recv_authorized` + `AuthorizedSessions`：授权前拒收、撤销即失效、到期自动失效；`AipError::Authorization` = AIP-6007（域归 185.3） |
@@ -133,7 +133,7 @@ let env = @aip.AipProtocol::dispatch(
 - 传输层失败可观测性（0.7.2–0.7.3）：TCP/TLS 均用 `async test` 回环驱动，正向与失败路径（对端不守约、不发 `close_notify`、收帧不读）都有用例；`TlsTcpChannel::shutdown` 负责刷 `close_notify`，`close` 保留硬关闭语义。
 - Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，本地 WSL 工具链已丢失（2026-12-03 实测），证明验证走 CI prove job（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
-- **覆盖率口径**：核心包 **2261/2349 = 96.3%**（显式 trace，2026-12-11，351 例插桩；整仓汇总受 GAP-19 阻塞）；`registry/assertion.mbt` **117/130 = 90.0%**。数字只允许来自 [docs/metrics.json](docs/metrics.json)，由 `node scripts/check_docs.mjs` 校验，禁止在散文里另抄一份。
+- **覆盖率口径**：核心包 **2305/2400 = 96.0%**（逐包报告求和，2026-12-11，356 例插桩）；`registry/assertion.mbt` **117/130 = 90.0%**。数字只允许来自 [docs/metrics.json](docs/metrics.json)，由 `node scripts/check_docs.mjs` 校验，禁止在散文里另抄一份。
 - 完整真话台账见 [docs/known-gaps.md](docs/known-gaps.md)；适用：需要 GB/Z 185-2026 协议建模的 MoonBit 智能体/多智能体项目。
 
 ## 常见问题 / FAQ
@@ -171,7 +171,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
 | [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（351 用例）· 形式化验证（29 obligations）· 基准实测 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（356 用例）· 形式化验证（29/29 已证）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/control-loop.md](docs/control-loop.md) | 控制回路增强层：三档回路 · 控制卡审计 · 错误预算政策 · 重试/熔断 · 冗余独立性 · 证据包（非国标条文） |
 | [docs/standard-conformance.md](docs/standard-conformance.md) | 国标符合性：185.1–185.7 逐条（应/宜）对照 · 差距汇总（GAP-20 保留；GAP-21/22 已在 0.7.0 关闭） |
@@ -241,7 +241,7 @@ MoonBit implementation of the **GB/Z 185-2026 "AI Agent Interconnection" nationa
 | GB/Z 185.7 | `tooling/` | Tool invocation: `ToolDescriptor` single-source model (Table 1, six attributes), Tables 2-6 message formats + wire codecs, invocation flow, binding contract | ✅ |
 | Augment | `control/` | Control loops (**not** a GB/Z clause): control-card audit tiers · 3-tier loops · SLO error budget · retry budget/breaker · replica independence · evidence pack | ✅ |
 
-Common layers: `wire/` (**ProtocolError** unified error trait + JSON helpers + envelope constants), `transport_async/` (transport extension: TCP NDJSON + TLS peer fingerprint pinning), `verify/` (`proof_enabled` formal verification: **22 verified functions / 29 proof obligations** (20 machine-proved; 8 control-side obligations await the CI prove job, GAP-1) — anti-replay chain, clamp guard, ATR state-machine core, cross-machine composition, capacity guard, JS precision safe domain). The control-loop augment layer lives in `control/` (**not** a GB/Z clause) — see [docs/control-loop.md](docs/control-loop.md).
+Common layers: `wire/` (**ProtocolError** unified error trait + JSON helpers + envelope constants), `transport_async/` (transport extension: TCP NDJSON + TLS peer fingerprint pinning), `verify/` (`proof_enabled` formal verification: **29 verified functions / 29 proof obligations** (all machine-proved by the CI prove job, 2026-12-11) — anti-replay chain, clamp guard, ATR state-machine core, cross-machine composition, capacity guard, JS precision safe domain). The control-loop augment layer lives in `control/` (**not** a GB/Z clause) — see [docs/control-loop.md](docs/control-loop.md).
 
 ### Install
 
@@ -290,9 +290,9 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --deny-warn --target all` | zero warnings on 4 targets |
-| `moon test --target native` | **351/351 green (measured 2026-12-11)**; js / wasm / wasm-gc **311/311** each (the 40-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
-| Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (22 verified functions)**: 20 machine-proved (Z3 4.8.12/WSL, 2026-11-19); the new MQ capacity obligation `mq_publish_within_capacity` (isomorphic to proved `register_within_capacity`, really called by `publish`/`requeue`/`publish_fanout`) awaits the CI prove job (local WSL toolchain lost, GAP-1) |
-| Coverage | Core packages **2261/2349 = 96.3%** (`-f full_summary` with an explicit trace list, 2026-12-11, 351 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **117/130 = 90.0%**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |
+| `moon test --target native` | **356/356 green (measured 2026-12-11)**; js / wasm / wasm-gc **311/311** each (the 45-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
+| Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (29 verified functions)**: all machine-proved by the CI prove job (Z3; `moon prove` reports `29 goals proved` / `1 of 1 packages proved`, 2026-12-11, run 48768279906) |
+| Coverage | Core packages **2305/2400 = 96.0%** (`-f full_summary` with an explicit trace list, 2026-12-11, 351 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **117/130 = 90.0%**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |
 | Mutation testing | **67/67 KILLED** (100% kill rate; M40–M62 cover §9 assertions, session gating, scope/delegation/audit/trust anchors; M66/M67 cover credential-subject and credential-fingerprint binding) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **162 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
@@ -309,7 +309,7 @@ let env = @aip.AipProtocol::dispatch(
 - mTLS mutual client certificates are limited by the @tls API; implemented equivalently via peer certificate SHA-256 fingerprint pinning (GAP-2).
 - Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; the local WSL toolchain is gone (measured 2026-12-03) — proof verification runs in the CI prove job (GAP-1).
 - **Ordering semantics**: `urn_list` / `peer_urns` / `names` use MoonBit's native `Compare` (shortlex: length first); equal-length URNs are lexicographic. Use a custom comparator when strict lexicographic order is required (GAP-5).
-- **Coverage basis**: core packages **2261/2349 = 96.3%** (explicit trace, 2026-12-11, 351 instrumented tests; the whole-repo summary remains blocked by GAP-19); `registry/assertion.mbt` **117/130 = 90.0%**. Numbers come only from [docs/metrics.json](docs/metrics.json), enforced by `node scripts/check_docs.mjs` — do not copy them into prose again.
+- **Coverage basis**: core packages **2305/2400 = 96.0%** (explicit trace, 2026-12-11, 351 instrumented tests; the whole-repo summary remains blocked by GAP-19); `registry/assertion.mbt` **117/130 = 90.0%**. Numbers come only from [docs/metrics.json](docs/metrics.json), enforced by `node scripts/check_docs.mjs` — do not copy them into prose again.
 - Full honest ledger: [docs/known-gaps.md](docs/known-gaps.md). Suitable for MoonBit agent / multi-agent projects that need GB/Z 185-2026 protocol modeling.
 
 ### FAQ

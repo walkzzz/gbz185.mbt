@@ -176,12 +176,11 @@ pub fn verify_chain_pem(
 pub fn demo_run() -> (Int32, Bool, Bool, Bool) {
   let ca_cn = "urn:agent:root:ca"
   let urn = "urn:agent:xa:1"
-  let root_pem = ca_pem(ca_cn)
-  // 过程凭证：CN = 被鉴权主体
-  let cred_pem = ca_pem(urn)
-  // 锚集合含 CA 根与本凭证，使「链验通过」与「主体绑定」两件事可以分开观测：
-  // 链能过而主体不符时，唯一拒绝来源就是 CN 绑定。
-  let anchors = root_pem + "\n" + cred_pem
+  // 两段链：CA 根（BasicConstraints cA=TRUE）与由它签发的叶证书（subject = 被鉴权主体）
+  let root_pem = ca_root_pem(ca_cn)
+  let cred_pem = leaf_pem(ca_cn, urn)
+  // 锚集合只放 CA 根：凭证若不在链上（签发者不符或签名不符）无法借锚蒙混
+  let anchors = root_pem
   let path_len = match verify_chain_pem(cred_pem, anchors) {
     Ok(n) => n
     Err(e) => abort("x509_anchor demo: verify_chain_pem failed: " + e)
@@ -205,11 +204,12 @@ pub fn demo_run() -> (Int32, Bool, Bool, Bool) {
   if @registry.CAIVerifier::verify(expired, cred_pem, urn) is Some(_) {
     abort("x509_anchor demo: expired credential must be rejected")
   }
-  // 负例 4：锚里没有这张凭证 → 拒绝
-  let foreign = X509CredentialVerifier::new(root_pem)
+  // 负例 4：另一条链（别人的 CA + 别人的叶），锚里没有它的根 → 拒绝
+  let foreign_root = ca_root_pem("urn:agent:root:other")
+  let foreign = X509CredentialVerifier::new(foreign_root)
   if @registry.CAIVerifier::verify(
       foreign,
-      ca_pem("urn:agent:xa:9"),
+      leaf_pem("urn:agent:root:ca", "urn:agent:xa:9"),
       "urn:agent:xa:9",
     )
     is Some(_) {
@@ -229,7 +229,7 @@ pub fn demo_run() -> (Int32, Bool, Bool, Bool) {
   let _ = @registry.TokenRegistry::register(reg, node, verifier) catch {
     e => abort("register failed: " + e.to_string())
   }
-  // 签发者取凭证自己的 issuer（自签凭证即其主体），不再由调用方硬编码一个常量
+  // 签发者取凭证自己的 issuer（叶证书的 issuer 即 CA 主体），不再由调用方硬编码一个常量
   let cred_issuer = match credential_issuer(cred_pem) {
     Some(cn) => cn
     None => abort("x509_anchor demo: credential issuer missing")
@@ -264,7 +264,7 @@ pub fn demo_run() -> (Int32, Bool, Bool, Bool) {
     abort("x509_anchor demo: assertion must check out under the credential")
   }
   // 换一份凭证（另一主体、另一份材料）→ 指纹不符，断言不可复用
-  let other_pem = ca_pem("urn:agent:xa:2")
+  let other_pem = leaf_pem(ca_cn, "urn:agent:xa:2")
   let swapped = match credential_fingerprint(other_pem) {
     Some(fp) => fp
     None => abort("fingerprint")

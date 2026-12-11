@@ -11,15 +11,15 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 - **核心开发者**（walkzzz）：拥有协议语义正确性、wire 契约、verify 证明函数与包边界（依赖方向 aip→discovery 单向等钉扎决策，见 ARCH §2.5）。
 - **下游应用开发者**：组合各包（registry/capability/discovery/aip/tooling），实现 `CAIVerifier`/`ToolCallable` 注入；不触碰内部字段（priv 化）。
 - **传输扩展开发者**：接入 `TcpChannel`/`TlsTcpChannel` 或自研 Transport；不经核心改协议语义。
-- **最终用户**：信任测试矩阵与形式化证明（verify 3 goals proved：clamp_i64/next_seq/inbox_advance）。
+- **最终用户**：信任测试矩阵与形式化证明（verify 29 goals proved / 29 函数，CI `moon prove` 全绿）。
 
 ## Commands（门禁纪律）
 
 ```bash
 moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
-moon test --target native             # 323/323（seed 固定可复现）
+moon test --target native             # 356/356（seed 固定可复现）
 moon run examples/echo_demo --target native   # 演示含 `Guarded chain: authorized=... recv=... revoked_rejects=...`
-moon test --target js                 # 294/294；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
+moon test --target js                 # 311/311；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
 moon run examples/echo_demo --target native  # 端到端演示（§9 走 SM2 真签名）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
@@ -30,24 +30,14 @@ node scripts/check_docs.mjs            # 文档治理：DG1–DG8（数字口径
 node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 ```
 
-覆盖率（Windows 下 `moon coverage report` 对 `transport-async` 连字符包名有路径拼接缺陷，故显式传核心 trace）：
+覆盖率（整仓 `moon coverage report -f summary` 会报 `conflicting trace metadata`——上游合并缺陷，串行同样复现，GAP-19；`scripts/coverage.mjs` 改为逐包报告后求和）：
 
 ```bash
-moon coverage clean
-moon test --target native --enable-coverage --no-parallelize
-moon coverage report -f full_summary \
-  _build/native/debug/test/gbz185.mbt.trace.source \
-  _build/native/debug/test/wire/wire.trace.source \
-  _build/native/debug/test/identity/identity.trace.source \
-  _build/native/debug/test/registry/registry.trace.source \
-  _build/native/debug/test/capability/capability.trace.source \
-  _build/native/debug/test/discovery/discovery.trace.source \
-  _build/native/debug/test/aip/aip.trace.source \
-  _build/native/debug/test/tooling/tooling.trace.source \
-  _build/native/debug/test/verify/verify.trace.source \
-  _build/native/debug/test/sm/sm.trace.source \
-  _build/native/debug/test/control/control.trace.source
-# 目标：>= 95%（当前核心 1915/1979 = 96.8%，2026-12-09 复算）
+node scripts/coverage.mjs                 # 核心 12 包（含 native-only 的 sm / signer），排除 transport_async / playground / examples
+node scripts/coverage.mjs --all           # 连演示与传输扩展一起看，并列出无可用 trace 的包
+node scripts/coverage.mjs --run           # 先 moon coverage clean + 插桩测试再汇总（约 3 分钟）
+node scripts/coverage.mjs --write-metrics # 把核心合计写回 docs/metrics.json
+# 目标：>= 95%（当前核心 2305/2400 = 96.0%，2026-12-11 复算）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：

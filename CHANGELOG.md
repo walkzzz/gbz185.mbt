@@ -2,6 +2,23 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [Unreleased]
+
+### Added
+
+- `examples/x509_anchor/chain.mbt`：CA → 叶**两段链**。`mooncred@0.9.0` 没有「CA 私钥签发叶证书」的 API，
+  但 `mooncrypt/asn1` 的 DER 编码与 `x509` 的 `signature_algorithm` / `signature_value` / `Spki::encode`
+  都是公开的，于是手组 TBS（`explicit(0)` 版本号、序列号、签名算法、issuer、有效期、subject、SPKI）后交 CA 私钥签名。
+  CA 根带 BasicConstraints `cA=TRUE`；`demo_run` 的锚集合只放 CA 根，凭证必须自己走通链验（GAP-28 关闭）。
+- `scripts/coverage.mjs`：逐包跑 `moon coverage report -f full_summary` 后求和，按 sha256 去重
+  `.internal_test` / `.whitebox_test` 副本；支持 `--all` / `--json` / `--run` / `--write-metrics`（GAP-19 绕开）。
+
+### Fixed
+
+- 文档口径漂移：`verify/` 的证明义务自 0.6.0 起已是 **29/29**（CI `moon prove` 全绿），文档仍写「20 条已证、
+  9 条待 CI」（GAP-16）；覆盖率漏计 native-only 的 `signer` 包（2261/2349 → **2305/2400 = 96.0%**）；
+  `sm` 的自述从「纯 MoonBit 自实现」改为**薄包装 `cc06b/mooncry`**（GAP-20）。
+
 ## [0.8.0] - 2026-12-11
 
 > 发布：2026-12-11 已上架 mooncakes.io（`walkzzz/gbz185.mbt@0.8.0`）。`moon publish` 的打包校验、解包后 `moon check` 均通过，服务器返回 200；tag `v0.8.0` 对应提交 `848735e`。

@@ -55,11 +55,11 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 3.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `alert_internal`） |
-| 3.2 | `moon test --target native` | **351/351 passed**（Windows：348/348） |
+| 3.2 | `moon test --target native` | **356/356 passed**（Windows：348/348） |
 | 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **311/311 passed** |
 | 3.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
 | 3.5 | `moon run scripts/mutation_test.mbtx` | **67/67 KILLED**，`survived = 0`，基线自动还原 |
-| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2261/2349 = 96.3%**（0.8.0 复算；整仓 `-f summary` 当前被工具链 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
+| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2305/2400 = 96.0%**（`node scripts/coverage.mjs` 逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
@@ -80,8 +80,8 @@
 1. **`mtls.mbt` 未覆盖 3 行（caret 标注 2 行）**：`peer_cert_fingerprint` 的证书读取异常（`:68`）与证书为 `None`（`:72`），均属配置错误的防御臂；`read` 失败臂原计划靠内核 RST 命中，实测对端「握手后不读就硬关」在 Linux 上收敛为干净 EOF（FIN），RST 不可稳定构造，故按不可构造记录。
 2. **`tls_loopback.mbt` 未覆盖 6 行（caret 标注 5 处）**均为夹具构造失败时的 `panic()`（随机源、证书签发、PEM 写出、监听解析），测试夹具故意不构造失败。
 3. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12 容器；本仓不落盘私钥容器，故握手类用例以 `#cfg(not(platform="windows"))` 排除，Windows 只跑错误路径（GAP-2）。
-4. **形式化证明**：`verify/` 29 条义务中 20 条已机器证明，其余见 GAP-16；未证前不宣称「全部机器证明」。
-5. **侧信道/密钥托管**：SM2/SM3 为纯 MoonBit 实现，未做常量时间与掩码防护，未过国密认证（GAP-20）。
+4. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`，run 48768279906，2026-12-11）。
+5. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装（标量乘在上游 `bigint` 位循环），非常量时间、无掩码防护、未过国密认证（GAP-20，属上游边界）。
 6. **发布**：`mooncakes` 上最新已发布版本为 **`0.7.3`**（2026-12-10，`build_status=success`；0.6.1–0.7.2 未单独发布）。复验：`moon add walkzzz/gbz185.mbt@0.7.3` 或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 看 `latest_version`。
 
 ---
@@ -90,7 +90,7 @@
 
 ```bash
 moon check --deny-warn --target all --warn-list +73   # 3.1 零警告
-moon test --target native                             # 3.2 351/351
+moon test --target native                             # 3.2 356/356
 moon test examples/sm2_assertion --target native      # 二、1.2/2.4 驳回意见闭环
 ```
 
