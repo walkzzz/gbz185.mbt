@@ -1,23 +1,65 @@
-// GB/Z 185-2026 AIP 最小演示：智能体节点 → 会话收发 → 群组扇出 → §9 鉴别断言。
-// GB/Z 185-2026 AIP minimal demo: agent node -> session -> fanout -> §9 assertion.
-// 运行 / Run: moon run examples/echo_demo
+// GB/Z 185-2026 AIP minimal demo: agent node -> session -> fanout -> section 9 assertion.
+// Run: moon run examples/echo_demo
 //
-// §9 的断言签名用真实 SM2（signer 包）：mac = SM2(sk, 规范串, ID) 的 hex。
-// 演示私钥与 nonce 派生的注意事项见 examples/sm2_assertion。
+// Section 9 assertion signing uses real SM2 via signer package (mac = SM2(sk, canonical_claims, signing_id) -> hex).
+// See examples/sm2_assertion for notes about demo key and nonce derivation.
+//
+// Process credential (cai_ref): this demo treats cai_ref as PEM (X.509 certificate material).
+// CAIVerifier performs real verification via moonbitstack/mooncred x509.verify (demo anchor = self-signed root PEM, fixed now).
+// Distinction: here we verify trustworthiness of process credential material (chain verification).
+// iss/aud and trusted_issuers in assertions are a different layer (assertion issuer trust anchors).
 
 ///|
-/// 演示用凭证校验器（生产为 CAI 过程凭证验证，如 mooncred）
-priv struct AcceptAnyCredential {}
+priv struct DemoPemCredentialVerifier {
+  roots_pem : String
+  now : Int64
+}
 
 ///|
-impl @registry.CAIVerifier for AcceptAnyCredential with fn verify(_self, _cai) {
-  true
+fn new_demo_cred_verifier() -> DemoPemCredentialVerifier {
+  let cn = "urn:agent:walkzzz:demo"
+  let root_pem = @sm2_assertion.demo_ca_pem(cn)
+  { roots_pem: root_pem, now: 1765000000L, }
+}
+
+///|
+impl @registry.CAIVerifier for DemoPemCredentialVerifier with fn verify(
+  self,
+  cai_ref,
+  subject_urn,
+) {
+  if cai_ref.length() == 0 {
+    return None
+  }
+  let ders = @x509.pems(cai_ref) catch { _ => return None }
+  if ders.length() == 0 {
+    return None
+  }
+  let roots = @x509.Roots::pem(self.roots_pem) catch { _ => return None }
+  let _ = @x509.verify(ders[:], roots, now=self.now) catch { _ => return None }
+  let cert = @x509.parse(ders[0][:]) catch { _ => return None }
+  let subject = match cert.subject.cn() {
+    Some(cn) => cn
+    None => return None
+  }
+  if subject != subject_urn {
+    return None
+  }
+  let issuer = match cert.issuer.cn() {
+    Some(cn) => cn
+    None => ""
+  }
+  Some(
+    @registry.CredentialVerdict::new(
+      subject_urn=subject,
+      issuer_urn=issuer,
+      fingerprint=@sm.sm3_hex(ders[0]),
+    ),
+  )
 }
 
 ///|
 pub fn run() -> Unit {
-  // GB/Z 185.5：构造智能体节点（AGENTS.md frontmatter 字段映射）
-  // GB/Z 185.5: build agent node (AGENTS.md frontmatter field mapping)
   let node = @discovery.AgentNode::from_frontmatter(
     "urn:agent:walkzzz:demo",
     "Demo Agent",
@@ -28,46 +70,36 @@ pub fn run() -> Unit {
     ["text"],
   )
   println("Agent: \{node.urn} (ACS caps=\{node.acs.capabilities.length()})")
-
-  // GB/Z 185.6：打开会话（sans-I/O 演示——真实传输见 transport_async 包）
-  // GB/Z 185.6: open session (sans-I/O demo — real transport lives in transport_async)
   let session = @aip.AipSession::open(
     "demo-session", "urn:agent:walkzzz:demo", "urn:agent:peer",
   )
   let env = session.send(TaskRequest, ("demo payload" : Json)) catch {
-    _ => panic()
+    _ => abort("send failed")
   }
   println("Sent: seq=\{env.seq} -> \{env.recipient_urn}")
-
-  // 会话内接收（对端回执：身份反转 + 独立序号空间）
-  // In-session receive (peer reply: swapped identity + independent seq space)
   let reply = {
     ..env,
     sender_urn: "urn:agent:peer",
     recipient_urn: "urn:agent:walkzzz:demo",
     seq: 1L,
   }
-  let msg = session.recv(reply) catch { _ => panic() }
+  let msg = session.recv(reply) catch { _ => abort("recv failed") }
   println("Recv: \{msg.message_id} payload=\{msg.payload.stringify()}")
-
-  // GB/Z 185.6：群组扇出（群组信封展开为逐成员信封）
-  // GB/Z 185.6: group fanout (group envelope expands per member)
   let out = @aip.fanout(env, ["urn:agent:m1", "urn:agent:m2"][:])
   println("Fanout: \{out.length()} envelopes")
-
-  // GB/Z 185.3 §9：身份鉴别断言 —— 过程凭证验证 → 断言签发 → 会话授权衔接
-  // GB/Z 185.3 §9: authentication assertion — credential verify → issue → session authorize
   let registry = @registry.TokenRegistry::new()
-  let _ = @registry.TokenRegistry::register(registry, node, AcceptAnyCredential::{
-  }) catch {
-    _ => panic()
+  let cred_verifier = new_demo_cred_verifier()
+  let _ = @registry.TokenRegistry::register(registry, node, cred_verifier) catch {
+    e => abort("register failed: " + e.to_string())
   }
   let signer = @sm2_assertion.demo_signer()
+  let cn = "urn:agent:walkzzz:demo"
+  let root_pem = @sm2_assertion.demo_ca_pem(cn)
   let assertion = @registry.TokenRegistry::issue_assertion(
     registry,
     node.urn,
-    "cai:demo",
-    AcceptAnyCredential::{ },
+    root_pem,
+    cred_verifier,
     signer,
     session_id=session.session_id(),
     now=1000L,
@@ -77,24 +109,26 @@ pub fn run() -> Unit {
     scope=["cap:echo"],
     challenge="chal:demo-1",
   ) catch {
-    _ => panic()
+    e =>
+      abort(
+        "issue_assertion failed (process cred PEM verify): " + e.to_string(),
+      )
   }
   println(
     "Assertion: subject=\{assertion.subject_urn()} session=\{assertion.session_id()} exp=\{assertion.expires_at()}",
   )
-  // 断言签名是 SM2 的 64 字节 r||s（hex 128 字符），不是前缀拼接
   println(
     "Assertion MAC: SM2 id=\{signer.signing_id().length()}B len=\{assertion.mac().length()}",
   )
-  // 绑定字段（iss/aud）进规范串：版本升 @2，改任一字段都会改变签名
   println(
     "Assertion binding: v\{assertion.claims_version()} iss=\{assertion.issuer()} aud=\{assertion.audience()}",
   )
-  // 范围与挑战值也进规范串：版本升 @3（GB/Z 185.3 §9.2 a)2 / b)3）
+  println(
+    "Assertion credential: SM3(cai_ref)=\{assertion.credential_fingerprint()}",
+  )
   println(
     "Assertion scope: scope=\{@registry.scope_text(assertion.scope())} chal=\{assertion.challenge()}",
   )
-  // 审计哈希链（§7.2 c)）：SM3 链式摘要，任一记录被改都会在 first_tampered 暴露
   let audit = @registry.AuditChain::new()
   let _ = audit.append(
     @sm2_assertion.demo_digest(),
@@ -117,8 +151,9 @@ pub fn run() -> Unit {
     audience=session.remote_urn(),
     scope=["cap:echo"],
     challenge="chal:demo-1",
+    credential=assertion.credential_fingerprint(),
   ) catch {
-    _ => panic()
+    _ => abort("authorize failed")
   }
   println("Authorized session: \{authorized}")
   let replay = @registry.TokenRegistry::authorize_session(
@@ -129,26 +164,20 @@ pub fn run() -> Unit {
     now=1002L,
     issuer=session.local_urn(),
     audience=session.remote_urn(),
+    credential=assertion.credential_fingerprint(),
   ) catch {
-    _ => panic()
+    _ => abort("replay check failed")
   }
   println("Replay rejected: \{!replay}")
-
-  // 篡改检测：改动规范串后同一 mac 必须验签失败（SM2 验签，非字符串比较）
   let tampered = assertion.claims().replace(old="exp=1300", new="exp=9300")
   println(
     "Tampered claims rejected: \{!signer.verify_claims(tampered, assertion.mac())}",
   )
-
-  // §9 结论 → 185.6 会话门禁：授权前收不到包，授权后能收，撤销后立刻收不到
   let (chain_auth, chain_recv, chain_revoked) = @sm2_assertion.run_guarded_chain(
     "urn:agent:walkzzz:demo", "urn:agent:peer", "demo-session",
   )
   println(
     "Guarded chain: authorized=\{chain_auth} recv=\{chain_recv} revoked_rejects=\{chain_revoked}",
   )
-
-  // 形式化不变量断言（verify 包证明函数的运行时投影）
-  // Formal invariant assertion (runtime projection of proven functions)
   println("Session messages: \{session.message_count()}")
 }

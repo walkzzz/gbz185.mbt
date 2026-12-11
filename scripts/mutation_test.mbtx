@@ -89,7 +89,7 @@ let mutations : Array[Mutation] = [
   {
     id: "M10",
     file: "registry/registry.mbt",
-    old_sub: "let verdict = verifier.verify(cai_ref)",
+    old_sub: "let verdict = verifier.verify(cai_ref, urn) is Some(_)",
     new_sub: "let verdict = true",
     desc: "ATR authentication short-circuited",
   },
@@ -477,6 +477,20 @@ let mutations : Array[Mutation] = [
     old_sub: "} else if entry.session != session {",
     new_sub: "} else if false {",
     desc: "challenge session binding removed (cross-session replay)",
+  },
+  {
+    id: "M66",
+    file: "registry/assertion.mbt",
+    old_sub: "if verdict.subject_urn() != urn {",
+    new_sub: "if false {",
+    desc: "credential subject binding removed at issuance (assertion for another identity)",
+  },
+  {
+    id: "M67",
+    file: "registry/assertion.mbt",
+    old_sub: "if assertion.credential != \"\" && assertion.credential != credential {",
+    new_sub: "if false {",
+    desc: "assertion credential fingerprint check removed (swapped credential accepted)",
   },
 ]
 

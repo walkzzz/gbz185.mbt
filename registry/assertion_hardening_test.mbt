@@ -5,8 +5,8 @@
 struct HsAccept {}
 
 ///|
-impl @registry.CAIVerifier for HsAccept with fn verify(_self, _cai) {
-  true
+impl @registry.CAIVerifier for HsAccept with fn verify(_self, _cai, subject) {
+  Some(@registry.CredentialVerdict::new(subject_urn=subject))
 }
 
 ///|

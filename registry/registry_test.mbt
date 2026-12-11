@@ -4,16 +4,16 @@
 struct AcceptAll {}
 
 ///|
-impl @registry.CAIVerifier for AcceptAll with fn verify(_self, _cai) {
-  true
+impl @registry.CAIVerifier for AcceptAll with fn verify(_self, _cai, subject) {
+  Some(@registry.CredentialVerdict::new(subject_urn=subject))
 }
 
 ///|
 struct DenyAll {}
 
 ///|
-impl @registry.CAIVerifier for DenyAll with fn verify(_self, _cai) {
-  false
+impl @registry.CAIVerifier for DenyAll with fn verify(_self, _cai, _subject) {
+  None
 }
 
 ///|

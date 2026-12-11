@@ -59,6 +59,7 @@ pub(all) enum AssertionRejection {
   UntrustedIssuer
   ScopeDenied
   ChallengeMismatch
+  CredentialMismatch
 }
 pub fn AssertionRejection::equal(Self, Self) -> Bool
 pub fn AssertionRejection::not_equal(Self, Self) -> Bool
@@ -90,6 +91,7 @@ pub fn AuthAssertion::audience(Self) -> String
 pub fn AuthAssertion::challenge(Self) -> String
 pub fn AuthAssertion::claims(Self) -> String
 pub fn AuthAssertion::claims_version(Self) -> Int32
+pub fn AuthAssertion::credential_fingerprint(Self) -> String
 pub fn AuthAssertion::epoch(Self) -> Int32
 pub fn AuthAssertion::expires_at(Self) -> Int64
 pub fn AuthAssertion::is_expired(Self, now? : Int64) -> Bool
@@ -118,6 +120,14 @@ pub(all) enum ChallengeRejection {
   ChallengeExpired
   ChallengeSessionMismatch
 }
+
+pub(all) struct CredentialVerdict {
+  // private fields
+}
+pub fn CredentialVerdict::fingerprint(Self) -> String
+pub fn CredentialVerdict::issuer_urn(Self) -> String
+pub fn CredentialVerdict::new(subject_urn~ : String, issuer_urn? : String, fingerprint? : String) -> Self
+pub fn CredentialVerdict::subject_urn(Self) -> String
 
 pub(all) struct DelegationLink {
   // private fields
@@ -162,13 +172,13 @@ pub struct TokenRegistry {
 pub fn TokenRegistry::aic_of(Self, String) -> String?
 pub fn TokenRegistry::assertion_epoch_of(Self, String) -> Int32?
 pub fn TokenRegistry::authenticate(Self, String, String, &CAIVerifier, now? : Int64) -> Bool raise RegistryError
-pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, trusted_issuers? : Array[String]) -> Bool raise RegistryError
+pub fn TokenRegistry::authorize_session(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, credential? : String, trusted_issuers? : Array[String]) -> Bool raise RegistryError
 pub fn TokenRegistry::capacity(Self) -> Int32
-pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, trusted_issuers? : Array[String]) -> Result[Unit, AssertionRejection]
+pub fn TokenRegistry::check_assertion(Self, AuthAssertion, &AssertionSigner, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, credential? : String, trusted_issuers? : Array[String]) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::clear_events(Self) -> Unit
 pub fn TokenRegistry::consumed_nonce_count(Self) -> Int32
 pub fn TokenRegistry::count(Self) -> Int32
-pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, trusted_issuers? : Array[String]) -> Result[Unit, AssertionRejection]
+pub fn TokenRegistry::diagnose_assertion(Self, AuthAssertion, &AssertionSigner, String, now? : Int64, skew? : Int64, issuer? : String, audience? : String, scope? : Array[String], challenge? : String, credential? : String, trusted_issuers? : Array[String]) -> Result[Unit, AssertionRejection]
 pub fn TokenRegistry::epoch_exhausted(Self, String) -> Bool
 pub fn TokenRegistry::events(Self) -> Array[RegistryEvent]
 pub fn TokenRegistry::find_by_capability(Self, ArrayView[String]) -> Array[@discovery.AgentNode]
@@ -201,7 +211,7 @@ pub(open) trait AssertionSigner {
 }
 
 pub(open) trait CAIVerifier {
-  fn verify(Self, String) -> Bool
+  fn verify(Self, String, String) -> CredentialVerdict?
 }
 
 pub(open) trait ChallengeSource {

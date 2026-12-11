@@ -98,6 +98,10 @@ test (b : @bench.T) {
 priv struct AcceptAllBench {}
 
 ///|
-impl @registry.CAIVerifier for AcceptAllBench with fn verify(_self, _cai) {
-  true
+impl @registry.CAIVerifier for AcceptAllBench with fn verify(
+  _self,
+  _cai,
+  subject,
+) {
+  Some(@registry.CredentialVerdict::new(subject_urn=subject))
 }

@@ -4,10 +4,59 @@
 // Credential verification is injected via CAIVerifier (zero mooncakes deps in the core; skills-security binds mooncred).
 
 ///|
-/// CAI 凭证校验注入点（GB/Z 185.3 鉴权）
-/// CAI credential verification injection point (pub(open): bound by skills-security with mooncred).
+/// 过程凭证验证结论（GB/Z 185.3 §9.2 a)1)）。
+///
+/// 验证通过时必须回答「这张凭证证明了谁」，而不是只回一个布尔值：
+/// - `subject_urn`：凭证主体，必须与待鉴权/待签发的主体逐字相等；
+/// - `issuer_urn`：凭证签发者（可空，空表示凭证未携带签发者）；
+/// - `fingerprint`：凭证指纹（可空；非空时会被写入断言规范串，见 `issue_assertion`）。
+///
+/// Verdict of a process-credential verification: the verifier must state *whose*
+/// credential it accepted (subject), who issued it, and a fingerprint of the exact
+/// credential material. A bare boolean cannot be bound to an assertion.
+pub(all) struct CredentialVerdict {
+  priv subject_urn : String
+  priv issuer_urn : String
+  priv fingerprint : String
+}
+
+///|
+pub fn CredentialVerdict::new(
+  subject_urn~ : String,
+  issuer_urn~ : String = "",
+  fingerprint~ : String = "",
+) -> CredentialVerdict {
+  { subject_urn, issuer_urn, fingerprint, }
+}
+
+///|
+pub fn CredentialVerdict::subject_urn(self : CredentialVerdict) -> String {
+  self.subject_urn
+}
+
+///|
+pub fn CredentialVerdict::issuer_urn(self : CredentialVerdict) -> String {
+  self.issuer_urn
+}
+
+///|
+pub fn CredentialVerdict::fingerprint(self : CredentialVerdict) -> String {
+  self.fingerprint
+}
+
+///|
+/// CAI 过程凭证校验注入点（GB/Z 185.3 鉴权 / §9.2 a)1)）。
+///
+/// 契约：`verify(cai_ref, subject_urn)` 只有在
+/// ①`cai_ref` 是可信过程凭证、②其主体恰为 `subject_urn` 时，才返回 `Some(verdict)`；
+/// 其余情况（材料不可解析、验签失败、过期、签发方不受信、主体不符）一律返回 `None`。
+/// 主体比对放在校验器内，是因为「凭证 → 主体」的绑定只有校验器能判断；
+/// 注册/更新/签发断言三处都只接受与本条目 URN 一致的主体，避免「任意凭证放行任意身份」。
+///
+/// CAI process-credential verification point. Implementations MUST check that the
+/// credential attests exactly `subject_urn`; anything else is `None`.
 pub(open) trait CAIVerifier {
-  fn verify(Self, String) -> Bool
+  fn verify(Self, String, String) -> CredentialVerdict?
 }
 
 ///|
@@ -354,7 +403,10 @@ pub fn TokenRegistry::register_with_validity(
     raise CapacityExceeded(self.entries.length())
   }
   match node.identity.cai_ref {
-    Some(cai) => if !verifier.verify(cai) { raise CredentialDenied(node.urn) }
+    Some(cai) =>
+      if verifier.verify(cai, node.urn) is None {
+        raise CredentialDenied(node.urn)
+      }
     None => ()
   }
   // AIC 序号空间 [1, aic_serial_max]：耗尽即拒绝——钳制截断会导致重复分配，
@@ -449,7 +501,10 @@ pub fn TokenRegistry::update(
     Some(e) =>
       if e.state is Active {
         match node.identity.cai_ref {
-          Some(cai) => if !verifier.verify(cai) { raise CredentialDenied(urn) }
+          Some(cai) =>
+            if verifier.verify(cai, urn) is None {
+              raise CredentialDenied(urn)
+            }
           None => ()
         }
         let aic = e.node.identity.aic
@@ -514,7 +569,7 @@ pub fn TokenRegistry::renew(
       if e.state is Active {
         match e.cai_ref {
           Some(cai) =>
-            if !verifier.verify(cai) {
+            if verifier.verify(cai, urn) is None {
               self.events.push(AuthenticationDenied(urn))
               raise CredentialDenied(urn)
             }
@@ -562,7 +617,7 @@ pub fn TokenRegistry::authenticate(
             }
           None => ()
         }
-        let verdict = verifier.verify(cai_ref)
+        let verdict = verifier.verify(cai_ref, urn) is Some(_)
         if verdict {
           e.last_seen = now
         } else {

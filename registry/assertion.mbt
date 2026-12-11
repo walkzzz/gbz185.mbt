@@ -42,6 +42,8 @@ pub(all) enum AssertionRejection {
   ScopeDenied
   // 断言绑定了挑战值，但挑战值不匹配/未提供（§9.2 a)2）
   ChallengeMismatch
+  // 断言绑定的过程凭证指纹与本次出示的凭证不一致（凭证未接入签发，或凭证被换）
+  CredentialMismatch
 }
 
 ///|
@@ -68,6 +70,8 @@ pub(all) struct AuthAssertion {
   priv scope : Array[String]
   // 绑定的挑战值（空串 = 未绑定；用于 §9.2 a)2 的挑战-应答绑定）
   priv challenge : String
+  // 签发该断言时通过校验的过程凭证指纹（空串 = 未绑定；非空时进签名范围）
+  priv credential : String
   priv claims : String
   priv mac : String
 }
@@ -82,6 +86,9 @@ pub(all) struct AuthAssertion {
 /// - `gbz185.3/assertion@3`：再声明 `scope`/`chal` 时使用（顺序：iss、aud、scope、chal），
 ///   `scope` 为逗号分隔、`chal` 为挑战值原文；末行仍为 `result=success`
 ///   （GB/Z 185.3 §9.2 c)2「断言内容应包含明确的鉴别结果」）。
+/// - `gbz185.3/assertion@4`：凭证校验器给出了凭证指纹时使用，在 `chal` 之后追加 `cred=`
+///   ｜该行把断言钉在**签发时通过校验的那份过程凭证**上：换一份凭证（即使主体相同）
+///   也无法复用该断言，`check_assertion(credential~)` 逐字比对（fail-closed）。
 ///   本库只签发成功断言，失败以 `AssertionRejection` +
 ///   `AuthenticationDenied`/`AuthorizationDenied` 事件表达。
 fn assertion_claims(
@@ -96,9 +103,15 @@ fn assertion_claims(
   audience : String,
   scope : Array[String],
   challenge : String,
+  credential : String,
 ) -> String {
   let tail = "session=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
-  if issuer == "" && audience == "" && scope.length() == 0 && challenge == "" {
+  if credential != "" {
+    "gbz185.3/assertion@4\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\nscope=\{scope_text(scope)}\nchal=\{challenge}\ncred=\{credential}\n\{tail}\nresult=success"
+  } else if issuer == "" &&
+    audience == "" &&
+    scope.length() == 0 &&
+    challenge == "" {
     "gbz185.3/assertion@1\nsubject=\{urn}\naic=\{aic}\n\{tail}"
   } else if scope.length() == 0 && challenge == "" {
     "gbz185.3/assertion@2\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\n\{tail}\nresult=success"
@@ -167,9 +180,17 @@ pub fn AuthAssertion::challenge(self : AuthAssertion) -> String {
 }
 
 ///|
-/// 规范串版本（`1` = 无绑定；`2` = 仅 iss/aud；`3` = 含 scope/chal）
+/// 绑定的过程凭证指纹（空串表示未绑定）
+pub fn AuthAssertion::credential_fingerprint(self : AuthAssertion) -> String {
+  self.credential
+}
+
+///|
+/// 规范串版本（`1` = 无绑定；`2` = 仅 iss/aud；`3` = 含 scope/chal；`4` = 含凭证指纹）
 pub fn AuthAssertion::claims_version(self : AuthAssertion) -> Int32 {
-  if self.issuer == "" &&
+  if self.credential != "" {
+    4
+  } else if self.issuer == "" &&
     self.audience == "" &&
     self.scope.length() == 0 &&
     self.challenge == "" {
@@ -207,7 +228,9 @@ pub fn AuthAssertion::is_expired(
 /// 前置条件（否则 `RegistryError`）：
 /// - 主体已注册且 Active（`NotActive` / `UnknownAgent`）
 /// - 凭证未过期（`CredentialExpired`，并记 `AuthenticationDenied`）
-/// - CAI 过程凭证校验通过（`CredentialDenied`，并记 `AuthenticationDenied`）
+/// - CAI 过程凭证校验通过**且凭证主体为该 URN**（`CredentialDenied`，并记
+///   `AuthenticationDenied`）：校验器返回的主体与 `urn` 不一致，视同校验失败；
+/// - 校验器给出凭证指纹时，指纹进规范串（`@4`），断言与这份凭证绑定。
 ///
 /// ttl <= 0 视为非法（断言必须有界），抛 `CredentialDenied` 并记拒绝事件。
 pub fn TokenRegistry::issue_assertion(
@@ -235,7 +258,15 @@ pub fn TokenRegistry::issue_assertion(
             }
           None => ()
         }
-        if !verifier.verify(cai_ref) {
+        let verdict = match verifier.verify(cai_ref, urn) {
+          Some(v) => v
+          None => {
+            self.events.push(AuthenticationDenied(urn))
+            raise CredentialDenied(urn)
+          }
+        }
+        // 双保险：即使校验器实现宽松，签发侧仍要求「凭证主体 == 断言主体」
+        if verdict.subject_urn() != urn {
           self.events.push(AuthenticationDenied(urn))
           raise CredentialDenied(urn)
         }
@@ -259,6 +290,7 @@ pub fn TokenRegistry::issue_assertion(
           audience,
           scope,
           challenge,
+          verdict.fingerprint(),
         )
         let assertion = {
           subject_urn: urn,
@@ -272,6 +304,7 @@ pub fn TokenRegistry::issue_assertion(
           audience,
           scope,
           challenge,
+          credential: verdict.fingerprint(),
           claims,
           mac: signer.sign(claims),
         }
@@ -298,6 +331,7 @@ pub fn TokenRegistry::check_assertion(
   audience~ : String = "",
   scope~ : Array[String] = [],
   challenge~ : String = "",
+  credential~ : String = "",
   trusted_issuers~ : Array[String] = [],
 ) -> Result[Unit, AssertionRejection] {
   // 自洽性（185.3 §9.2 c)1 防篡改）：鉴定字段重算的规范串必须与签名覆盖串逐字一致，
@@ -314,6 +348,7 @@ pub fn TokenRegistry::check_assertion(
     assertion.audience,
     assertion.scope,
     assertion.challenge,
+    assertion.credential,
   )
   if canonical != assertion.claims {
     return Err(BadSignature)
@@ -327,6 +362,10 @@ pub fn TokenRegistry::check_assertion(
   }
   if assertion.audience != "" && assertion.audience != audience {
     return Err(AudienceMismatch)
+  }
+  // 凭证绑定（§9.2 a)1）：断言绑定了凭证指纹时，本次出示的凭证必须同指纹
+  if assertion.credential != "" && assertion.credential != credential {
+    return Err(CredentialMismatch)
   }
   // 信任锚（§9.2 b)1）：给出可信签发方集合时，断言 iss 必须命中其一（fail-closed）
   if trusted_issuers.length() > 0 {
@@ -370,7 +409,7 @@ pub fn TokenRegistry::check_assertion(
 ///|
 /// §9 三段式的第三段：把断言接到具体会话上（会话授权衔接）。
 ///
-/// 校验顺序：签名 → 有效期 → 主体活性 → 世代 → 会话绑定 → nonce 未用（重放）。
+/// 校验顺序：签名 → 有效期 → 主体活性 → 世代 → 会话绑定 → 凭证指纹 → nonce 未用（重放）。
 /// 全部通过才消耗 nonce（单次使用）；任何失败都记 `AuthorizationDenied`，
 /// 不改变注册表主体状态（鉴别失败不等于注销）。
 pub fn TokenRegistry::authorize_session(
@@ -384,6 +423,7 @@ pub fn TokenRegistry::authorize_session(
   audience~ : String = "",
   scope~ : Array[String] = [],
   challenge~ : String = "",
+  credential~ : String = "",
   trusted_issuers~ : Array[String] = [],
 ) -> Bool raise RegistryError {
   if self.entries.get(assertion.subject_urn) is None {
@@ -401,6 +441,7 @@ pub fn TokenRegistry::authorize_session(
       audience~,
       scope~,
       challenge~,
+      credential~,
       trusted_issuers~,
     ) {
     Ok(_) =>
@@ -438,6 +479,7 @@ pub fn TokenRegistry::diagnose_assertion(
   audience~ : String = "",
   scope~ : Array[String] = [],
   challenge~ : String = "",
+  credential~ : String = "",
   trusted_issuers~ : Array[String] = [],
 ) -> Result[Unit, AssertionRejection] {
   match
@@ -450,6 +492,7 @@ pub fn TokenRegistry::diagnose_assertion(
       audience~,
       scope~,
       challenge~,
+      credential~,
       trusted_issuers~,
     ) {
     Ok(_) =>

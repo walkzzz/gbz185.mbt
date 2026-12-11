@@ -2,6 +2,7 @@ import {
   "moonbitlang/core/encoding/utf8",
   "walkzzz/gbz185.mbt/discovery",
   "walkzzz/gbz185.mbt/registry",
+  "walkzzz/gbz185.mbt/sm",
   "moonbitstack/mooncred/x509",
   "moonbitstack/moonseed",
   "moonbitstack/mooncrypt/sign/ecdsa",

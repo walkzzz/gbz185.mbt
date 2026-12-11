@@ -42,18 +42,81 @@ pub fn other_key_signer() -> @signer.Sm2AssertionSigner {
 }
 
 ///|
-/// 演示用「凭证一律通过」的 CAI 过程凭证校验器。
-pub struct DemoCredential {}
-
-///|
-/// 构造演示凭证校验器（字段对外不可见，故提供构造函数）。
-pub fn DemoCredential::new() -> DemoCredential {
-  DemoCredential::{ }
+/// 演示用 CAI 过程凭证校验器：cai_ref 需为 PEM，经 mooncred x509 验链（锚 = 该主体的证书），
+/// 且叶证书 CN 必须逐字等于被鉴权主体；通过后返回主体 / 签发者 / SM3 指纹。
+pub struct DemoCredential {
+  roots_pem : String
+  now : Int64
 }
 
 ///|
-pub impl @registry.CAIVerifier for DemoCredential with fn verify(_self, _cai) {
-  true
+pub fn DemoCredential::for_subject(urn : String) -> DemoCredential {
+  { roots_pem: demo_ca_pem(urn), now: 1765000000L, }
+}
+
+///|
+pub fn DemoCredential::with_roots(
+  roots_pem : String,
+  now~ : Int64,
+) -> DemoCredential {
+  { roots_pem, now, }
+}
+
+///|
+pub impl @registry.CAIVerifier for DemoCredential with fn verify(
+  self,
+  cai_ref,
+  subject_urn,
+) {
+  if cai_ref.length() == 0 {
+    return None
+  }
+  let ders = @x509.pems(cai_ref) catch { _ => return None }
+  if ders.length() == 0 {
+    return None
+  }
+  let roots = @x509.Roots::pem(self.roots_pem) catch { _ => return None }
+  let _ = @x509.verify(ders[:], roots, now=self.now) catch { _ => return None }
+  let cert = @x509.parse(ders[0][:]) catch { _ => return None }
+  let subject = match cert.subject.cn() {
+    Some(cn) => cn
+    None => return None
+  }
+  if subject != subject_urn {
+    return None
+  }
+  let issuer = match cert.issuer.cn() {
+    Some(cn) => cn
+    None => ""
+  }
+  Some(
+    @registry.CredentialVerdict::new(
+      subject_urn=subject,
+      issuer_urn=issuer,
+      fingerprint=@sm.sm3_hex(ders[0]),
+    ),
+  )
+}
+
+///|
+/// 自签根证书 PEM（演示锚）。
+pub fn demo_ca_pem(cn : String) -> String {
+  let seed = @utf8.encode(
+    "gbz185-x509-anchor-demo-seed-0123456789abcdef0123456789abcdef",
+  )
+  let sk = @ecdsa.PrivateKey::generate(@moonseed.Replay::new(seed)) catch {
+    _ => abort("demo_ca_key")
+  }
+  let der = @x509.self_signed(
+    key=Ec(sk),
+    cn~,
+    serial=b"\x01",
+    not_before=1700000000L,
+    not_after=2000000000L,
+  ) catch {
+    _ => abort("demo_ca_der")
+  }
+  @x509.pem_wrap(der, label="CERTIFICATE")
 }
 
 ///|
@@ -69,23 +132,29 @@ pub fn demo_registry(urn : String) -> @registry.TokenRegistry {
     [],
     [],
   )
-  let _ = @registry.TokenRegistry::register(reg, node, DemoCredential::{ }) catch {
-    _ => panic()
+  let _ = @registry.TokenRegistry::register(
+    reg,
+    node,
+    DemoCredential::for_subject(urn),
+  ) catch {
+    e => abort("demo_registry register: " + e.to_string())
   }
   reg
 }
 
 ///|
-/// 走完 §9 全链路：过程凭证验证 → 断言签发 → 会话授权，返回 (是否授权, mac 长度)。
+/// 走完 §9 全链路：真实过程凭证（PEM，mooncred x509.verify）-> 断言签发（SM2）-> 会话授权。
 pub fn run_section9_demo(urn : String, session_id : String) -> (Bool, Int32) {
   let reg = demo_registry(urn)
   let signer = demo_signer()
+  let cred = DemoCredential::for_subject(urn)
+  let pem = demo_ca_pem(urn)
   try {
     let a = @registry.TokenRegistry::issue_assertion(
       reg,
       urn,
-      "cai:demo",
-      DemoCredential::{ },
+      pem,
+      cred,
       signer,
       session_id~,
       now=1000L,
@@ -97,6 +166,7 @@ pub fn run_section9_demo(urn : String, session_id : String) -> (Bool, Int32) {
       signer,
       session_id,
       now=1001L,
+      credential=a.credential_fingerprint(),
     )
     (ok, a.mac().length())
   } catch {

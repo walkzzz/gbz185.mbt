@@ -20,16 +20,16 @@ impl @registry.AssertionSigner for Forged with fn verify(_self, _claims, _mac) {
 struct AcceptAll9 {}
 
 ///|
-impl @registry.CAIVerifier for AcceptAll9 with fn verify(_self, _cai) {
-  true
+impl @registry.CAIVerifier for AcceptAll9 with fn verify(_self, _cai, subject) {
+  Some(@registry.CredentialVerdict::new(subject_urn=subject))
 }
 
 ///|
 struct DenyAll9 {}
 
 ///|
-impl @registry.CAIVerifier for DenyAll9 with fn verify(_self, _cai) {
-  false
+impl @registry.CAIVerifier for DenyAll9 with fn verify(_self, _cai, _subject) {
+  None
 }
 
 ///|

@@ -3,6 +3,8 @@ import {
   "walkzzz/gbz185.mbt/discovery",
   "walkzzz/gbz185.mbt/examples/sm2_assertion",
   "walkzzz/gbz185.mbt/registry",
+  "walkzzz/gbz185.mbt/sm",
+  "moonbitstack/mooncred/x509",
 }
 
 supported_targets = "native"

@@ -1,23 +1,27 @@
-// GB/Z 185.3 §9 端到端测试：SM2 签名断言 → 会话授权（黑盒测试）。
-// End-to-end tests: an SM2-signed assertion authorizes a session.
+// GB/Z 185.3 §9 端到端测试：过程凭证 → SM2 签名断言 → 会话授权（黑盒测试）。
+// End-to-end tests: a process credential gates an SM2-signed assertion that authorizes a session.
 
 ///|
 test "sm2 assertion: issue, authorize, then reject replay" {
   let urn = "urn:agent:sm2"
   let reg = @sm2_assertion.demo_registry(urn)
   let signer = @sm2_assertion.demo_signer()
+  let cred = @sm2_assertion.DemoCredential::for_subject(urn)
+  let pem = @sm2_assertion.demo_ca_pem(urn)
   let a = @registry.TokenRegistry::issue_assertion(
     reg,
     urn,
-    "cai:ok",
-    @sm2_assertion.DemoCredential::new(),
+    pem,
+    cred,
     signer,
     session_id="sess-sm2",
     now=1000L,
     ttl=300L,
   )
-  // 断言 mac 是 64 字节 SM2 签名的 hex（128 字符），不是前缀拼接
   assert_eq(a.mac().length(), 128)
+  // 凭证指纹已进断言（@4），会话授权必须出示同一份凭证
+  assert_eq(a.claims_version(), 4)
+  assert_true(a.claims().contains("cred=" + a.credential_fingerprint()))
   assert_true(
     @registry.TokenRegistry::authorize_session(
       reg,
@@ -25,9 +29,9 @@ test "sm2 assertion: issue, authorize, then reject replay" {
       signer,
       "sess-sm2",
       now=1001L,
+      credential=a.credential_fingerprint(),
     ),
   )
-  // nonce 已被消耗：重放同一断言被拒
   assert_false(
     @registry.TokenRegistry::authorize_session(
       reg,
@@ -35,8 +39,37 @@ test "sm2 assertion: issue, authorize, then reject replay" {
       signer,
       "sess-sm2",
       now=1002L,
+      credential=a.credential_fingerprint(),
     ),
   )
+}
+
+///|
+test "sm2 assertion: credential for another subject cannot issue an assertion" {
+  // 凭证 CN 是别人 → 校验器不给结论 → 签发侧拒绝（凭证与主体绑定）
+  let urn = "urn:agent:sm2-binding"
+  let reg = @sm2_assertion.demo_registry(urn)
+  let signer = @sm2_assertion.demo_signer()
+  let foreign = @sm2_assertion.DemoCredential::for_subject(
+    "urn:agent:someone-else",
+  )
+  let pem = @sm2_assertion.demo_ca_pem("urn:agent:someone-else")
+  let denied = try {
+    let _ = @registry.TokenRegistry::issue_assertion(
+      reg,
+      urn,
+      pem,
+      foreign,
+      signer,
+      session_id="sess-binding",
+      now=1000L,
+    )
+    false
+  } catch {
+    CredentialDenied(_) => true
+    _ => false
+  }
+  assert_true(denied)
 }
 
 ///|
@@ -44,11 +77,13 @@ test "sm2 assertion: another key cannot verify, diagnosed as BadSignature" {
   let urn = "urn:agent:sm2-forge"
   let reg = @sm2_assertion.demo_registry(urn)
   let signer = @sm2_assertion.demo_signer()
+  let cred = @sm2_assertion.DemoCredential::for_subject(urn)
+  let pem = @sm2_assertion.demo_ca_pem(urn)
   let a = @registry.TokenRegistry::issue_assertion(
     reg,
     urn,
-    "cai:ok",
-    @sm2_assertion.DemoCredential::new(),
+    pem,
+    cred,
     signer,
     session_id="sess-forge",
     now=1000L,
@@ -60,6 +95,7 @@ test "sm2 assertion: another key cannot verify, diagnosed as BadSignature" {
       @sm2_assertion.other_key_signer(),
       "sess-forge",
       now=1001L,
+      credential=a.credential_fingerprint(),
     ) {
     Ok(_) => false
     Err(reason) => reason is BadSignature

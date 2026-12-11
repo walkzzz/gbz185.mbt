@@ -5,8 +5,8 @@
 struct ScAccept {}
 
 ///|
-impl CAIVerifier for ScAccept with fn verify(_self, _cai) {
-  true
+impl CAIVerifier for ScAccept with fn verify(_self, _cai, subject) {
+  Some(CredentialVerdict::new(subject_urn=subject))
 }
 
 ///|
