@@ -1,5 +1,8 @@
 # gbz185.mbt 在线演示页 第二轮全面测试报告（v0.2.1 复测）
 
+> 状态：【快照 · 0.2.1】｜责任：walkzzz｜本文数字为 0.2.1 时点实测值，不随版本回写；当前口径见 docs/metrics.json
+
+
 - 目标：https://walkzzz.github.io/gbz185.mbt/#start
 - 测试：真实浏览器逐项操作（Browser Use / bu 平面）+ DOM、可访问性、CSSOM 读取 + 控制台/网络监听 + 外链状态核验
 - 时间：2026-11-24（UTC+8）

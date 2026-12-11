@@ -1,5 +1,8 @@
 # 控制回路层（`control/`）：本体—增强—边界的代码落点
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 > **定位**：`control/` 是**工程增强层**，不是 GB/Z 185-2026 的条文实现。协议语义（身份/注册/能力/发现/交互/工具/国密）仍以 `identity`、`registry`、`capability`、`discovery`、`aip`、`tooling`、`sm` 为准；本层只回答“这条协议栈在运行中如何被观察、被调节、被证明，以及哪些部分**不能**被伪装成精确控制”。
 > 理论依据：《软件工程本体方法论与控制论可靠性理论融合框架》（2026-12-08）+ `software-cybernetics-fusion` v1.3 技能（本体—增强—边界），下文简称“融合框架”；章节引用按 v1.3 的「内核 / 模板 / 误区」三册口径。
 
@@ -105,7 +108,7 @@
 | 项 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | 352/352（2026-12-10 实测；Windows 349/349） |
+| `moon test --target native` | 351/351（2026-12-11 实测；便携目标 311×3） |
 | `moon test --target js/wasm/wasm-gc` | 311/311 × 3 |
 | 覆盖率（native 插桩点，11 核心包含 control） | 见 [TEST_REPORT.md](TEST_REPORT.md) §2 |
 | 变异 | 65 点全 KILLED（M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |

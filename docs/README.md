@@ -1,0 +1,63 @@
+# 文档索引（docs/）
+
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+本目录是 gbz185.mbt 的全部工程文档入口。**唯一的数字来源是 [`metrics.json`](metrics.json)**；任何文档里出现的测试数、覆盖率、变异数都应与它一致，由 `node scripts/check_docs.mjs` 在提交前校验。治理规则见 [`doc-governance.md`](doc-governance.md)。
+
+## 读序
+
+| 你是 | 建议顺序 |
+| --- | --- |
+| 评审 / 组委会 | [mvp-credential-chain.md](mvp-credential-chain.md) → [review-checklist-202612.md](review-checklist-202612.md) → [TEST_REPORT.md](TEST_REPORT.md) → [known-gaps.md](known-gaps.md) |
+| 下游使用者 | [architecture.md](architecture.md) → [assertion-spec-map.md](assertion-spec-map.md) → [migration.md](migration.md) → [comparison.md](comparison.md) |
+| 维护者 | [doc-governance.md](doc-governance.md) → [metrics.json](metrics.json) → [roadmap.md](roadmap.md) → [known-gaps.md](known-gaps.md) |
+
+## 现行文档
+
+| 文档 | 作用 | 何时读 |
+| --- | --- | --- |
+| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG8、豁免机制 | 改文档前 |
+| [metrics.json](metrics.json) | 单一事实源：版本、测试、覆盖、变异、命令 | 写任何数字时 |
+| [architecture.md](architecture.md) | 包结构、依赖方向、sans-I/O 边界 | 接入前 |
+| [standard-conformance.md](standard-conformance.md) | GB/Z 185-2026 七分部逐条对照与缺口 | 对标标准时 |
+| [assertion-spec-map.md](assertion-spec-map.md) | §9 断言要素 ↔ 字段 ↔ 规范串 `@1`–`@4` | 改 §9 时 |
+| [mvp-credential-chain.md](mvp-credential-chain.md) | 凭证验证 → 断言 → 会话授权闭环的证据包 | 复审 / 答辩 |
+| [control-loop.md](control-loop.md) | `control/` 增强层：控制卡、错误预算、证据包 | 需要可观测性时 |
+| [migration.md](migration.md) | 0.6 → 0.8 的破坏性变更与迁移步骤 | 升级时 |
+| [comparison.md](comparison.md) | 与相邻方案的能力对比 | 选型时 |
+| [performance.md](performance.md) | 基准实测与口径 | 评估开销时 |
+| [security.md](security.md) | 威胁模型与安全边界 | 安全评审 |
+| [roadmap.md](roadmap.md) | 版本路线与完成状态 | 排期 |
+| [known-gaps.md](known-gaps.md) | 真话台账：每个未兑现承诺的编号、证据、关闭条件 | 任何承诺前 |
+| [TEST_REPORT.md](TEST_REPORT.md) | 测试矩阵、覆盖率、变异、基准 | 复验质量 |
+| [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
+| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.8.0 口径） | 报名 |
+| [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
+| [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |
+| [proposal-osc2026.md](proposal-osc2026.md) | OSC 2026 议题提案 | 投稿 |
+| [licensing-review.md](licensing-review.md) | 许可与分发合规审查记录 | 分发前 |
+| [licenses/README.md](licenses/README.md) | 站点分发的许可正文说明 | 部署站点 |
+| [licenses/THIRD_PARTY_NOTICES.md](licenses/THIRD_PARTY_NOTICES.md) | 第三方归属（与根文件字节一致，LIC4 校验） | 合规审计 |
+
+## 历史快照（数字冻结，不随版本回写）
+
+| 文档 | 时点 | 说明 |
+| --- | --- | --- |
+| [acceptance.md](acceptance.md) | 0.7.3 | 验收材料逐条对应 |
+| [assessment.md](assessment.md) | 0.7.3 | 九维自评与评分 |
+| [GATE_REPORT.md](GATE_REPORT.md) | 0.7.3 | 上游库质量门禁复评（§1–§5 为 0.2.0，§6 为 0.4.0，§7 为 0.6.0） |
+| [production-readiness.md](production-readiness.md) | 0.7.3 | 生产就绪勾选表 |
+| [osc2026-review.md](osc2026-review.md) | 0.7.3 | OSC 2026 自查报告 |
+| [committee-qa-202612.md](committee-qa-202612.md) | 0.6.2 | 答辩问题预判与答复强度 |
+| [fusion-review-0.6.0.md](fusion-review-0.6.0.md) | 0.6.0 | 本体—增强—边界融合评审 |
+| [page-test-report-round2.md](page-test-report-round2.md) | v0.2.1 | 演示页第二轮实测 |
+| [archive/page-test-report-round1.md](archive/page-test-report-round1.md) | v0.2.1 | 演示页第一轮实测（归档） |
+
+快照的用途是留证，不是现状。引用前先看本表时点；需要当前数字时用 [`metrics.json`](metrics.json)。
+
+## 维护
+
+- 新增文档：必须在本文登记，并在前 10 行写 `> 状态：【现行 · 版本】｜责任：…`，否则 `check_docs.mjs` 的 DG7/DG8 会失败。
+- 数字变更：先改 [`metrics.json`](metrics.json)，再改正文；正文里只允许出现 `metrics.json` 认可的值。
+- 记录历史：活文档中的历史数字必须在行内写 `<!-- metrics:history 0.7.3 -->`；整份历史文档用快照抬头。
+- 根目录只允许 `README.md` / `CHANGELOG.md` / `CONTRIBUTING.md` / `CODE_OF_CONDUCT.md` / `SECURITY.md` / `AGENTS.md` / `THIRD_PARTY_NOTICES.md` 七份 Markdown；其余文档一律进 `docs/`。

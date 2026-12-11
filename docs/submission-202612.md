@@ -1,9 +1,11 @@
 # gbz185.mbt 项目申报书（MoonBit 开源大赛・十二月黑客松・整改重报版）
 
-> 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55；第六批（**0.7.0**）把原「明示不做」的四项做进库内——授权范围 `scope`（规范串升 `@3`）、委托链 `delegation`、挑战值 `chal` 绑定、SM3 审计哈希链，并加 `trusted_issuers` 信任锚，测试 324 → 336、变异 55 → 62；第七批（**0.7.1**）补挑战**签发侧**（`registry/challenge.mbt`）与 X.509 **实机验链**（`examples/x509_anchor`），并修复覆盖率汇总（GAP-19）；第八批（**0.7.2**）用 `async test` 把异步传输（TCP + TLS 握手回环）纳入测试，顺带修掉 `close` 丢 TLS 写缓冲的真缺陷；第九批（**0.7.3**）补 TLS 失败路径三条用例、修夹具竞态（GAP-27），测试 336 → **352**、变异 62 → **65**、覆盖率 **2439/2895 = 84.2%**，CI **11/11**，并已发布 `walkzzz/gbz185.mbt@0.7.3`。
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
+> 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55；第六批（**0.7.0**）把原「明示不做」的四项做进库内——授权范围 `scope`（规范串升 `@3`）、委托链 `delegation`、挑战值 `chal` 绑定、SM3 审计哈希链，并加 `trusted_issuers` 信任锚，测试 324 → 336、变异 55 → 62；第七批（**0.7.1**）补挑战**签发侧**（`registry/challenge.mbt`）与 X.509 **实机验链**（`examples/x509_anchor`），并修复覆盖率汇总（GAP-19）；第八批（**0.7.2**）用 `async test` 把异步传输（TCP + TLS 握手回环）纳入测试，顺带修掉 `close` 丢 TLS 写缓冲的真缺陷；第九批（**0.7.3**）补 TLS 失败路径三条用例、修夹具竞态（GAP-27），测试 336 → **352**、变异 62 → **65**、覆盖率 **2439/2895 = 84.2%**，CI **11/11**，并已发布 `walkzzz/gbz185.mbt@0.7.3`。<!-- metrics:history 0.7.3 -->
 
 ## 1. 基础信息
-
 
 
 * **项目名称**：gbz185.mbt — GB/Z 185-2026《人工智能 智能体互联》七部分协议栈的 MoonBit 实现。
@@ -29,11 +31,10 @@
 - **关切 1–4（许可与分发）**：`LICENSES/Apache-2.0.txt` 正文 + `NOTICE`（含 IDEA 归属）+ 站点同级 `docs/licenses/` + JS 产物许可头四件套齐备，`node scripts/check_licensing.mjs` **27/27 PASS**（LIC2 仅提示工具链 NOTICE 版本差异）。
 - **关切 5 前半（断言被列为范围外）**：185.3 §9 已进交付范围并在库内实现——`registry/assertion.mbt` 三段式（凭证验证 → 鉴别断言 → 会话授权）、`@3` 规范串、SM2 真签名、scope / 挑战绑定 / 信任锚 / 委托链 / SM3 审计哈希链，`registry/challenge.mbt` 补齐签发侧，`examples/x509_anchor` 真证书链驱动锚判定。
 - **关切 5 后半（衔接缺失）**：`aip/auth.mbt` 的 `AuthorizedSessions` + `AipSession::recv_authorized` 让会话收包前强制问授权（未授权抛 `AIP-6007`，不推进水位、不计数）；`transport_async` 已有真实 TCP/TLS 收发与**失败路径**用例，衔接点不再只停在类型层。
-- **数字口径**：native **352/352**（Windows 349/349）、便携 **311×3**、覆盖率 **2439/2895 = 84.2%**（排除 `playground` 92.4%）、变异 **65/65 KILLED**、页面门禁 **162 项**、CI **11/11**；逐条证据见 [review-checklist-202612.md](review-checklist-202612.md) 的 1.1–1.7 / 2.1–2.6。
+- **数字口径（0.8.0，2026-12-11）**：native **351/351**、便携 **311×3**、覆盖率核心包 **2261/2349 = 96.3%**（`registry/assertion.mbt` **117/130 = 90.0%**；整仓汇总受 GAP-19 阻塞）、变异 **67/67 KILLED**、页面门禁 **162 项**、CI **11/11**；逐条证据见 [review-checklist-202612.md](review-checklist-202612.md) 的 1.1–1.7 / 2.1–2.6，数字唯一来源 [metrics.json](metrics.json)。
 
 
 **汇总**
-
 
 
 | # | 组委会关切                                                                                            | 处置状态              | 落点                                                        | 复验                                 |
@@ -42,7 +43,7 @@
 | 2 | 上游 MIT 版权文字已从根 LICENSE 移除，仅存于 `proposal.md` / `CHANGELOG.md`（本轮未据此判定遗漏，属提示）                      | 已闭环               | `THIRD_PARTY_NOTICES.md` §3                               | LIC9                               |
 | 3 | `CODE_OF_CONDUCT.md` 改编来源已标明，但未明示适用 CC BY 4.0                                                    | 已闭环               | 该文件「归属」节                                                  | LIC6                               |
 | 4 | 未找到覆盖上述缺项的另行授权                                                                                   | 已闭环（不依赖授权，补齐缺项本身） | §2.1–§2.3 全部落点                                            | LIC1–LIC9                          |
-| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.6.1 三段式 → 0.7.3 失败路径全覆盖；13 个整改点逐条有命令与证据） | `registry/assertion.mbt`（§9 三段式，`@3` 规范串）、`registry/challenge.mbt`、`registry/audit.mbt`、`aip/auth.mbt`（会话门禁）、`transport_async/mtls.mbt`、`examples/tls_loopback`、`examples/x509_anchor` | `moon test --target native` **352/352**；`moon test --target windows` **349/349**；变异 **65/65**；自查表 1.1–1.7 / 2.1–2.6 |
+| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.6.1 三段式 → 0.7.3 失败路径全覆盖；13 个整改点逐条有命令与证据） | `registry/assertion.mbt`（§9 三段式，`@3` 规范串）、`registry/challenge.mbt`、`registry/audit.mbt`、`aip/auth.mbt`（会话门禁）、`transport_async/mtls.mbt`、`examples/tls_loopback`、`examples/x509_anchor` | `moon test --target native` **351/351**；便携 **311×3**；变异 **67/67**；自查表 1.1–1.7 / 2.1–2.6 |
 
 ### 2.5 身份鉴别断言（185.3 §9）：从「范围外」改为「已实现」
 
@@ -52,7 +53,7 @@
 
 **0.6.1 实现（`registry/assertion.mbt`，三段式）**：
 
-1. **过程凭证验证**：`issue_assertion` 先查主体 Active、凭证未过期（`now > expires_at` 即 `CredentialExpired`）、`CAIVerifier.verify(cai_ref)` 通过（否则 `CredentialDenied`），失败一律记 `AuthenticationDenied` 审计事件。
+1. **过程凭证验证**：`issue_assertion` 先查主体 Active、凭证未过期（`now > expires_at` 即 `CredentialExpired`）、`CAIVerifier.verify(cai_ref, urn)` 返回与本条目一致的 `CredentialVerdict`（否则 `CredentialDenied`），失败一律记 `AuthenticationDenied` 审计事件；凭证指纹写入 `@4` 规范串并签名，会话授权须出示同指纹。
 2. **鉴别断言签发**：`AuthAssertion` 携带主体 URN、AIC、会话 ID、nonce、`iat`/`exp`、`auth_epoch` 与 MAC；签名对象是固定字段顺序的规范串 `gbz185.3/assertion@1\nsubject=…\naic=…\nsession=…\nnonce=…\niat=…\nexp=…\nepoch=…`。断言有效期必须有界：`ttl <= 0` 直接拒绝。
    **0.6.2 起库内自带真实实现**：`signer/Sm2AssertionSigner`（native-only）把 `AssertionSigner` 接到 `sm` 包的 SM2——`mac = hex(SM2(sk, claims, ID))`（64 字节 `r‖s` → 128 字符 hex），`verify` 解 hex、校验长度后用导出公钥验签，异常退化为 `""`/`false`；私钥与随机数 `k` 仍按 sans-I/O 注入。签约方不再是「只有接口没有实现」：`examples/echo_demo` 与 `examples/sm2_assertion` 都跑这条真签名路径。
 3. **会话授权衔接**：`authorize_session(assertion, signer, session_id, now)` 依次校验签名 → 有效期（边界时刻有效，与凭证同口径）→ 主体仍在册且 Active → 世代一致 → 会话绑定 → nonce 未消耗，全通过才消耗 nonce（单次使用，重放记为 `Replayed`）。生命周期变更（`lock`/`unlock`/`update`/`revoke`/`renew`）推进 `auth_epoch`，**已签发的旧断言立即失效**，无需等过期。
@@ -80,19 +81,18 @@
 
 **0.7.2：把「异步传输路径没有测试」这条补上**——① 覆盖率报告里 `transport_async/mtls.mbt` 曾 0/29、`transport.mbt` 13/53，原因是这些行全在 `async fn` 内、旧测试块不能 await；新工具链支持 `async test`，于是补 TCP 回环（`transport_e2e_test.mbt`，3 条）与 **TLS 真握手回环**（`examples/tls_loopback`，3 条：握手 + NDJSON 往返 + 对端证书 SHA-256 指纹）。
 
-② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 23/33、`transport.mbt` 28/53，全仓 **2428/2891 = 84.0%**（排除 `playground` 后 92.1%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。
+② 顺带修了一个真缺陷：`TlsTcpChannel::close` 是硬关闭，最后一帧还在 TLS 写缓冲里就会被丢掉、对端永久阻塞——回环测试把它复现出来，新增 `TlsTcpChannel::shutdown` 先发 close_notify 再释放。③ 结果：`mtls.mbt` 23/33、`transport.mbt` 28/53，全仓 **2428/2891 = 84.0%**（排除 `playground` 后 92.1%，旧口径还要排除 `transport_async`，现在不需要了）。Windows 因 schannel 只收 PKCS#12，握手用例用 `#cfg` 限定在非 Windows（CI 的 ubuntu/macos 覆盖）。<!-- metrics:history 0.7.2 -->
 **0.7.3：把 TLS 的失败路径也压进测试**——0.7.2 只证明「能连上」，对端不守约时靠推理；本版补 3 条错误注入用例：
 
 ① 对端不是 TLS（纯 TCP 回 `HTTP/1.1 400` 后关）→ 客户端握手失败收敛为 `ConnectionClosed`（全平台，Windows 也跑）；
 ② 对端握手后不发 `close_notify` 直接关 → `recv_env` 收敛为 `None` 或 `ConnectionClosed`，之后 `send_env` 必须报错、`shutdown`/`close` 不得把错误抛给调用方；
 ③ 对端收帧却不读就硬关 → 客户端先写成功，再收敛为「对端已断」，不挂住、不读伪帧。
 
-结果：`mtls.mbt` **23/33 → 30/33**、全仓 **2439/2895 = 84.2%**（排除 `playground` 92.4%）；Linux native **352/352**、Windows **349/349**、便携 **311×3**、变异 **65/65**、CI **11/11**。
+结果：`mtls.mbt` **23/33 → 30/33**；Linux native **351/351**、便携 **311×3**、变异 **67/67**、CI **11/11**；覆盖率核心包 **2261/2349 = 96.3%**（0.7.3 整仓口径 84.2% 因 GAP-19 不再可单命令复跑，仅作历史）。
 期间还修掉一个测试夹具竞态：并行用例共用同一对 PEM 文件会让对端握手失败而客户端无超时等待（CI 上表现为 job 挂住），改为按用例 tag 生成独立文件 + 客户端握手 8s 硬超时（GAP-27 已关闭）。逐条自查见 [review-checklist-202612.md](review-checklist-202612.md)。
 **承诺**：185.3 §9 已进入交付范围（不再是「范围外」）。challenge-response 的**结构**（发行 / 一次性消耗 / 限时 / 会话绑定）与 **X.509 锚判定接线**均已在 0.7.1 落地并有测试；仍不承诺在库内实现密码学随机源与证书解析。
 
 ### 2.1 分发合规：Apache-2.0 §4 (a) 正文与 §4 (d) NOTICE
-
 
 
 * **事实确认（接受关切）**：`docs/playground.js`（427 KB）由 `moon build --target js --release playground` 生成，正文含 `_M0TPC28internal7strconv9FloatInfo` 等 core 符号，原文件无任何许可声明；`THIRD_PARTY_NOTICES.md` 当时只有一张依赖名表，确实不构成 §4 (a)/(d) 的履行。
@@ -114,7 +114,6 @@
 ### 2.2 上游 MIT 署名与许可全文
 
 
-
 * **事实确认**：提交 `f564db7` 为让 GitHub 识别标准 MIT，把上游版权行移出根 `LICENSE`，此后上游 MIT 仅以一句话形式散落在 `docs/proposal.md` 第 52 行，缺少许可全文 —— 不满足 MIT「在所有副本或实质性部分中保留版权声明与许可声明」。
 
 * **整改**：`THIRD_PARTY_NOTICES.md` §3 新增专节，含上游项目名与链接、`Copyright (c) Huawei, Inc. and its affiliates.`、MIT 许可全文（代码块逐字）、以及自有部分（`Copyright (c) 2026 蒋本雄 (walkzzz)`）与上游部分的许可关系。根 `LICENSE` 保持标准 MIT 文本不动（避免破坏 GitHub 许可识别）。
@@ -122,7 +121,6 @@
 * **复验**：LIC9 断言该版权行在 `THIRD_PARTY_NOTICES.md` 中有权威落点；LIC3 断言 MIT 全文（`Permission is hereby granted, free of charge`）在位。
 
 ### 2.3 行为准则的 CC BY 4.0 明示
-
 
 
 * **整改**：`CODE_OF_CONDUCT.md` 归属节补充 ——Contributor Covenant 2.1 原文以 CC BY 4.0 发布，**本改编文本同样以 CC BY 4.0 授权**（附许可链接），未附加非商业 / `NoDerivatives` / `ShareAlike` 限制；并声明该许可仅覆盖本文件，不改变代码与文档的 MIT。
@@ -136,7 +134,6 @@
 ## 3. 合规保障机制（防止回退）
 
 `scripts/check_licensing.mjs`，**LIC1–LIC9 / 27 条判据**，已接入 CI `check` job 与 Pages 部署前校验：
-
 
 
 | 判据        | 内容                                                                                                                                       |
@@ -169,13 +166,12 @@
 ## 4. 工程证据（可复跑）
 
 
-
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --deny-warn --target all` |
-| 测试     | native **352/352**；js/wasm/wasm-gc 各 **311/311**（差 41，全部来自 native-only 包：`transport_async` 10、`examples/tls_loopback` 6、`sm` 15、`signer` 3、`examples/sm2_assertion` 4、`examples/x509_anchor` 2 等） | `moon test --target <t>`              |
-| 覆盖率    | 全仓 **2439/2895 = 84.2%**（2026-12-10，352 例插桩，Linux 口径；排除 `playground` 后 **2439/2639 = 92.4%**；Windows 同命令 2397/2895 = 82.8%，差额为 `#cfg` 跳过的握手类用例）。0.6.1 的「11 包 96.8%」分步口径已废弃（不可整仓复跑），GAP-19 关闭后一次 `moon coverage report -f summary` 出全仓数 | `moon coverage report -f summary`     |
-| 变异矩阵   | **65/65 KILLED**（§9 共 M40–M62 二十三点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改、范围覆盖关闭、挑战绑定关闭、信任锚关闭、审计链重算关闭、委托范围单调性关闭、委托链路连续性关闭、委托时效关闭） | `moon run scripts/mutation_test.mbtx` |
+| 测试     | native **351/351**；js/wasm/wasm-gc 各 **311/311**（差 40，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`） | `moon test --target <t>`              |
+| 覆盖率    | 核心包 **2261/2349 = 96.3%**（显式 trace + `-f full_summary`，2026-12-11，351 例插桩）；`registry/assertion.mbt` **117/130 = 90.0%**。整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数 | `moon coverage report -f full_summary <trace 列表>` |
+| 变异矩阵   | **67/67 KILLED**（M40–M62 + 0.8.0 的 M66/M67（凭证主体绑定、断言凭证指纹）二十三点：凭证过期、ttl 边界、nonce 递增、有效期边界、epoch、nonce 消耗、签名、活性、会话门禁移除、授权到期边界、skew 丢弃、nonce 清理空转、iss/aud 绑定关闭、规范串不升 @2、自洽校验关闭、鉴别结果值被改、范围覆盖关闭、挑战绑定关闭、信任锚关闭、审计链重算关闭、委托范围单调性关闭、委托链路连续性关闭、委托时效关闭） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 条义务 / 22 函数，已机器证明 20 条（余 9 待 CI，GAP-16）                                   | `moon prove`                          |
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
 | 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |
@@ -185,7 +181,6 @@ CI `ci.yml` **11 job 全绿**：0.7.3 提交 [`f25e581`](https://github.com/walk
 ## 5. 国标七部分 → 代码映射
 
 逐条（含 应 / 宜 分级与差距）对照见 [docs/standard-conformance.md](standard-conformance.md)：185.1 FRAI-01~10、185.2 §5–§6、185.3 §6–§9.2、185.4 表 1–2、185.5 §6、185.6 §7–§8、185.7 表 1–6。
-
 
 
 | 分册         | 包                                                | 关键 API / 机制                                               |
@@ -202,7 +197,6 @@ CI `ci.yml` **11 job 全绿**：0.7.3 提交 [`f25e581`](https://github.com/walk
 ## 6. 移植与本次变更
 
 
-
 * **上游**：`agentskills-runtime`（仓颉），[https://gitcode.com/UCToo/agentskills-runtime](https://gitcode.com/UCToo/agentskills-runtime)，MIT，`Copyright (c) Huawei, Inc. and its affiliates.`；仅取协议要素，**不移植**调度 /skills 体系 / 端点服务。
 
 * **修改**：MoonBit 原生包结构；改 sans-I/O（时间戳 / 传输 /`CAIVerifier` 注入）；错误改为 `ProtocolError` 类型化契约（错误码稳定，含 `CTL-1001`\~`CTL-1005`）；Int64 字段显式 `Json::number`；新增上游没有的形式化验证、变异矩阵、覆盖率管线、页面门禁、`.mbti` 漂移检查、控制回路四档判据。
@@ -210,7 +204,6 @@ CI `ci.yml` **11 job 全绿**：0.7.3 提交 [`f25e581`](https://github.com/walk
 * **本次提交**：`bc6b8d7`（许可整改主体，`check_pages` 161→162）、`d3a3e07`（NOTICE 改用上游 core main 190 行 + `notice-source.json`，LIC2 改判定）、`c40500c`（本申报书 + README 索引）。**未改动**任何 `*.mbt`、版本号与已发布产物行为。
 
 ## 7. 复现
-
 
 
 ```
@@ -233,7 +226,6 @@ bash scripts/local\_ci.sh                    # 全套（含变异矩阵，慢）
 ```
 
 ## 8. 计划与边界
-
 
 
 * **计划**（0.7.3 已发布，以下是剩余项）：0.7.x/0.8 补齐 CI 9 条待证义务（GAP-16）、`transport_async` `.mbti` 缺口跟踪（GAP-7）；1.0 前完成跨版本升级 / 回滚实证与一轮外部互操作一致性测试（当前全部为自测口径）。

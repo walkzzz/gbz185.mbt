@@ -1,5 +1,8 @@
 # 架构设计（gbz185.mbt 0.7.3）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 > 范围：`walkzzz/gbz185.mbt` —— GB/Z 185-2026《人工智能 智能体互联》第 1-7 部分协议栈。
 > 本文描述包边界、依赖方向、关键决策与数据流；数字口径见 [TEST_REPORT.md](TEST_REPORT.md)。
 

@@ -2,6 +2,47 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.8.0] - 2026-12-11
+
+### Changed（破坏性）
+
+- **`CAIVerifier` 不再返回布尔放行**：`verify(cai_ref: String) -> Bool` →
+  `verify(cai_ref: String, subject_urn: String) -> CredentialVerdict?`。
+  校验器必须回答「这份凭证证明了谁」：`CredentialVerdict{subject_urn, issuer_urn, fingerprint}`
+  （`issuer_urn` / `fingerprint` 可空）。`register` / `update` / `renew` / `authenticate` /
+  `issue_assertion` 五处都按本条目 URN 校验，主体不符一律拒绝。
+- `issue_assertion` 校验器返回的主体与 `urn` 不一致时视同校验失败（`CredentialDenied` +
+  `AuthenticationDenied`），即使校验器实现宽松也无法为别的身份签发。
+- 断言规范串新增 `gbz185.3/assertion@4`：凭证指纹非空时在 `chal` 后追加 `cred=` 行并进签名，
+  断言与**签发时通过校验的那一份**过程凭证绑定。`claims_version()` 返回 1/2/3/4。
+- `check_assertion` / `authorize_session` / `diagnose_assertion` 新增 `credential~`：
+  断言带指纹而本次出示的凭证不同则 `CredentialMismatch`（fail-closed）。
+
+### Fixed
+
+- `examples/x509_anchor`：`XaAccept::verify(_) -> true` 占位校验器删除，改为
+  `X509CredentialVerifier`（mooncred 验链 → 叶证书 CN == 主体 → 返回主体/签发者/SM3 指纹）；
+  `demo_run` 的断言 `iss` 取自凭证 issuer，不再硬编码；新增「换凭证 → `CredentialMismatch`」
+  与「过期 / 非 PEM / 锚外 → 拒绝」负例。
+- `examples/sm2_assertion`、`examples/echo_demo_lib`：校验器同口径（CN 绑定 + 指纹），
+  演示输出打印 `Assertion credential: SM3(cai_ref)=…`；修正原测试拿 `urn:agent:walkzzz:demo`
+  的证书签发 `urn:agent:sm2` 断言却通过的问题。
+
+### Tests
+
+- native **351/351**、js/wasm/wasm-gc 各 **311/311**、四目标 `--deny-warn` 零警告。
+- 变异 **67/67 KILLED**（新增 M66 凭证主体绑定关闭、M67 断言凭证指纹校验关闭；M10 的
+  `old_sub` 随契约更新），`survived=0`，基线自动还原。
+- 核心包行覆盖 **2261/2349 = 96.3%**（显式 trace；整仓 `-f summary` 复现 GAP-19，见台账）。
+
+### Docs
+
+- 新增 `docs/mvp-credential-chain.md`：驳回三点逐条对应 + 复验命令 + 演示输出 + 边界（GAP-28）。
+- 新增文档治理：`docs/metrics.json`（单一事实源）、`docs/README.md`（索引与读序）、`docs/doc-governance.md`（分层/双环/七定律/DG1–DG8）、`scripts/check_docs.mjs`（可执行门禁，已接入 CI 与 PR 模板）。
+- 全部 `docs/` 文档加状态抬头（现行 / 快照 + 版本）；12 份过期文档降级为快照，历史数字改带 `metrics:history` 标记。
+- README 徽章与正文数字对齐到 0.8.0（native 351、变异 67、覆盖率核心包 96.3%），中英文口径统一。
+- 根目录清理：100 个会话临时产物移入 `.scratch/2026-12/`（已 gitignore）；首轮页面测试报告归档到 `docs/archive/`。
+
 ## [0.7.3] - 2026-12-10
 
 ### Added

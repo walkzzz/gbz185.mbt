@@ -1,5 +1,8 @@
 # 第三方组件与分发声明（Third-Party Notices）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 本仓库同时分发**源代码**与**编译产物**（GitHub Pages 站点的 `playground.js` / `playground.wasm`，由 `moon build --target js|wasm-gc --release playground` 生成）。因此除源码层面的许可证声明外，还必须满足 Apache License 2.0 第 4 条对**目标代码分发**的要求：向接收者提供许可证副本（§4(a)）、保留 NOTICE 归属内容（§4(d)）。
 
 本文件是这些义务的**唯一索引**：每条义务对应仓库中的一个具体路径，可直接核对。

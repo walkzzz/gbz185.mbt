@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+/**
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG8）。
+ *
+ * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
+ * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
+ * 徽章停在 tests-349 与 mutation-39/39。根因不是笔误，而是事实被复制进散文后
+ * 没有任何机制发现副本漂移。本脚本把治理规则变成每次提交可复验的断言。
+ *
+ * 单一事实源：docs/metrics.json。所有活文档的数字必须由它推导，不另行手写。
+ *
+ * 检查项：
+ *   DG1 版本一致：moon.mod 的 version == metrics.version；README 的 mooncakes 徽章 == metrics.published
+ *   DG2 测试口径：活文档中的 native 测试数 / 便携目标数 / 插桩用例数 == metrics.tests
+ *   DG3 变异口径：活文档中 X/Y KILLED == metrics.mutation
+ *   DG4 覆盖率口径：活文档中 a/b = c% 三元组必须落在 metrics.coverage 允许集合内
+ *   DG5 退役值：活文档不得再出现 metrics.retired 中登记的旧数字
+ *   DG6 链接可达：相对 Markdown 链接指向的文件必须存在
+ *   DG7 状态标注：docs/ 下每份文档前 8 行必须有「> 状态：【现行|快照 · 版本】」与责任行
+ *   DG8 索引覆盖：docs/README.md 必须列出 docs/ 下每一份文档（含归档）
+ *
+ * 豁免机制：活文档中需要记录历史数字的行，必须在行内写
+ *   <!-- metrics:history 0.7.3 -->
+ * 显式声明时点；门禁只放行这种带版本的声明，不认「看起来像历史」的行文。
+ * 整份历史文档则用「> 状态：【快照 · 版本】」抬头，直接退出数字校验。
+ *
+ * 用法：
+ *   node scripts/check_docs.mjs              # 全量校验，失败退出码 1
+ *   node scripts/check_docs.mjs --verbose    # 打印全部通过项
+ *   node scripts/check_docs.mjs --stats      # 只打印统计口径（供文档引用）
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const VERBOSE = process.argv.includes('--verbose');
+const STATS_ONLY = process.argv.includes('--stats');
+
+const SKIP_DIRS = new Set(['_build', '.git', '.mooncakes', 'node_modules', '.scratch', 'target']);
+const METRICS = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/metrics.json'), 'utf8'));
+
+const results = [];
+const fail = (id, where, msg) => results.push({ id, ok: false, where, msg });
+const pass = (id, where, msg = '') => results.push({ id, ok: true, where, msg });
+
+/** 所有待检 Markdown：根目录白名单 + docs 全树。 */
+function walk(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (SKIP_DIRS.has(e.name)) continue;
+      walk(path.join(dir, e.name), out);
+    } else if (e.name.endsWith('.md')) out.push(path.join(dir, e.name));
+  }
+  return out;
+}
+
+const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
+const DOC_FILES = [...walk(path.join(ROOT, 'docs')), path.join(ROOT, 'README.md')]
+  .filter((p) => fs.existsSync(p))
+  .sort();
+
+/** 状态行解析：「> 状态：【现行 · 0.8.0】...」/「> 状态：【快照 · 0.7.3】...」 */
+const STATUS_RE = /^>\s*状态：\s*【(现行|快照)(?:\s*·\s*([0-9][\w.\-]*))?】/;
+function statusOf(text) {
+  const head = text.split(/\r?\n/).slice(0, 10);
+  for (const line of head) {
+    const m = line.match(STATUS_RE);
+    if (m) return { kind: m[1], version: m[2] || '', line };
+  }
+  return null;
+}
+
+const isSnapshot = new Map(); // path -> bool
+for (const p of DOC_FILES) {
+  const st = statusOf(fs.readFileSync(p, 'utf8'));
+  isSnapshot.set(p, st?.kind === '快照');
+}
+const liveFiles = DOC_FILES.filter((p) => !isSnapshot.get(p) && rel(p) !== 'docs/metrics.json');
+
+/* ---------- DG1 版本一致 ---------- */
+{
+  const mod = fs.readFileSync(path.join(ROOT, 'moon.mod'), 'utf8');
+  const m = mod.match(/version\s*=\s*"([^"]+)"/);
+  const modVer = m ? m[1] : '(缺失)';
+  modVer === METRICS.version
+    ? pass('DG1', 'moon.mod', modVer)
+    : fail('DG1', 'moon.mod', `moon.mod version=${modVer}，metrics.version=${METRICS.version}`);
+
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const badge = readme.match(/version-([0-9][\w.\-]*)-blueviolet/);
+  const bv = badge ? badge[1] : '(缺失)';
+  bv === METRICS.version
+    ? pass('DG1', 'README 徽章', `version ${bv}`)
+    : fail('DG1', 'README 徽章', `version 徽章=${bv}，metrics.version=${METRICS.version}`);
+}
+
+/* ---------- DG2/DG3/DG4/DG5 数字口径 ---------- */
+const T = METRICS.tests;
+const M = METRICS.mutation;
+const COV_OK = new Set([
+  `${METRICS.coverage.hit}/${METRICS.coverage.total}=${METRICS.coverage.pct.toFixed(1)}`,
+  ...METRICS.coverage.files.map((f) => `${f.hit}/${f.total}=${f.pct.toFixed(1)}`),
+]);
+
+const RULES = [
+  // [编号, 正则, 期望, 说明]
+  ['DG2', /(\d+)\s*\/\s*(\d+)\s*(?:全绿|passed|green)/g, (a, b) => String(a) === String(b) && [T.native, T.portable].includes(+a), `应为 ${T.native} 或 ${T.portable}`],
+  ['DG2', /(\d+)\s*例插桩/g, (a) => +a === T.native, `插桩用例应为 ${T.native}`],
+  ['DG2', /(?:测试矩阵|用例）|用例\)\s*[（(])(\d+)/g, (a) => +a === T.native, `应为 ${T.native}`],
+  ['DG2', /测试矩阵[（(](\d+)/g, (a) => +a === T.native, `应为 ${T.native}`],
+  ['DG2', /tests-(\d+)%20native/g, (a) => +a === T.native, `徽章应为 ${T.native}`],
+  ['DG2', /(\d+)\s*\/\s*(\d+)\s*（(?:黑盒|js)/g, (a, b) => +a === T.portable && +b === T.portable, `便携目标应为 ${T.portable}`],
+  ['DG3', /(\d+)\s*\/\s*(\d+)\s*KILLED/g, (a, b) => +a === M.killed && +b === M.total, `应为 ${M.killed}/${M.total}`],
+  ['DG3', /mutation-(\d+)%2F(\d+)%20KILLED/g, (a, b) => +a === M.killed && +b === M.total, `应为 ${M.killed}/${M.total}`],
+];
+
+const RETIRED = [
+  ...METRICS.retired.tests.map((v) => [`${v}/${v}`, `退役测试口径 ${v}`]),
+  ...METRICS.retired.tests.map((v) => [`${v} 例`, `退役测试口径 ${v}`]),
+  ...METRICS.retired.mutation.map((v) => [`${v}/${v} KILLED`, `退役变异口径 ${v}`]),
+  ...METRICS.retired.mutation.map((v) => [`变异-${v}`, `退役变异口径 ${v}`]),
+  ...METRICS.retired.coverage_pairs.map(([a, b]) => [`${a}/${b}`, `退役覆盖率分子分母 ${a}/${b}`]),
+  ...METRICS.retired.coverage_pct.map((v) => [`= ${v}%`, `退役覆盖率 ${v}%`]),
+];
+
+const HISTORY_RE = /<!--\s*metrics:history(?:\s+([\w.\-]+))?\s*-->/;
+
+for (const p of liveFiles) {
+  const text = fs.readFileSync(p, 'utf8');
+  const lines = text.split(/\r?\n/);
+  let fenced = false;
+  lines.forEach((line, i) => {
+    const at = `${rel(p)}:${i + 1}`;
+    // 代码块内是示例与输出，不是对现状的断言，跳过
+    if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+    if (fenced) return;
+    // 逐行历史豁免：必须在行内写明时点版本，否则不放行（DG5 只认显式声明）
+    if (HISTORY_RE.test(line)) return;
+    for (const [id, re, ok, hint] of RULES) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(line)) !== null) {
+        if (!ok(...m.slice(1))) fail(id, at, `${m[0].trim()} → ${hint}`);
+      }
+    }
+    // DG4 覆盖率三元组
+    for (const m of line.matchAll(/(\d{3,4})\s*\/\s*(\d{3,4})\s*=\s*([\d.]+)\s*%/g)) {
+      const key = `${m[1]}/${m[2]}=${m[3]}`;
+      if (!COV_OK.has(key)) fail('DG4', at, `${m[0].trim()} 不在 metrics.coverage 允许集合（${[...COV_OK].join(' / ')}）`);
+    }
+    // DG5 退役值
+    for (const [needle, why] of RETIRED) {
+      if (line.includes(needle)) fail('DG5', at, `${needle} → ${why}`);
+    }
+  });
+}
+if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5'].includes(r.id) && !r.ok)) {
+  pass('DG2/DG3/DG4/DG5', `${liveFiles.length} 份活文档`, '数字口径与 metrics.json 一致');
+}
+
+/* ---------- DG6 链接可达 ---------- */
+{
+  let checked = 0;
+  for (const p of DOC_FILES) {
+    const text = fs.readFileSync(p, 'utf8');
+    for (const m of text.matchAll(/\[[^\]]*\]\(([^)\s]+?\.md)(?:#[^)]*)?\)/g)) {
+      const target = m[1];
+      if (/^https?:/.test(target)) continue;
+      checked++;
+      const abs = path.resolve(path.dirname(p), decodeURIComponent(target));
+      if (!fs.existsSync(abs)) fail('DG6', `${rel(p)}`, `断链 → ${target}`);
+    }
+  }
+  pass('DG6', `${checked} 条相对链接`, '全部可达');
+}
+
+/* ---------- DG7 状态标注 ---------- */
+{
+  const missing = [];
+  const docsDir = path.join(ROOT, 'docs');
+  for (const p of DOC_FILES.filter((x) => x.startsWith(docsDir))) {
+    const r = rel(p);
+    if (r === 'docs/metrics.json') continue;
+    const text = fs.readFileSync(p, 'utf8');
+    const st = statusOf(text);
+    if (!st) {
+      missing.push(r);
+      continue;
+    }
+    if (!/责任：/.test(text.split(/\r?\n/).slice(0, 10).join('\n'))) missing.push(`${r}（缺责任行）`);
+    if (st.kind === '快照' && !st.version) missing.push(`${r}（快照缺版本号）`);
+  }
+  missing.length === 0
+    ? pass('DG7', `${DOC_FILES.filter((x) => x.startsWith(docsDir)).length} 份 docs 文档`, '状态与责任齐备')
+    : missing.forEach((m) => fail('DG7', m, '缺「> 状态：」或「> 责任：」'));
+}
+
+/* ---------- DG8 索引覆盖 ---------- */
+{
+  const indexPath = path.join(ROOT, 'docs/README.md');
+  if (!fs.existsSync(indexPath)) {
+    fail('DG8', 'docs/README.md', '缺少文档索引');
+  } else {
+    const index = fs.readFileSync(indexPath, 'utf8');
+    const listed = new Set([...index.matchAll(/\]\(([^)#\s]+\.md)/g)].map((m) => decodeURIComponent(m[1]).replace(/\\/g, '/')));
+    const docsDir = path.join(ROOT, 'docs');
+    const orphans = DOC_FILES.filter((x) => x.startsWith(docsDir))
+      .map((x) => path.relative(docsDir, x).replace(/\\/g, '/'))
+      .filter((x) => x !== 'README.md' && !listed.has(x));
+    orphans.length === 0
+      ? pass('DG8', 'docs/README.md', '索引覆盖全部文档')
+      : orphans.forEach((o) => fail('DG8', `docs/${o}`, '未出现在 docs/README.md 索引中'));
+  }
+}
+
+/* ---------- 输出 ---------- */
+const grouped = new Map();
+for (const r of results) {
+  if (!grouped.has(r.id)) grouped.set(r.id, []);
+  grouped.get(r.id).push(r);
+}
+
+if (STATS_ONLY) {
+  console.log(JSON.stringify({
+    docs: DOC_FILES.length,
+    live: liveFiles.length,
+    snapshot: DOC_FILES.length - liveFiles.length,
+    status: [...isSnapshot.entries()].filter(([, v]) => v).map(([k]) => rel(k)),
+  }, null, 2));
+  process.exit(0);
+}
+
+let failed = 0;
+for (const [id, rs] of grouped) {
+  const bad = rs.filter((r) => !r.ok);
+  failed += bad.length;
+  const head = `${bad.length === 0 ? 'PASS' : 'FAIL'}  ${id}`;
+  console.log(`${head}  ${rs.length - bad.length}/${rs.length}`);
+  for (const r of bad) console.log(`      ${r.where}  ${r.msg}`);
+  if (VERBOSE) for (const r of rs.filter((x) => x.ok && x.msg)) console.log(`      · ${r.where}  ${r.msg}`);
+}
+console.log(`\n${failed === 0 ? 'docs gate: green' : `docs gate: ${failed} 项不一致`}  (${DOC_FILES.length} 份文档 / ${liveFiles.length} 份活文档)`);
+process.exit(failed === 0 ? 0 : 1);

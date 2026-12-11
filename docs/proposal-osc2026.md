@@ -1,5 +1,8 @@
 # gbz185.mbt 项目申报书（OSC 2026）
 
+> 状态：【快照 · 0.7.3】｜责任：walkzzz｜本文数字为 0.7.3 时点实测值，不随版本回写；当前口径见 docs/metrics.json
+
+
 - **项目名称**：GB/Z 185-2026《人工智能 智能体互联》七部分协议栈的 MoonBit 实现
 - **参赛者**：蒋本雄（GitHub：walkzzz）
 - **仓库**：https://github.com/walkzzz/gbz185.mbt

@@ -1,5 +1,8 @@
 # GB/Z 185 协议栈测试报告（0.7.3）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 > 日期：2026-12-08 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，12 包）
 > 工具：`moon check --deny-warn --target all` / `moon test --target {native,js,wasm,wasm-gc}` / `moon coverage report` / `moon bench` / `scripts/mutation_test.mbtx` / `node scripts/check_pages.mjs`
 
@@ -47,9 +50,9 @@
 | 0.7.2 async 传输（TCP 回环：帧往返 / 对端直接 close / 非法地址） | `transport_async/transport_e2e_test.mbt` 新增（`async test`） | 3 |
 | 0.7.2 TLS 回环（真握手 + 一帧往返 + 证书指纹 / 连不上 / 非法地址） | `examples/tls_loopback/tls_loopback_test.mbt` 新增（`async test`，握手用例限非 Windows） | 3 |
 | 0.7.3 TLS 错误路径（对端非 TLS 握手失败 / 握手后直接关闭 / 收帧不读就硬关） | `examples/tls_loopback/tls_loopback_test.mbt` 增补（`async test`，后两条限非 Windows） | 3 |
-| **合计（native，实测）** | | **352 / 352 全绿**（2026-12-10） |
+| **合计（native，实测）** | | **351 / 351 全绿**（2026-12-11） |
 
-js / wasm / wasm-gc：各 **311 / 311**（差额 41，全部来自 native-only 包：`transport_async` 10 + `sm` 15 + `signer` 3 + `examples/tls_loopback` 6 + `examples/sm2_assertion` 4 + `examples/x509_anchor` 2 + `examples/echo_demo` 1）。
+js / wasm / wasm-gc：各 **311 / 311**（差额 40，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -57,7 +60,9 @@ js / wasm / wasm-gc：各 **311 / 311**（差额 41，全部来自 native-only �
 
 ## 2. 覆盖率（native 插桩点口径）
 
-口径平台：**Ubuntu 24.04（WSL，与 CI runner 同构）**。Windows 上同命令得 2397/2895 = 82.8%，差额来自 TLS 握手用例被 `#cfg(not(platform="windows"))` 跳过（schannel 后端的服务端只接受 PKCS#12）。
+**0.8.0 口径（2026-12-11，当前有效）**：核心包 **2261/2349 = 96.3%**（显式 trace 列表 + `-f full_summary`；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 不可跑）；`registry/assertion.mbt` **117/130 = 90.0%**。下列 0.7.3 整仓表仅作历史对照，数字不回写。<!-- metrics:history 0.8.0 -->
+
+口径平台：**Ubuntu 24.04（WSL，与 CI runner 同构）**。Windows 上同命令得 2397/2895 = 82.8%，差额来自 TLS 握手用例被 `#cfg(not(platform="windows"))` 跳过（schannel 后端的服务端只接受 PKCS#12）。<!-- metrics:history 0.7.3 -->
 
 ```
 moon coverage clean
@@ -93,9 +98,9 @@ moon coverage report -f full_summary
 | `aip/route.mbt` | 71/72 |
 | `identity/identity.mbt` | 78/79 |
 | `aip/content.mbt` | 118/119 |
-| **全仓合计** | **2439/2895 = 84.2%**（2026-12-10 实测，352 例插桩；GAP-19 修复后首次可整仓复跑） |
+| **全仓合计** | **2439/2895 = 84.2%**（2026-12-10 实测，352 例插桩；GAP-19 修复后首次可整仓复跑）<!-- metrics:history 0.7.3 --> |
 
-排除 `playground`（0/256，交互演示不进测试）后为 **2439/2639 = 92.4%**。
+排除 `playground`（0/256，交互演示不进测试）后为 **2439/2639 = 92.4%**。<!-- metrics:history 0.7.3 -->
 
 剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（58/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，0.7.3 又压掉握手失败/对端关闭/收帧不读三条错误路径，仅剩证书异常等防御臂）、`examples`（90/170，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 11、`delegation` 6）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt`、`registry/scope.mbt` 的未覆盖点为 0–1 个防御臂。见 known-gaps GAP-9 / GAP-16 / GAP-19。
 
@@ -105,7 +110,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（65 点，全部 KILLED）
+## 3. 变异测试（67 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -174,8 +179,10 @@ moon coverage report -f full_summary
 | M63 | 挑战成功后不删除（重放被接受） | registry/challenge | KILLED |
 | M64 | 挑战 TTL 校验关闭（过期挑战被接受） | registry/challenge | KILLED |
 | M65 | 挑战会话绑定关闭（跨会话重放） | registry/challenge | KILLED |
+| M66 | 凭证主体绑定关闭（用别人的凭证签发断言） | registry/assertion | KILLED |
+| M67 | 断言凭证指纹校验关闭（换凭证复用断言） | registry/assertion | KILLED |
 
-**结果：killed=65 / survived=0（击杀率 100%）**；基线恢复后 352/352 绿（2026-12-10；M56–M65 逐条复验 + 全量矩阵复跑）。
+**结果：killed=67 / survived=0（击杀率 100%）**；基线恢复后 351/351 绿（2026-12-11；M56–M67 逐条复验 + 全量矩阵复跑）。
 
 变异维护规则：`old_sub` 必须随实现演进同步更新——0.2.0 中 M01/M02/M10 因早期重构曾失效（NOT-APPLIED），已改写并复验。判据为显式 `moon test --target native`——本工具链裸 `moon test` 默认为便携目标（224 例），不含 native-only 包（transport_async / sm），2026-12-04 实测 M25–M29 曾全 SURVIVED 后暴露并修复。
 
@@ -237,6 +244,6 @@ moon coverage report -f full_summary
 
 ## 7. 结论
 
-- 352/352（Linux native）、349/349（Windows native）、311/311（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-10）。
-- 覆盖率 84.2%（2439/2895 插桩点，一次整仓复跑；排除 `playground` 后 2439/2639 = 92.4%，2026-12-10 复算；0.6.1 旧口径：2010/2076 = 96.8%；0.5.0：96.4%；0.5.0-MQ：96.8%；0.4.0：96.6%；0.3.0：93.2%；基线 91.8%）；变异 65/65 KILLED；29 条证明义务机器可查（20 条已证，9 条待 CI prove）。
+- 351/351（native）、311/311（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-11）。
+- 覆盖率（0.8.0，显式 trace）：核心包 **2261/2349 = 96.3%**；`registry/assertion.mbt` **117/130 = 90.0%**。历史口径：0.7.3 整仓 84.2%（2439/2895，含 92.4% 排除 playground）、0.6.1 分步 96.8%（2010/2076）、基线 91.8%（811/883）<!-- metrics:history 0.7.3 -->；变异 67/67 KILLED；29 条证明义务机器可查（20 条已证，9 条待 CI prove）。
 - 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）；0.6.0 为控制回路增强层（`control/`，纯加法新包，**非 GB/Z 185 条文**，明确标注为受约束的工程增强层）。

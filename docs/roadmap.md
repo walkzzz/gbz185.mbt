@@ -1,5 +1,8 @@
 # 路线图（gbz185.mbt）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
 ## 0.2.0 — 立项级增强（2026-11-24，已完成）
@@ -8,7 +11,7 @@
   注册表 `is_registered/urn_list`、协议状态 `is_registered/outbox_seq/inbox_watermark/peer_urns`、
   `AipEnvelope::message_id`、会话 getter、`RouteTable::is_member`、工具 `is_registered/names`。
 - ✅ 能力检索剪枝（需求去重 + 长度剪枝，语义等价，含白盒/属性测试）。
-- ✅ 测试 124（native）/ 117 × 3 便携；覆盖率 811/883 = 91.8%（插桩点口径）。
+- ✅ 测试 124（native）/ 117 × 3 便携；覆盖率 811/883 = 91.8%（插桩点口径）。<!-- metrics:history 0.5.0 -->
 - ✅ 变异矩阵 12 → 19，全部 KILLED。
 - ✅ `playground` 导出 4 → 11；Pages 页面改为库首页范式并保留旧钩子。
 - ✅ `check_pages.mjs` 18 → 131 项；七篇立项文档。
@@ -53,7 +56,7 @@
   - **route**：单播前缀走 `@wire.agent_urn_prefix()` 常量单源。
   - **文档口径**：message_id 双口径代码注释钉扎（GAP-15 收口）；`aip.mbt.md` doctest 围栏实测口径（当前工具链不执行 md 块，保留 `nocheck`）。
 - ✅ 覆盖率回填达成 ≥95%：93.2% → **96.6%（1376/1425）**（协议状态机深度测试 + 8 文件错误分支回填）。
-- ✅ 测试 185 → 217（native）/ 178 → 210 × 3（便携）；变异 19/19 KILLED；页检 159 项 PASS；契约纯加法（`.mbti` diff 已评审）。
+- ✅ 测试 185 → 217（native）/ 178 → 210 × 3（便携）；变异 19/19 KILLED<!-- metrics:history 0.6.2 -->；页检 159 项 PASS；契约纯加法（`.mbti` diff 已评审）。
 
 ## 0.5.0 — 已完成（2026-12-04 交付）
 
@@ -83,7 +86,7 @@
 - ✅ 0.7.0 四项「明示不做」入库：`scope` 收敛、挑战绑定、X.509 信任锚、委托链、审计 SM3 哈希链；变异 39 → 65 点；
 - ✅ 0.7.1 挑战签发侧（`registry/challenge.mbt`）+ X.509 实机验链（`examples/x509_anchor`）+ GAP-19 覆盖率汇总修复；
 - ✅ 0.7.2 异步传输路径覆盖：`async test` 驱动 TCP/TLS 回环（`transport_e2e_test.mbt`、`examples/tls_loopback`），修 `close` 丢写缓冲（新增 `shutdown`）；
-- ✅ 0.7.3 TLS 失败路径（非 TLS 对端 / 握手后硬关 / 收帧不读就硬关）+ 夹具 PEM 竞态修复（GAP-27）+ 立项自查表；native 352/352、全仓覆盖 2439/2895 = 84.2%、变异 65/65、CI 11/11；
+- ✅ 0.7.3 TLS 失败路径（非 TLS 对端 / 握手后硬关 / 收帧不读就硬关）+ 夹具 PEM 竞态修复（GAP-27）+ 立项自查表；native 352/352、全仓覆盖 2439/2895 = 84.2%、变异 65/65、CI 11/11；<!-- metrics:history 0.7.3 -->
 - ✅ 发布：`mooncakes` 已发 `0.7.3`（2026-12-10，`build_status=success`；0.6.1–0.7.2 未单独发布）；
 - ⬜ GAP-16 的 9 条证明义务待 CI 全绿（`moon prove` job 已绿，义务计数口径见 known-gaps）。
 ## 1.0 — 稳定化条件

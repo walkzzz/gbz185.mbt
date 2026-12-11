@@ -2,6 +2,8 @@
 **/_build/
 /.mooncakes/
 *.coverage
+# 会话临时产物统一归档目录（勿提交；根目录零散 _* 一律移入）
+/.scratch/
 # 临时脚本与 CI 查询落盘（勿提交）
 _*.cjs
 _*.json

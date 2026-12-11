@@ -97,11 +97,15 @@ for (const anchor of ['features', 'demo', 'start', 'api', 'quality', 'docs', 'ho
 
 const mod = readFileSync(join(ROOT, 'moon.mod'), 'utf8');
 const version = (mod.match(/version\s*=\s*"([^"]+)"/) || [])[1] || '';
-check('version matches moon.mod', version.length > 0 && html.includes(version), version);
-check('version is 0.7.3', version === '0.7.3', version);
-check('badge numbers: tests 352 / 311 x 3', html.includes('352') && html.includes('311'));
-check('badge numbers: mutation 62 / 62', html.includes('62 / 62'));
-check('coverage number 96.8%', html.includes('96.8%'));
+const metrics = JSON.parse(readFileSync(join(ROOT, 'docs/metrics.json'), 'utf8'));
+check('repo version matches moon.mod', version.length > 0 && version === metrics.version, version);
+check('landing page shows published version', html.includes(metrics.published), metrics.published);
+check(
+  `badge numbers: tests ${metrics.tests.native} / ${metrics.tests.portable} x 3`,
+  html.includes(String(metrics.tests.native)) && html.includes(`${metrics.tests.portable} × 3`)
+);
+check(`badge numbers: mutation ${metrics.mutation.killed}`, html.includes(`${metrics.mutation.killed} / ${metrics.mutation.killed}`));
+check(`coverage number ${metrics.coverage.pct}%`, html.includes(`${metrics.coverage.pct}%`));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
 
 /* ---------- 构建 playground JS 并复制 ---------- */

@@ -1,5 +1,8 @@
 # 许可与分发合规整改说明（回应报名初审驳回）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 本文件逐条对应 MoonBit 开源大赛-十二月黑客松组委会对 `gbz185.mbt` 报名材料的驳回理由，给出整改后的落点、可复验命令与本轮**未**主张的事项。所有落点均为仓库内真实文件，可直接打开核对。
 
 - 仓库：<https://github.com/walkzzz/gbz185.mbt>

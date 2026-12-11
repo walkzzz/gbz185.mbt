@@ -1,5 +1,8 @@
 # GB/Z 185.3 §9 身份鉴别断言：要素 → 字段 → 实现 → 测试 对照表
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 本表用于回答「断言的字段与编码是否对得上条文」这一质询：把 GB/Z 185.3 §9
 （身份鉴别断言）所要求的**要素**逐项落到本库的**字段名、线格式、函数、拒绝原因与测试**
 上。表中不臆造 §9 以下的条款编号——条文内的分条编号以标准正文为准，这里只对齐
@@ -9,7 +12,7 @@
 
 | 阶段 | 条文要求（要素） | 实现函数 | 输入 | 输出 / 副作用 |
 | --- | --- | --- | --- | --- |
-| ① 过程凭证验证 | 断言签发前必须先验证主体持有有效过程凭证（CAI） | `registry/assertion.mbt` 中 `TokenRegistry::issue_assertion` 调用的 `CAIVerifier::verify` | `cai_ref: String`、`&CAIVerifier` | 失败即抛 `CredentialDenied`，**不产生断言、不消耗 nonce** |
+| ① 过程凭证验证 | 断言签发前必须先验证主体持有有效过程凭证（CAI） | `registry/assertion.mbt` 中 `TokenRegistry::issue_assertion` 调用的 `CAIVerifier::verify(cai_ref, subject_urn)` | `cai_ref: String`、`&CAIVerifier`、`CredentialVerdict?` | 校验器返回 `None` 或主体不等于 `urn` 即抛 `CredentialDenied`，**不产生断言、不消耗 nonce**；指纹非空时写入 `@4` 的 `cred=`，`check_assertion(credential~)` 不一致返回 `CredentialMismatch` |
 | ② 鉴别断言签发 | 断言须绑定主体、会话、有效期、一次性标识，并受完整性保护 | `TokenRegistry::issue_assertion` + `AuthAssertion::claims` + `AssertionSigner::sign` | 主体 URN、CAI 引用、`session_id`、`ttl`、`now` | `AuthAssertion`（含 `mac`），`RegistryEvent::Asserted` |
 | ③ 会话授权衔接 | 校验断言后把会话与该主体绑定；断言不得跨会话或重放 | `TokenRegistry::authorize_session`（内部复用 `check_assertion`） | 断言、`&AssertionSigner`、`session_id`、`now` | `Bool`；`assertion_seq` 递增、nonce 记入 `used_nonces`；失败发 `RegistryEvent::AuthorizationDenied` |
 
@@ -64,9 +67,27 @@ epoch=<签发时的授权世代>
 result=success
 ```
 
+```
+# 过程凭证校验器给出指纹：升版到 @4（0.8.0），cred= 进签名范围
+gbz185.3/assertion@4
+subject=<主体 URN>
+aic=<AIC 身份码 或 ->
+iss=<签发方 URN>
+aud=<受众 URN>
+scope=<能力标识，逗号分隔；"*" 为全量>
+chal=<挑战值原文，可为空>
+cred=<SM3(过程凭证叶证书 DER) 小写 hex>
+session=<会话 ID>
+nonce=<主体 URN>#<序号>
+iat=<签发时刻，秒>
+exp=<失效时刻，秒>
+epoch=<签发时的授权世代>
+result=success
+```
+
 | 要素 | 规范串字段 | 结构体字段 / 来源 | 校验点 | 违反时的拒绝原因 |
 | --- | --- | --- | --- | --- |
-| 断言类型与版本 | `gbz185.3/assertion@1` / `@2` / `@3` | `claims()` 首行；`claims_version()` 返回 1 / 2 / 3 | 三形态互斥且由字段决定：无绑定 `@1`、只有 iss/aud `@2`、带 scope 或 chal `@3`；改任一字段都会改变签名（字节口径：`@1` 同 0.6.2、`@2` 同 0.6.4） | `BadSignature`（完整性不符） |
+| 断言类型与版本 | `gbz185.3/assertion@1` / `@2` / `@3` / `@4` | `claims()` 首行；`claims_version()` 返回 1 / 2 / 3 / 4 | 四形态互斥且由字段决定：无绑定 `@1`、只有 iss/aud `@2`、带 scope 或 chal `@3`、带凭证指纹 `@4`；改任一字段都会改变签名（字节口径：`@1` 同 0.6.2、`@2` 同 0.6.4、`@3` 同 0.7.3） | `BadSignature`（完整性不符） |
 | 授权范围 | `scope`（仅在 `@3`） | `issue_assertion(scope=[…])` → `AuthAssertion.scope` | 请求范围必须是授予范围的子集（`scope_covers`，`"*"` 为全量；空请求不限制） | `ScopeDenied` |
 | 挑战值 | `chal`（仅在 `@3`） | `issue_assertion(challenge="…")` → `AuthAssertion.challenge` | 断言自带 `chal` 时必须逐字相等；未提供即拒（fail-closed） | `ChallengeMismatch` |
 | 信任锚 | 无独立字段（用 `iss`） | `check_assertion(trusted_issuers=[…])` | 给出锚集合时 `iss` 必须命中其一 | `UntrustedIssuer` |

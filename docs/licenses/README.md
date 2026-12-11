@@ -1,5 +1,8 @@
 # 站点许可包（licenses/）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 本目录随 GitHub Pages 站点一起发布，服务于一个事实：站点分发的 `playground.js` 与 `playground.wasm` 是 `moon build --target js|wasm-gc --release playground` 的编译产物，其中包含 MoonBit 标准库 `moonbitlang/core` 的编译代码。按 Apache License 2.0，向接收者分发目标代码时必须提供许可证副本（§4(a)）并保留 NOTICE 归属内容（§4(d)）。
 
 | 文件 | 作用 | 与仓库根的关系 |

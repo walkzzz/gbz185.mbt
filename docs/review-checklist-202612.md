@@ -1,5 +1,8 @@
 # 立项评审自查表（v0.7.3 / 2026-12-10）
 
+> 状态：【现行 · 0.8.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+
+
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
 
 本表把初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
@@ -24,7 +27,7 @@
 | 1.4 | 0.6.1「三段式」：凭证验证 → 鉴别断言 → 会话授权 显式拆段 | `registry/assertion.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `docs/standard-conformance.md` 三段式映射 |
 | 1.5 | 0.7.0 把原「明示不做」的四项做进库：scope 收敛、挑战绑定、信任锚、委托链、审计 SM3 哈希链 | `registry/scope.mbt`、`registry/challenge.mbt`、`registry/delegation.mbt`、`registry/audit.mbt` | `moon test registry --target native`（`scope` / `challenge` / `delegation` / `audit` 各有独立测试文件） | 变异点 M52–M55 全部 KILLED（见 3.5） |
 | 1.6 | 0.7.1 挑战**签发侧**（服务端一次性 nonce、过期、绑 session） | `registry/challenge.mbt` | `moon test registry --target native` | `registry/challenge_test.mbt` |
-| 1.7 | 0.7.1 X.509 信任锚**实机验链**（真 PEM 解析、CN/SAN 校验、过期判定） | `examples/x509_anchor/`、`registry/assertion.mbt` | `moon test examples/x509_anchor --target native` | `anchor_test.mbt`；依赖 `moonbitstack/mooncred@0.9.0`（GAP-24 已登记） |
+| 1.7 | X.509/过程凭证（示例）：`examples/x509_anchor` 使用 moonbitstack/mooncred 对 `cai_ref`（PEM）做真实链验 + 叶证书 CN 主体绑定（`verify(cai_ref, subject_urn)` 返回主体/签发者/SM3 指纹，指纹进断言 `@4`），并区分“断言 `iss`/`trusted_issuers` 锚”语义（详见示例说明） | `examples/x509_anchor/`、`examples/echo_demo_lib/`、`examples/sm2_assertion/` | `moon test examples/x509_anchor --target native`、`moon test examples/sm2_assertion --target native`、`moon run examples/echo_demo --target native` | `anchor_test.mbt` 与 demo 输出；依赖 `moonbitstack/mooncred@0.9.0` |
 
 **结论（1）**：断言不再位于交付范围外 —— 结构、签名算法、判定、失败原因、挑战签发、信任锚均在库内，且每条都有可复现命令。
 
@@ -52,11 +55,11 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 3.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `alert_internal`） |
-| 3.2 | `moon test --target native` | **352/352 passed**（Windows：349/349） |
+| 3.2 | `moon test --target native` | **351/351 passed**（Windows：348/348） |
 | 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **311/311 passed** |
 | 3.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
-| 3.5 | `moon run scripts/mutation_test.mbtx` | **65/65 KILLED**，`survived = 0`，基线自动还原 |
-| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f summary` | 全仓 **2439/2895 = 84.2%**；排除 `playground` 后 **92.4%**（Linux 口径） |
+| 3.5 | `moon run scripts/mutation_test.mbtx` | **67/67 KILLED**，`survived = 0`，基线自动还原 |
+| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2261/2349 = 96.3%**（0.8.0 复算；整仓 `-f summary` 当前被工具链 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
@@ -87,7 +90,7 @@
 
 ```bash
 moon check --deny-warn --target all --warn-list +73   # 3.1 零警告
-moon test --target native                             # 3.2 352/352
+moon test --target native                             # 3.2 351/351
 moon test examples/sm2_assertion --target native      # 二、1.2/2.4 驳回意见闭环
 ```
 

@@ -64,10 +64,10 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>352 测试（native）</li>
+          <li>351 测试（native）</li>
           <li>311 × 3 便携目标</li>
-          <li>覆盖 96.8%（核心口径）</li>
-          <li>变异 62 / 62</li>
+          <li>覆盖 96.3%（核心口径）</li>
+          <li>变异 67 / 67</li>
         </ul>
       </div>
 
@@ -129,7 +129,7 @@
           <span class="feature-no">11</span><h3>形式化验证</h3><p>moon prove + Z3：22 函数 / 29 条证明义务。</p><code>@verify</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noreferrer">
-          <span class="feature-no">12</span><h3>质量门禁</h3><p>352 测试（native）/ 311 × 3 便携、覆盖率与 65/65 变异见质量节。</p><code>test · mutation</code>
+          <span class="feature-no">12</span><h3>质量门禁</h3><p>351 测试（native）/ 311 × 3 便携、覆盖率与 67/67 变异见质量节。</p><code>test · mutation</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/control-loop.md" target="_blank" rel="noreferrer">
           <span class="feature-no">13</span><h3>控制回路（增强层，非国标）</h3><p>控制卡四档审计（可建模/可验证/仅可启发）、错误预算、重试/熔断、冗余独立性与证据包；不可测即不可控。</p><code>@control</code>
@@ -456,17 +456,17 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <p class="lede">四目标严格模式零警告；覆盖率、变异与形式化证明均有明确口径，数字附实测日期。</p>
       </div>
       <div class="stat-grid">
-        <div class="stat"><strong>352</strong><span>测试（native）</span></div>
+        <div class="stat"><strong>351</strong><span>测试（native）</span></div>
         <div class="stat"><strong>311 × 3</strong><span>js / wasm / wasm-gc</span></div>
-        <div class="stat"><strong>96.8%</strong><span>核心覆盖（1915/1979）</span></div>
-        <div class="stat"><strong>62 / 62</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>96.3%</strong><span>核心覆盖（2261/2349）</span></div>
+        <div class="stat"><strong>67 / 67</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>29</strong><span>证明义务</span></div>
         <div class="stat"><strong>11</strong><span>包（7 分部 + 公共/增强层）</span></div>
         <div class="stat"><strong>0</strong><span>核心运行时依赖</span></div>
         <div class="stat"><strong>4</strong><span>编译目标同源</span></div>
       </div>
       <div class="quality-notes">
-<p><strong>覆盖率口径</strong>：全仓 2439/2895 = 84.2%（2026-12-10，352 例插桩；排除 <code>playground</code> 后 2439/2639 = 92.4%）。0.6.1 的 1915/1979 = 96.8% 为排除四包后的旧口径，因 executable 主包重复 file id（GAP-19）无法整仓复跑，0.7.1 拆分 <code>echo_demo</code> 后已修复。</p>
+<p><strong>覆盖率口径</strong>：核心包 2261/2349 = 96.3%（2026-12-11，显式 trace，351 例插桩；整仓 <code>-f summary</code> 仍被 GAP-19 的 <code>conflicting trace metadata</code> 阻塞，故不报整仓数）。<code>registry/assertion.mbt</code> 117/130 = 90.0%；数字唯一来源 <code>docs/metrics.json</code>。</p>
         <p><strong>性能实测</strong>：dispatch 113.76 ns、registry_lookup 70.75 ns、envelope 往返 1.96 µs、能力检索（1000 节点 × 8 需求）103.63 µs（native release，2026-12-03）。</p>
         <p><strong>防重放</strong>：<code>next_seq</code> 与 <code>inbox_advance</code> 由 Z3 证明，并在 <code>dispatch</code> / <code>receive</code> 真实调用；群组扇出各对端序号空间独立。</p>
         <p><strong>演示口径</strong>：页面所有结果来自 <code>playground</code> 导出（12 个函数），与库同一份源码；发布后另有真实浏览器验收。</p>
@@ -505,7 +505,7 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <li><span class="step-no">1</span><p><code>playground/</code> 是根模块的 <code>foreign_library</code> 包，用 <code>#export_name</code> 导出 12 个非 raise 包装函数（错误折叠为 <code>{"ok":false}</code> / false / -1）。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 生成一份 JS；同一份源码也可构建为 <code>wasm-gc</code> / <code>native</code>。</p></li>
         <li><span class="step-no">3</span><p>页面直接 <code>import</code> 并调用：编码、校验、扇出、完整流程、能力/发现匹配、AIC、路由、工具描述全部在本地完成。</p></li>
-        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 29 条证明义务、352 项测试与 65 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
+        <li><span class="step-no">4</span><p>语义由 <code>verify/</code> 的 29 条证明义务、351 项测试与 67 点变异矩阵守护；<code>check_pages.mjs</code> 验证导出与语义，Pages 部署 <code>docs/</code>。</p></li>
       </ol>
     </section>
   </main>

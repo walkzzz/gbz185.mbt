@@ -3,11 +3,11 @@
 <p align="left">
   <a href="https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="mooncakes" src="https://img.shields.io/badge/mooncakes-0.6.0-blueviolet"></a>
+  <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="version" src="https://img.shields.io/badge/version-0.8.0-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-349%20native%20%C2%B7%20311%C3%973-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-351%20native%20%C2%B7%20311%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-29%20obligations-blue">
-  <img alt="Mutation" src="https://img.shields.io/badge/mutation-39%2F39%20KILLED-success">
+  <img alt="Mutation" src="https://img.shields.io/badge/mutation-67%2F67%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
   <img alt="Standard" src="https://img.shields.io/badge/GB%2FZ%20185--2026-%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%92%E8%81%94-red">
 </p>
@@ -43,7 +43,7 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
 | --- | --- | --- | --- |
 | GB/Z 185.1 | `arch.mbt`（根包） | 总体架构：双模式（本地/互联）、全局模型（agents/agent_skills/agent_messages/agent_tasks/sessions）、互联角色定义 | ✅ |
 | GB/Z 185.2 | `identity/` | 身份码 **AIC**（Agent Identity Code）点分编码结构与校验（0-9 + A~Z 大小写不敏感）、标准形态五组件解析 `aic_parse`（前缀 `1.2.156.3088`）、CAI 凭证引用、`identity_status`（none/active/locked/revoked） | ✅ |
-| GB/Z 185.3 | `registry/` | 身份管理 **ATR**（Agent Token Registry）：注册（AIC 分配）、凭证、鉴权（CAIVerifier 注入）、生命周期（lock/unlock/revoke，原因代码）、身份更新（AIC 不变）、注销；**§9 身份鉴别断言**三段式（过程凭证验证 → 断言签发 → 会话授权衔接）；0.7.0 加 `scope` 授权范围、`chal` 挑战绑定、`delegation` 委托链（逐跳验签、范围只能收窄）、`trusted_issuers` 信任锚与 SM3 审计哈希链；要素/字段对照见 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) | ✅ |
+| GB/Z 185.3 | `registry/` | 身份管理 **ATR**（Agent Token Registry）：注册（AIC 分配）、凭证、鉴权（CAIVerifier 注入）、生命周期（lock/unlock/revoke，原因代码）、身份更新（AIC 不变）、注销；**§9 身份鉴别断言**三段式（过程凭证验证 → 断言签发 → 会话授权衔接）；0.7.0 加 `scope` 授权范围、`chal` 挑战绑定、`delegation` 委托链（逐跳验签、范围只能收窄）、`trusted_issuers` 信任锚与 SM3 审计哈希链；0.8.0 起 `CAIVerifier::verify(cai_ref, subject_urn)` 返回凭证主体/签发者/指纹，主体不符即拒，指纹进断言 `@4` 的 `cred=`，换凭证即 `CredentialMismatch`；要素/字段对照见 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) | ✅ |
 | GB/Z 185.4 | `capability/` | 智能体描述 **ACS**（Agent Capability Statement）：能力元数据、输入输出类型、约束（constraints）、匹配原语；`AgentDescription`（表 1 全 15 属性）/ `AgentSkill`（表 2）+ 严格 wire codec | ✅ |
 | GB/Z 185.5 | `discovery/` | 智能体发现 **ADP**（Agent Discovery Protocol）：检索、能力匹配、`discoverable` 可见性过滤、`DiscoveryFilter` 多维发现条件（描述/名称/身份码） | ✅ |
 | GB/Z 185.6 | `aip/` | 智能体交互 **AIP**（Agent Interconnection Protocol）：报文信封、单调序号防重放、群组 URN 路由（扇出排除发送者）、内容平面（表 2-5 数据/消息/任务/会话）、MQ 分发（`MqBroker` sans-I/O 队列：FIFO / 容量背压 / 死信 / 扇出原子入队）、FakeTransport（sans-I/O） | ✅（国密为 0.5.0 候选） |
@@ -107,10 +107,10 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 四目标零警告 |
-| `moon test --target native` | **352/352 全绿（2026-12-10 实测）**；js / wasm / wasm-gc 各 **311/311**（黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现；sm 包 native-only） |
+| `moon test --target native` | **351/351 全绿（2026-12-11 实测）**；js / wasm / wasm-gc 各 **311/311**（差额 40 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（22 个验证函数）**：20 条机器证明（Z3 4.8.12/WSL，2026-11-19），新增 MQ 容量义务 `mq_publish_within_capacity` 与已证明的 `register_within_capacity` 同构、由 `publish`/`requeue`/`publish_fanout` 真实调用，待 CI prove job 补齐证明（本地 WSL 工具链丢失，GAP-1） |
-| 覆盖率 | **2439/2895 = 84.2%**（全仓，`moon coverage report -f summary`，2026-12-10，352 例插桩；GAP-19 的重复 file id 冲突已随 `echo_demo` 拆分消除，汇总可一次复跑）；排除 `playground`（0/256，交互演示不进测试）后 **2439/2639 = 92.4%**；`registry/assertion.mbt` **106/117 = 90.6%**、`registry/audit.mbt` 21/22、`registry/delegation.mbt` 26/32、`registry/challenge.mbt` 100%（未出现在未覆盖清单）、`examples/x509_anchor` 27/40（演示分支） |
-| 变异测试 | **65/65 KILLED**（击杀率 100%；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点） |
+| 覆盖率 | 核心包 **2261/2349 = 96.3%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-11，351 例插桩；整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数）；`registry/assertion.mbt` **117/130 = 90.0%**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
+| 变异测试 | **67/67 KILLED**（击杀率 100%；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹） |
 | §9 断言完整性 | `signer/Sm2AssertionSigner` **SM2 真签名**（GB/T 32918，`mac` = 64 字节 `r‖s` 的 hex，native-only）；`examples/sm2_assertion` 端到端；要素对照 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) |
 | §9 → 185.6 会话门禁 | `AipSession::recv_authorized` + `AuthorizedSessions`：授权前拒收、撤销即失效、到期自动失效；`AipError::Authorization` = AIP-6007（域归 185.3） |
 | §9 时效与重放 | `authorize_session(skew=…)` 时钟偏移容忍（只放宽过期判定）；nonce 表按断言到期清理（`purge_nonces`，上界=未过期断言数）；`auth_epoch` 到上限饱和并 fail-closed（`epoch_exhausted`） |
@@ -133,7 +133,7 @@ let env = @aip.AipProtocol::dispatch(
 - 传输层失败可观测性（0.7.2–0.7.3）：TCP/TLS 均用 `async test` 回环驱动，正向与失败路径（对端不守约、不发 `close_notify`、收帧不读）都有用例；`TlsTcpChannel::shutdown` 负责刷 `close_notify`，`close` 保留硬关闭语义。
 - Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，本地 WSL 工具链已丢失（2026-12-03 实测），证明验证走 CI prove job（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
-- **覆盖率口径**：**2439/2895 = 84.2%**（全仓，`moon coverage report -f summary`，2026-12-10，352 例插桩；GAP-19 的重复 file id 冲突已随 `echo_demo` 拆分消除，汇总可一次复跑）；排除 `playground`（0/256，交互演示不进测试）后 **2439/2639 = 92.4%**；`registry/assertion.mbt` **106/117 = 90.6%**、`registry/audit.mbt` 21/22、`registry/delegation.mbt` 26/32、`registry/challenge.mbt` 100%（未出现在未覆盖清单）、`examples/x509_anchor` 27/40（演示分支）；旧文档 94.8% 分母不可复现，已废弃（GAP-6）。
+- **覆盖率口径**：核心包 **2261/2349 = 96.3%**（显式 trace，2026-12-11，351 例插桩；整仓汇总受 GAP-19 阻塞）；`registry/assertion.mbt` **117/130 = 90.0%**。数字只允许来自 [docs/metrics.json](docs/metrics.json)，由 `node scripts/check_docs.mjs` 校验，禁止在散文里另抄一份。
 - 完整真话台账见 [docs/known-gaps.md](docs/known-gaps.md)；适用：需要 GB/Z 185-2026 协议建模的 MoonBit 智能体/多智能体项目。
 
 ## 常见问题 / FAQ
@@ -171,7 +171,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
 | [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（352 用例）· 形式化验证（29 obligations）· 基准实测 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（351 用例）· 形式化验证（29 obligations）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/control-loop.md](docs/control-loop.md) | 控制回路增强层：三档回路 · 控制卡审计 · 错误预算政策 · 重试/熔断 · 冗余独立性 · 证据包（非国标条文） |
 | [docs/standard-conformance.md](docs/standard-conformance.md) | 国标符合性：185.1–185.7 逐条（应/宜）对照 · 差距汇总（GAP-20 保留；GAP-21/22 已在 0.7.0 关闭） |
@@ -234,7 +234,7 @@ MoonBit implementation of the **GB/Z 185-2026 "AI Agent Interconnection" nationa
 | --- | --- | --- | --- |
 | GB/Z 185.1 | `arch.mbt` (root) | Overall architecture: dual mode (local/interconnect), global model, interconnect roles | ✅ |
 | GB/Z 185.2 | `identity/` | **AIC** identity code structure/validation (0-9 + A~Z case-insensitive), standard-form component parsing `aic_parse` (prefix `1.2.156.3088`), CAI credential reference, `identity_status` | ✅ |
-| GB/Z 185.3 | `registry/` | **ATR**: register (AIC assignment), credentials, authentication (CAIVerifier injection), lifecycle (lock/unlock/revoke, reason codes), identity update (AIC unchanged), unregister; §9 assertions with `scope` / `chal` binding, delegation chain verification, trust anchors and an SM3 audit hash chain (0.7.0) | ✅ |
+| GB/Z 185.3 | `registry/` | **ATR**: register (AIC assignment), credentials, authentication (CAIVerifier injection), lifecycle (lock/unlock/revoke, reason codes), identity update (AIC unchanged), unregister; §9 assertions with `scope` / `chal` binding, delegation chain verification, trust anchors and an SM3 audit hash chain (0.7.0); since 0.8.0 a credential verifier returns subject/issuer/fingerprint, the subject must equal the authenticated URN, and the fingerprint is signed into assertion `@4` (`cred=`), so a swapped credential yields `CredentialMismatch` | ✅ |
 | GB/Z 185.4 | `capability/` | **ACS**: capability metadata, input/output types, constraints, match primitive; `AgentDescription` (Table 1, 15 attributes) / `AgentSkill` (Table 2) + strict wire codecs | ✅ |
 | GB/Z 185.5 | `discovery/` | **ADP**: search, capability matching, `discoverable` visibility filtering, `DiscoveryFilter` multi-dimensional conditions (description/name/identity code) | ✅ |
 | GB/Z 185.6 | `aip/` | **AIP**: envelope, monotonic-sequence anti-replay, group URN routing (fanout excludes sender), content plane (Tables 2-5: data/message/task/session), MQ dispatch (`MqBroker` sans-I/O queues: FIFO / capacity backpressure / dead-letter / atomic fanout publish), FakeTransport (sans-I/O) | ✅ (SM-suite delivered at 0.5.0) |
@@ -290,10 +290,10 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --deny-warn --target all` | zero warnings on 4 targets |
-| `moon test --target native` | **352/352 green (measured 2026-12-10)**; js / wasm / wasm-gc **311/311** each (blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds; sm package is native-only) |
+| `moon test --target native` | **351/351 green (measured 2026-12-11)**; js / wasm / wasm-gc **311/311** each (the 40-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
 | Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (22 verified functions)**: 20 machine-proved (Z3 4.8.12/WSL, 2026-11-19); the new MQ capacity obligation `mq_publish_within_capacity` (isomorphic to proved `register_within_capacity`, really called by `publish`/`requeue`/`publish_fanout`) awaits the CI prove job (local WSL toolchain lost, GAP-1) |
-| Coverage | **2439/2895 = 84.2%** whole repo (`moon coverage report -f summary`, 2026-12-10, 349 instrumented tests; the duplicate-file-id conflict behind GAP-19 is gone after the `echo_demo` split, so the summary now reproduces in one run); excluding `playground` (0/256) it is **2439/2639 = 92.4%**; `registry/assertion.mbt` 106/117 = 90.6%, `registry/challenge.mbt` fully covered |
-| Mutation testing | **65/65 KILLED** (100% kill rate; M40–M62 cover §9 assertions, session gating, scope/delegation/audit/trust anchors) |
+| Coverage | Core packages **2261/2349 = 96.3%** (`-f full_summary` with an explicit trace list, 2026-12-11, 351 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **117/130 = 90.0%**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |
+| Mutation testing | **67/67 KILLED** (100% kill rate; M40–M62 cover §9 assertions, session gating, scope/delegation/audit/trust anchors; M66/M67 cover credential-subject and credential-fingerprint binding) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **162 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
 | Licensing gate | `node scripts/check_licensing.mjs` **LIC1–LIC9 all pass** (Apache-2.0 text & verbatim NOTICE, byte-identical site copies, artifact banner, upstream MIT full text, CC BY 4.0) |
@@ -309,7 +309,7 @@ let env = @aip.AipProtocol::dispatch(
 - mTLS mutual client certificates are limited by the @tls API; implemented equivalently via peer certificate SHA-256 fingerprint pinning (GAP-2).
 - Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; the local WSL toolchain is gone (measured 2026-12-03) — proof verification runs in the CI prove job (GAP-1).
 - **Ordering semantics**: `urn_list` / `peer_urns` / `names` use MoonBit's native `Compare` (shortlex: length first); equal-length URNs are lexicographic. Use a custom comparator when strict lexicographic order is required (GAP-5).
-- **Coverage basis**: **2439/2895 = 84.2%** whole repo (`moon coverage report -f summary`, 2026-12-10, 349 instrumented tests; the duplicate-file-id conflict behind GAP-19 is gone after the `echo_demo` split, so the summary now reproduces in one run); excluding `playground` (0/256) it is **2439/2639 = 92.4%**; `registry/assertion.mbt` 106/117 = 90.6%, `registry/challenge.mbt` fully covered; the legacy 94.8% denominator is retired (GAP-6).
+- **Coverage basis**: core packages **2261/2349 = 96.3%** (explicit trace, 2026-12-11, 351 instrumented tests; the whole-repo summary remains blocked by GAP-19); `registry/assertion.mbt` **117/130 = 90.0%**. Numbers come only from [docs/metrics.json](docs/metrics.json), enforced by `node scripts/check_docs.mjs` — do not copy them into prose again.
 - Full honest ledger: [docs/known-gaps.md](docs/known-gaps.md). Suitable for MoonBit agent / multi-agent projects that need GB/Z 185-2026 protocol modeling.
 
 ### FAQ

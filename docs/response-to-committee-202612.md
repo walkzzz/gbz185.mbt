@@ -1,5 +1,13 @@
 # 对组委会关切的回应（gbz185.mbt 0.7.3，2026-12-10）
 
+> 状态：【快照 · 0.7.3】｜责任：walkzzz｜本文数字为 0.7.3 时点实测值，不随版本回写；当前口径见 docs/metrics.json
+
+
+> **2026-12-11 追加**：12 月黑客松初审驳回「过程凭证验证仍是占位、X.509 示例未把凭证接入断言签发」，
+> 已在 `0.8.0` 改协议契约关闭：`CAIVerifier::verify(cai_ref, subject_urn) -> CredentialVerdict?`，
+> 凭证主体必须等于被鉴权 URN，SM3 指纹进断言 `@4`（`cred=`）并由 SM2 签名覆盖。
+> 证据与复验命令见 [`mvp-credential-chain.md`](mvp-credential-chain.md)。
+
 > 范围：初审驳回 2 条 + 许可/分发提示 4 条，共 6 条。每条都给「事实 → 整改落点 → 复验命令 → 现状」。
 > 版本：`walkzzz/gbz185.mbt@0.7.3`（mooncakes 已发布，`build_status=success`）；仓库 `main` 含 tag `v0.7.3`（代码提交 `f81d440`，其后为文档提交）。
 
