@@ -83,7 +83,7 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 | 许可与分发 | **27/27 PASS** | `node scripts/check_licensing.mjs` |
 | 页面门禁 | **163 项 PASS** | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG8 全绿 | `node scripts/check_docs.mjs` |
-| CI | 11 job 全绿（`f950a48`，run 48768279906） | GitHub Actions |
+| CI | 11 job 全绿（0.8.1 发布提交 `2d92196`，run [48782562414](https://github.com/walkzzz/gbz185.mbt/actions/runs/48782562414)） | GitHub Actions |
 
 ## 7. 主动登记的边界（不掩饰）
 
@@ -95,7 +95,7 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 ## 8. 复审入口
 
 - 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` = 0.8.1 发布提交（tag `v0.8.1`，含两段链、覆盖率脚本与口径修正）；0.8.0 为 `848735e`（tag `v0.8.0`）。
-- 发布：`moon add walkzzz/gbz185.mbt@0.8.1`（2026-12-11 发布，打包校验与解包 `moon check` 通过、服务器 200）。0.8.0 的版本号已被占用，故以补丁版本重发，`chain.mbt` 与 `scripts/coverage.mjs` **已在制品内**。
+- 发布：`moon add walkzzz/gbz185.mbt@0.8.1`（2026-12-11 发布，打包校验与解包 `moon check` 通过、服务器 200；目录 API 实测 `latest_version=0.8.1`、`build_status=success`、`created_at=2026-12-11T12:30:48Z`）。0.8.0 的版本号已被占用，故以补丁版本重发，`chain.mbt` 与 `scripts/coverage.mjs` **已在制品内**。
 - 材料：申报书 `docs/submission-202612.md` §2「最新一条」；证据包 `docs/mvp-credential-chain.md`；命令与期望输出 `docs/review-checklist-202612.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
