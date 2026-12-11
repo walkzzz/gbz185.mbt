@@ -33,7 +33,7 @@ jobs:
         run: node scripts/check_pages.mjs
       - name: License & distribution gate (Apache-2.0 §4(a)/(d), upstream MIT, CC BY 4.0)
         run: node scripts/check_licensing.mjs
-      - name: Docs governance gate (DG1–DG8: numbers / links / status / index)
+      - name: Docs governance gate (DG1–DG8 — numbers / links / status / index)
         run: node scripts/check_docs.mjs
 
   contract:
