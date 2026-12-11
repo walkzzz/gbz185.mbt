@@ -4,6 +4,8 @@
 
 ## [0.8.0] - 2026-12-11
 
+> 发布：2026-12-11 已上架 mooncakes.io（`walkzzz/gbz185.mbt@0.8.0`）。`moon publish` 的打包校验、解包后 `moon check` 均通过，服务器返回 200；tag `v0.8.0` 对应提交 `848735e`。
+
 ### Changed（破坏性）
 
 - **`CAIVerifier` 不再返回布尔放行**：`verify(cai_ref: String) -> Bool` →

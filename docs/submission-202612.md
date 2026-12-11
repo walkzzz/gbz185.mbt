@@ -5,6 +5,8 @@
 
 > 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55；第六批（**0.7.0**）把原「明示不做」的四项做进库内——授权范围 `scope`（规范串升 `@3`）、委托链 `delegation`、挑战值 `chal` 绑定、SM3 审计哈希链，并加 `trusted_issuers` 信任锚，测试 324 → 336、变异 55 → 62；第七批（**0.7.1**）补挑战**签发侧**（`registry/challenge.mbt`）与 X.509 **实机验链**（`examples/x509_anchor`），并修复覆盖率汇总（GAP-19）；第八批（**0.7.2**）用 `async test` 把异步传输（TCP + TLS 握手回环）纳入测试，顺带修掉 `close` 丢 TLS 写缓冲的真缺陷；第九批（**0.7.3**）补 TLS 失败路径三条用例、修夹具竞态（GAP-27），测试 336 → **352**、变异 62 → **65**、覆盖率 **2439/2895 = 84.2%**，CI **11/11**，并已发布 `walkzzz/gbz185.mbt@0.7.3`。<!-- metrics:history 0.7.3 -->
 
+**第十批（0.8.0，2026-12-11）**：初审驳回的第二条根因——`CAIVerifier` 返回布尔、结论不携带主体——改为 `verify(cai_ref, subject_urn) -> CredentialVerdict?`；断言规范串升 `gbz185.3/assertion@4` 并把凭证 SM3 指纹写进签名；会话授权须出示同指纹（不符即 `CredentialMismatch`）；`examples/x509_anchor` 与 `examples/sm2_assertion` 改为「验链 → 主体绑定 → 指纹进断言」闭环。测试 **351/351**、变异 **67/67**，已发布 `walkzzz/gbz185.mbt@0.8.0`。逐条见 §2「最新一条」。
+
 ## 1. 基础信息
 
 
@@ -12,9 +14,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.7.3 提交 `f81d440`（tag `v0.7.3`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.8.0 提交 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.7.3`（`moon.mod`）；**mooncakes.io 已发布 `0.7.3`**（2026-12-10，`moon add walkzzz/gbz185.mbt@0.7.3`；registry `build_status=success`，0.6.1–0.7.2 未单独发布，代码以 tag `v0.7.3` 为准）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.8.0`（`moon.mod`）；**mooncakes.io 已发布 `0.8.0`**（2026-12-11，`moon add walkzzz/gbz185.mbt@0.8.0`；`moon publish` 打包校验与服务器 200 通过，0.6.1–0.7.2 未单独发布，代码以 tag `v0.8.0` 为准）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
@@ -24,9 +26,46 @@
 
 ## 2. 对组委会关切的逐条回应
 
+### 最新一条：2026-12-11 初审驳回（0.8.0 已关闭）
+
+**驳回原文**：「MVP 的过程凭证验证仍是直接放行的占位实现。演示链中的校验器无条件返回 true，X.509 示例也没有把传入的过程凭证接入断言签发，未完成申报的『凭证验证 → 断言 → 会话授权』核心任务。」
+
+**驳回成立，第 1 句逐字成立。** 0.7.1 引入了 `verify_chain`（mooncred 验签名 / 有效期 / 锚归属）与 `trusted_issuers` 锚判定，但 `CAIVerifier` 的实现一直没换：`impl CAIVerifier for XaAccept with fn verify(_self, _cai) { true }`，`DemoCredential` 同样是 `fn verify(_self, _cai) { true }`。链验结论只参与「锚集合里有没有它」的判断，从未成为凭证验证的返回值——**凭证验证这一环在演示链里是空的**。旧签名是：
+
+```text
+CAIVerifier::verify(cai_ref: String) -> Bool
+```
+
+**只把 `true` 改成「验链通过就 Some」也不够。** 旧签名收不到主体，布尔也带不回主体，于是 `issue_assertion(urn, cai_ref)` 的 `urn` 只能由调用方声明——任何一份可信证书都能签出任意身份的断言。X.509 示例当时是就地用常量 CN `urn:agent:root:ca` 生成自签证书、`issuer` 直接取这个常量，外部凭证没有入口。驳回第 2 句同样成立。
+
+**0.8.0 的改法：让验证返回身份结论，而不是放行**
+
+| 环节 | 契约 | 规则 |
+| --- | --- | --- |
+| 凭证验证 | `CAIVerifier::verify(cai_ref, subject_urn) -> CredentialVerdict?` | 材料可信**且**主体恰为 `subject_urn` 才返回 `Some`；结论带 subject / issuer / SM3 指纹 |
+| 断言签发 | `issue_assertion(urn, ...)` | 先按本条目 URN 验证，再校验 `verdict.subject_urn() == urn`（双保险：注入宽松实现也无法为他人签发） |
+| 断言内容 | 规范串 `gbz185.3/assertion@4` | `cred=` 行携带 SM3 指纹，与 iss / aud / scope / chal 一并进 SM2 签名 |
+| 会话授权 | `authorize_session(... credential~ ...)` | 出示凭证指纹须与断言一致，否则 `CredentialMismatch`（fail-closed） |
+
+**演示链现在的样子**（`examples/x509_anchor`，`moon run` 可复跑）：PEM 可解析 → mooncred 验链（签名 / 有效期 / 锚归属）→ 取叶证书 CN 并要求逐字等于被鉴权 URN → 返回结论 → 断言 `claims_version()==4` 且含 `cred=` → 拿另一份凭证的指纹去授权必须得到 `Err(CredentialMismatch)`。`examples/echo_demo` 实测输出：
+
+```text
+Assertion binding: v4 iss=… aud=…
+Assertion credential: SM3(cai_ref)=a893f6b1…
+Authorized session: true / Replay rejected: true / Tampered claims rejected: true
+```
+
+**负例（全部要求失败，失败即通过）**：同一凭证换主体 → 验不出结论、签发被拒（`CredentialDenied`）；非 PEM / 空材料 → 拒绝；过期凭证（`now` 越界）→ 拒绝；锚集合里没有该签发者 → `UntrustedIssuer`；换一份凭证用旧断言 → `CredentialMismatch`；篡改断言正文（含 `cred=` 行）→ `BadSignature`。
+
+**边界（主动登记）**：`mooncred@0.9.0` 只提供 `x509::self_signed`，没有 CA 签发叶证书的 API，所以示例是「单证书钉扎」而非两段链（GAP-28）。链验、主体绑定、指纹绑定三项能力不受影响；接入真实两段链只需替换 `cai_ref` / `roots_pem`，校验器代码不变。
+
+**复验**：`moon test --target native` **351/351**；变异 **67/67**（新增 M66 关主体绑定、M67 关断言指纹校验，均被杀死）；`node scripts/check_docs.mjs` 全绿。证据包见 [mvp-credential-chain.md](mvp-credential-chain.md)，逐条自查见 [review-checklist-202612.md](review-checklist-202612.md)。
+
+
+
 > 一页式逐条答复（≤150 行，可直接转发给组委会）：[docs/response-to-committee-202612.md](response-to-committee-202612.md)。
 
-**定稿口径（0.7.3，2026-12-10 实测，可整仓复跑）**
+**定稿口径（0.8.0，2026-12-11 实测）**
 
 - **关切 1–4（许可与分发）**：`LICENSES/Apache-2.0.txt` 正文 + `NOTICE`（含 IDEA 归属）+ 站点同级 `docs/licenses/` + JS 产物许可头四件套齐备，`node scripts/check_licensing.mjs` **27/27 PASS**（LIC2 仅提示工具链 NOTICE 版本差异）。
 - **关切 5 前半（断言被列为范围外）**：185.3 §9 已进交付范围并在库内实现——`registry/assertion.mbt` 三段式（凭证验证 → 鉴别断言 → 会话授权）、`@3` 规范串、SM2 真签名、scope / 挑战绑定 / 信任锚 / 委托链 / SM3 审计哈希链，`registry/challenge.mbt` 补齐签发侧，`examples/x509_anchor` 真证书链驱动锚判定。
@@ -43,7 +82,7 @@
 | 2 | 上游 MIT 版权文字已从根 LICENSE 移除，仅存于 `proposal.md` / `CHANGELOG.md`（本轮未据此判定遗漏，属提示）                      | 已闭环               | `THIRD_PARTY_NOTICES.md` §3                               | LIC9                               |
 | 3 | `CODE_OF_CONDUCT.md` 改编来源已标明，但未明示适用 CC BY 4.0                                                    | 已闭环               | 该文件「归属」节                                                  | LIC6                               |
 | 4 | 未找到覆盖上述缺项的另行授权                                                                                   | 已闭环（不依赖授权，补齐缺项本身） | §2.1–§2.3 全部落点                                            | LIC1–LIC9                          |
-| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.6.1 三段式 → 0.7.3 失败路径全覆盖；13 个整改点逐条有命令与证据） | `registry/assertion.mbt`（§9 三段式，`@3` 规范串）、`registry/challenge.mbt`、`registry/audit.mbt`、`aip/auth.mbt`（会话门禁）、`transport_async/mtls.mbt`、`examples/tls_loopback`、`examples/x509_anchor` | `moon test --target native` **351/351**；便携 **311×3**；变异 **67/67**；自查表 1.1–1.7 / 2.1–2.6 |
+| 5 | **初审驳回：把必要的身份鉴别断言流程列为交付范围外；注册鉴权接口没有过程凭证验证、鉴别断言与会话授权的衔接，最终目标也未承诺补齐** | 已闭环（0.8.0 凭证结论绑定主体、指纹进 `@4`；0.6.1 三段式 → 0.7.3 失败路径全覆盖；13 个整改点逐条有命令与证据） | `registry/assertion.mbt`（§9 三段式，`@3` 规范串）、`registry/challenge.mbt`、`registry/audit.mbt`、`aip/auth.mbt`（会话门禁）、`transport_async/mtls.mbt`、`examples/tls_loopback`、`examples/x509_anchor` | `moon test --target native` **351/351**；便携 **311×3**；变异 **67/67**；自查表 1.1–1.7 / 2.1–2.6 |
 
 ### 2.5 身份鉴别断言（185.3 §9）：从「范围外」改为「已实现」
 
@@ -201,7 +240,8 @@ CI `ci.yml` **11 job 全绿**：0.7.3 提交 [`f25e581`](https://github.com/walk
 
 * **修改**：MoonBit 原生包结构；改 sans-I/O（时间戳 / 传输 /`CAIVerifier` 注入）；错误改为 `ProtocolError` 类型化契约（错误码稳定，含 `CTL-1001`\~`CTL-1005`）；Int64 字段显式 `Json::number`；新增上游没有的形式化验证、变异矩阵、覆盖率管线、页面门禁、`.mbti` 漂移检查、控制回路四档判据。
 
-* **本次提交**：`bc6b8d7`（许可整改主体，`check_pages` 161→162）、`d3a3e07`（NOTICE 改用上游 core main 190 行 + `notice-source.json`，LIC2 改判定）、`c40500c`（本申报书 + README 索引）。**未改动**任何 `*.mbt`、版本号与已发布产物行为。
+* **0.8.0 提交**：`4791a8b`（凭证结论绑定主体：`CAIVerifier` 改返回 `CredentialVerdict?`、registry 五处按本条目 URN 校验、断言升 `@4` 并带 `cred=` 指纹、`credential~` fail-closed、三个示例改为闭环、变异补 M66/M67）、`848735e`（文档治理：`metrics.json` 单一事实源、`docs/doc-governance.md`、`docs/README.md` 索引、`check_docs.mjs` DG1–DG8 入 CI）。
+* **许可整改提交**：`bc6b8d7`（许可整改主体，`check_pages` 161→162）、`d3a3e07`（NOTICE 改用上游 core main 190 行 + `notice-source.json`，LIC2 改判定）、`c40500c`（申报书 + README 索引）。**未改动**任何 `*.mbt`、版本号与已发布产物行为。
 
 ## 7. 复现
 
