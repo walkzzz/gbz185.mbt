@@ -106,6 +106,7 @@ check(
 );
 check(`badge numbers: mutation ${metrics.mutation.killed}`, html.includes(`${metrics.mutation.killed} / ${metrics.mutation.killed}`));
 check(`coverage number ${metrics.coverage.pct}%`, html.includes(`${metrics.coverage.pct}%`));
+check(`package count ${metrics.packages}`, html.includes(`<strong>${metrics.packages}</strong><span>包`));
 check('script assets present', existsSync(join(ROOT, 'scripts/mutation_test.mbtx')) && existsSync(join(ROOT, 'scripts/serve_pages.mjs')));
 
 /* ---------- 构建 playground JS 并复制 ---------- */

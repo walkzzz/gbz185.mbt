@@ -92,7 +92,7 @@
       <div class="section-head">
         <p class="kicker">Capabilities</p>
         <h2>协议栈该有的边界与证明</h2>
-        <p class="lede">十二个包（七个国标分部 + 公共层 + <code>sm</code> 国密横切包 + <code>control</code> 控制回路增强层）；鉴权、工具绑定与传输全部 trait/闭包注入，协议语义不因扩展而漂移。</p>
+        <p class="lede">十三个包（七个国标分部 + 公共层 <code>wire</code>／<code>verify</code> + <code>transport_async</code> + <code>sm</code> 国密横切包 + <code>signer</code> + <code>control</code> 控制回路增强层，含根 <code>arch</code> 包）；鉴权、工具绑定与传输全部 trait/闭包注入，协议语义不因扩展而漂移。</p>
       </div>
       <div class="feature-grid">
         <a class="feature" href="https://github.com/walkzzz/gbz185.mbt/blob/main/docs/architecture.md" target="_blank" rel="noreferrer">
@@ -351,7 +351,7 @@
     <section class="section" id="start">
       <div class="section-head">
         <p class="kicker">Get started</p>
-        <h2>一个库，十一个包</h2>
+        <h2>一个库，十三个包</h2>
         <p class="lede">协议核心 sans-I/O；鉴权与工具绑定以 trait/闭包注入，传输作为扩展包接入。</p>
       </div>
       <div class="start-grid">
@@ -461,7 +461,7 @@ let desc = ToolRegistry::lookup(tools, "net_fetch")</code></pre>
         <div class="stat"><strong>96.3%</strong><span>核心覆盖（2261/2349）</span></div>
         <div class="stat"><strong>67 / 67</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>29</strong><span>证明义务</span></div>
-        <div class="stat"><strong>11</strong><span>包（7 分部 + 公共/增强层）</span></div>
+        <div class="stat"><strong>13</strong><span>包（7 分部 + 6 支撑包）</span></div>
         <div class="stat"><strong>0</strong><span>核心运行时依赖</span></div>
         <div class="stat"><strong>4</strong><span>编译目标同源</span></div>
       </div>

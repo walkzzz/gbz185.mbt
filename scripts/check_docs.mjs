@@ -59,6 +59,8 @@ function walk(dir, out = []) {
 const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 const DOC_FILES = [...walk(path.join(ROOT, 'docs')), path.join(ROOT, 'README.md')]
   .filter((p) => fs.existsSync(p))
+  // docs/licenses/ 是站点分发的字节镜像（LIC4 保证与根文件一致），不受 DG7/DG8 注释约束
+  .filter((p) => !rel(p).startsWith('docs/licenses/'))
   .sort();
 
 /** 状态行解析：「> 状态：【现行 · 0.8.0】...」/「> 状态：【快照 · 0.7.3】...」 */
