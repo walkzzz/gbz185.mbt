@@ -11,7 +11,7 @@
 | 序号回退/溢出 | 185.3 分配 / 185.6 接收 | `verify.next_seq` 严格递增证明；`clamp_i64` 硬边界；`inbox_update` 单调不变量 |
 | 身份冒充 | 185.2 / 185.3 | AIC 结构校验；注册中心分配 AIC；凭证校验 `CAIVerifier` 注入；`register` / `update` / `renew` / `authenticate` / `issue_assertion` 五处均要求「答复主体 == 本条目 URN」 |
 | 断言重放 | 185.3 §9.2 | nonce 单次消耗；清理判据按 `expires_at < now - skew`，容忍窗口内不回收已用 nonce（0.8.2 修复） |
-| 注销后旧断言复活 | 185.3 生命周期 | 重注册的 `auth_epoch` 取 `epoch_floor`（`unregister` 抬到 `last_epoch + 1`），旧世代断言判 `StaleEpoch`（0.8.2 修复） |
+| 注销后旧断言复活 | 185.3 生命周期 | 逐 URN 墓碑 `epoch_tombstones`：`unregister` 只写本 URN（取其 `auth_epoch`），重注册取「墓碑 + 1」，旧世代断言判 `StaleEpoch`；注销别的主体不影响本主体（0.8.2 修复） |
 | 授权范围越权 | 185.3 §9.2 b)3/b)4 | `scope_subset` fail-closed：子集合 `"*"` 必须父集合也显式 `"*"`；断言/会话/委托三处共用同一代数；256 组穷举回归 + 变异点 M68 |
 | 凭证泄露/过期 | 185.3 生命周期 | 有效期 `expires_at` + `renew`；过期鉴权失败并记 `AuthenticationDenied` |
 | 资源耗尽 | 注册表 / 工具表 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity` |

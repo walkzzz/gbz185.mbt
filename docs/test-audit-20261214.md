@@ -118,8 +118,8 @@ F-04 的含义值得单独记一笔：如果不修，「70/70 KILLED」会是一
 | `moon test --target js` | 328/328 |
 | `node scripts/coverage.mjs --run` | 核心 2337/2427 = 96.3% |
 | `moon run scripts/mutation_test.mbtx` | 70/70 KILLED，0 SURVIVED，0 NOT-APPLIED |
-| `node scripts/check_docs.mjs` | DG1–DG8 全通过 |
-| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 372/327/96.3%/68，`playground.js` 按当前源码重建） |
+| `node scripts/check_docs.mjs` | DG1–DG9 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
+| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 373/328/96.3%/70，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.8.2 修复提交 `be8cdfe` 的 11 个 job 全绿（run 49301916914） |
 
@@ -174,3 +174,29 @@ node scripts/check_docs.mjs
 @registry.scope_subset(["*"], ["cap:read"])       // false
 @registry.scope_covers(["cap:read"], ["*"])       // false
 ```
+
+## 13. 复审前的材料面复核（同日第三轮，只动文档与门禁）
+
+代码面修完后，按同一套理论把「材料本身」当被测对象过了一遍，抓到 4 处评审会直接看见的不一致：
+
+| 编号 | 症状 | 严重度 | 修法 |
+| --- | --- | --- | --- |
+| D-01 | `TEST_REPORT.md` 自述为 0.8.2 有效口径，却沿用上一轮的覆盖率分子分母 | 高（数字自相矛盾） | 现值与历史行拆开，现值不再挂历史标记 |
+| D-02 | 落地页 `docs/index.html` 的覆盖率百分比已更新、括号里的分子分母没更新 | 高（同一行内矛盾） | 括号改成现值 |
+| D-03 | 审计报告门禁行把落地页数字写成上一轮的用例数与变异点 | 中 | 与 metrics 对齐 |
+| D-04 | `response-to-committee` 正文仍在回答 12-11 的驳回，12-14 的 `scope.mbt` 只一句带过；且残留旧的世代字段名、过期的制品构建状态、重复的 CI 行 | 高（答非所问） | 重写：以 12-14 驳回为主线，F-05~F-12 成表，CI/制品状态更新 |
+
+对应的错误副本与现值（复现用，代码块内不参与门禁校验）：
+
+```text
+D-01 旧：2305/2399 = 96.1%      新：2337/2427 = 96.3%
+D-02 旧：96.3%（2305/2399）     新：96.3%（2337/2427）
+D-03 旧：372/327/96.3%/68       新：373/328/96.3%/70
+```
+
+根因不是笔误，是**门禁有洞**：带 metrics:history 注释的行整行免检，而该行又自述为「当前」口径，等于用豁免盖住过期数字。本轮补两条规则：
+
+- **DG4b**：紧跟「覆盖」的大分母裸分数（分母 ≥ 500）也必须落在 `metrics.coverage` 允许集合内——D-02 这类「百分比 + 旧分数」由此可查；
+- **DG9**：带 metrics:history 注释的行不得同时自述「当前 / 现行 / 最新」口径。
+
+两条规则都用「先造缺陷、再验门禁变红、再还原」自测过（DG4b 与 DG9 各自单独触发失败），符合内环「红→绿」纪律。

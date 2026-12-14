@@ -13,11 +13,13 @@
  *   DG1 版本一致：moon.mod 的 version == metrics.version；README 的 mooncakes 徽章 == metrics.published
  *   DG2 测试口径：活文档中的 native 测试数 / 便携目标数 / 插桩用例数 == metrics.tests
  *   DG3 变异口径：活文档中 X/Y KILLED == metrics.mutation
- *   DG4 覆盖率口径：活文档中 a/b = c% 三元组必须落在 metrics.coverage 允许集合内
+ *   DG4 覆盖率口径：活文档中 a/b = c% 三元组必须落在 metrics.coverage 允许集合内；
+ *       紧跟「覆盖」的大分母裸分数（分母 ≥ 500）同样校验（DG4b）
  *   DG5 退役值：活文档不得再出现 metrics.retired 中登记的旧数字
  *   DG6 链接可达：相对 Markdown 链接指向的文件必须存在
  *   DG7 状态标注：docs/ 下每份文档前 8 行必须有「> 状态：【现行|快照 · 版本】」与责任行
  *   DG8 索引覆盖：docs/README.md 必须列出 docs/ 下每一份文档（含归档）
+ *   DG9 豁免纪律：带 metrics:history 标记的行不得同时自述「当前有效/现行/最新」
  *
  * 豁免机制：活文档中需要记录历史数字的行，必须在行内写
  *   <!-- metrics:history 0.7.3 -->
@@ -106,6 +108,12 @@ const COV_OK = new Set([
   ...METRICS.coverage.files.map((f) => `${f.hit}/${f.total}=${f.pct.toFixed(1)}`),
 ]);
 
+// 覆盖率裸分数允许集合（DG4b）：核心合计 + 各文件明细
+const COV_PAIRS = new Set([
+  `${METRICS.coverage.hit}/${METRICS.coverage.total}`,
+  ...METRICS.coverage.files.map((f) => `${f.hit}/${f.total}`),
+]);
+
 const RULES = [
   // [编号, 正则, 期望, 说明]
   ['DG2', /(\d+)\s*\/\s*(\d+)\s*(?:全绿|passed|green)/g, (a, b) => String(a) === String(b) && [T.native, T.portable].includes(+a), `应为 ${T.native} 或 ${T.portable}`],
@@ -139,7 +147,13 @@ for (const p of liveFiles) {
     if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
     if (fenced) return;
     // 逐行历史豁免：必须在行内写明时点版本，否则不放行（DG5 只认显式声明）
-    if (HISTORY_RE.test(line)) return;
+    // DG9：历史标记不得挂在自称「当前有效」的行上——否则就等于用豁免盖住过期数字
+    if (HISTORY_RE.test(line)) {
+      if (/当前有效|现行口径|最新口径/.test(line)) {
+        fail('DG9', at, '该行既标 metrics:history 又自述「当前」，请把现值与历史行拆开');
+      }
+      return;
+    }
     for (const [id, re, ok, hint] of RULES) {
       re.lastIndex = 0;
       let m;
@@ -151,6 +165,13 @@ for (const p of liveFiles) {
     for (const m of line.matchAll(/(\d{3,4})\s*\/\s*(\d{3,4})\s*=\s*([\d.]+)\s*%/g)) {
       const key = `${m[1]}/${m[2]}=${m[3]}`;
       if (!COV_OK.has(key)) fail('DG4', at, `${m[0].trim()} 不在 metrics.coverage 允许集合（${[...COV_OK].join(' / ')}）`);
+    }
+    // DG4b 覆盖率裸分数：紧跟「覆盖率/覆盖」的大分母分数（核心合计口径）必须在允许集合内
+    // 分母 < 500 的是单文件行覆盖（如 mtls 30/33），不属核心口径，跳过
+    for (const m of line.matchAll(/覆盖(?:率)?[^\d\n]{0,12}(\d{2,4})\s*\/\s*(\d{2,4})(?![\d.])/g)) {
+      if (+m[2] < 500) continue;
+      const pair = `${m[1]}/${m[2]}`;
+      if (!COV_PAIRS.has(pair)) fail('DG4', at, `覆盖率裸分数 ${pair} 不在 metrics.coverage 允许集合（${[...COV_PAIRS].join(' / ')}）`);
     }
     // DG5 退役值
     for (const [needle, why] of RETIRED) {

@@ -1,4 +1,4 @@
-# 立项评审自查表（v0.7.3 / 2026-12-10）
+# 立项评审自查表（v0.8.2 / 2026-12-14）
 
 > 状态：【现行 · 0.8.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
@@ -6,12 +6,28 @@
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
 
 本表把初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
-目的是让评审不必读完全部文档即可判定：**驳回的两条意见是否已经在库内闭环，而不是被移出交付范围**。
+目的是让评审不必读完全部文档即可判定：**驳回的每一条意见是否已经在库内闭环，而不是被移出交付范围**。
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.7.3` 见 CI 徽章）
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.8.2`，mooncakes `@0.8.2`）
 - 申报人：蒋本雄（GitHub `walkzzz`）
-- 版本：`moon.mod` = 0.7.3；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
+- 版本：`moon.mod` = 0.8.2；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
 - 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
+
+---
+
+## 零、驳回意见 0（2026-12-14）：`"*"` 越权，全量请求无需授权
+
+**判定标准**：`scope_subset(sub, sup)` 在 `sub` 含 `"*"`、`sup` 不含 `"*"` 时必须为 false；断言、会话、委托三处必须共用同一判据。
+
+| # | 整改动作 | 代码位置 | 复现命令 | 证据 |
+|---|---|---|---|---|
+| 0.1 | 子集合 `"*"` 不再跳过，改为 fail-closed（通配双向显式） | `registry/scope.mbt` `scope_subset` | `moon test registry --target native` | `registry/scope_test.mbt`（父方向 / 子方向 / 混合三组） |
+| 0.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
+| 0.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
+| 0.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **70/70 KILLED** |
+| 0.5 | 发布证据：tag `v0.8.2`、mooncakes `@0.8.2`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.8.2` |
+
+**结论（0）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
 
 ---
 
@@ -63,7 +79,7 @@
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
-| 3.10 | CI：`.github/workflows/ci.yml` 11 个 job | 0.7.2 提交 `10195f7` → run `48495066124` **11/11 success**；0.7.3 最终提交 `f25e581` → run `48507707205` **11/11 success**（tag `v0.7.3`） |
+| 3.10 | CI：`.github/workflows/ci.yml` 11 个 job | 0.8.2 修复提交 `be8cdfe` → run [49301916914](https://github.com/walkzzz/gbz185.mbt/actions/runs/49301916914) **11/11 success**（tag `v0.8.2`） |
 
 覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
 
