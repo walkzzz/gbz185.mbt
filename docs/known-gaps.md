@@ -1,6 +1,6 @@
 # 已知边界与缺口（真话台账）
 
-> 状态：【现行 · 0.8.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者人工维护的诚实台账：记录已知缺口与平台边界，避免「宣传面与事实面漂移」。
@@ -52,7 +52,7 @@
 ## 测试口径
 
 - 测试：**native 373/373**；**js / wasm / wasm-gc 各 328/328**（差额 45 全部来自 native-only 包：`transport_async`、`sm`、`signer`、`examples/{sm2_assertion,x509_anchor,tls_loopback}`；Windows 实测 348，差 1 为 `#cfg` 跳过的 TLS 握手用例）。2026-12-14 实测。
-- 制品与仓库的一致性：0.8.0 制品是当时快照（不含 `chain.mbt` / `coverage.mjs`）；0.8.1（2026-12-11）把两段链与覆盖率脚本打进制品；**0.8.2（2026-12-14 发布）含通配越权与 8 项审计缺陷的修复**，仓库 `main`、tag `v0.8.2` 与 `@0.8.2` 同源（目录 API `latest_version=0.8.2`）。
+- 制品与仓库的一致性：0.8.0 制品是当时快照（不含 `chain.mbt` / `coverage.mjs`）；0.8.1（2026-12-11）把两段链与覆盖率脚本打进制品；**0.8.2（2026-12-14）含通配越权与 8 项审计缺陷的修复；0.8.3 为文档同步版（同代码，补受审材料与门禁 DG4b/DG9）**，仓库 `main`、tag `v0.8.3` 与 `@0.8.3` 同源（目录 API `latest_version=0.8.2`）。
 - 覆盖率（0.8.2，2026-12-14）：核心包 **2337/2427 = 96.3%**（`node scripts/coverage.mjs` 逐包求和，12 包含 `sm`/`signer`；`registry/scope.mbt` **12/12 = 100.0%**，`registry/assertion.mbt` **120/130 = 92.3%**）。整仓 `moon coverage report -f summary` 仍复现 GAP-19 的 `conflicting trace metadata for registry$assertion`，故下列 0.7.3 整仓数字仅作历史。
 - 覆盖率（0.7.3 历史）：**2439/2895 = 84.2%**（全仓，`moon coverage report -f summary`，2026-12-10，352 例插桩；GAP-19 的重复 file id 冲突已随 `echo_demo` 拆分消除，汇总可一次复跑）；排除 `playground`（0/256，交互演示不进测试）后 **2439/2639 = 92.4%**；`registry/assertion.mbt` **106/117 = 90.6%**、`registry/audit.mbt` 21/22、`registry/delegation.mbt` 26/32、`registry/challenge.mbt` 100%（未出现在未覆盖清单）、`examples/x509_anchor` 27/40（演示分支）。**0.7.2 起不再排除 `transport_async`**：`transport_async/mtls.mbt` 0/29 → **30/33**、`transport_async/transport.mbt` 13/53 → **28/53**、新包 `examples/tls_loopback` **23/29**（口径：Ubuntu 24.04 / WSL，与 CI runner 同构；Windows 同口径 2391/2891 = 82.7%，差在 TLS 握手用例被 `#cfg` 跳过、`tls_loopback` 的 25 个点未执行）。<!-- metrics:history 0.7.3 -->
 - 变异：**70/70 KILLED**（0.8.2 新增 M68 请求侧通配跳过 / M69 剥证续期 / M70 自封根；0.8.0 新增 M66 凭证主体绑定关闭 / M67 断言凭证指纹校验关闭；0.7.0 新增 M52–M55：iss/aud 绑定关闭 / 规范串不升 @2 / 自洽校验关闭 / 鉴别结果值被改；M56–M62：范围覆盖关闭 / 挑战绑定关闭 / 信任锚关闭 / 审计链重算关闭 / 委托范围单调性关闭 / 委托链路连续性关闭 / 委托时效关闭；0.7.1 新增 M63–M65：挑战成功后不删除 / 挑战 TTL 不检 / 挑战会话绑定不检）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。

@@ -1,13 +1,13 @@
-# 对组委会两次初审驳回的回应（gbz185.mbt 0.8.2）
+# 对组委会两次初审驳回的回应（gbz185.mbt 0.8.3）
 
-> 状态：【现行 · 0.8.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11 与 2026-12-14 两次《未通过报名初审》通知。全文可直接转发。
 
 ## 0. 结论
 
 1. **本轮（12-14）驳回成立。** `registry/scope.mbt` 的 `scope_subset` 把子集合里的 `"*"` 当作可忽略项跳过，于是「请求全部权限」在只授 `cap:read` 时也返回真，断言校验、会话授权、委托链三处同时越权。
-2. **已按 fail-closed 修复并发布 0.8.2。** 仓库 tag `v0.8.2`、mooncakes `walkzzz/gbz185.mbt@0.8.2`（`latest_version=0.8.2`，`build_status=success`）。
+2. **已按 fail-closed 修复并发布。** 代码修复首发于 0.8.2，文档同步版为 0.8.3；mooncakes `walkzzz/gbz185.mbt@0.8.3`（`latest_version=0.8.3`，`build_status=success`），仓库 tag `v0.8.3`。
 3. **同批消解了审计发现的 8 项同类缺陷**（F-05~F-12），门禁：native **373/373**、变异 **70/70 KILLED**、核心覆盖 **2337/2427 = 96.3%**、CI 11 job 全绿。
 
 ## 1. 本轮驳回：`"*"` 被跳过导致全量越权
@@ -118,8 +118,8 @@ for s in sub {
 
 ## 7. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>；发布点 tag **`v0.8.2`** 指向提交 `9d4c3b0`（其父链含代码修复 `be8cdfe`）；`main` 在此之上仅追加文档提交（回应重写、数字对齐、门禁补 DG4b/DG9）。
-- 制品：`moon add walkzzz/gbz185.mbt@0.8.2`（2026-12-14 发布；目录 API 实测 `latest_version=0.8.2`、`build_status=success`、checksum `7554318a…`）。0.8.1 仍在架上，但**不含**本轮修复。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>；发布点 tag **`v0.8.3`**（含代码修复 `be8cdfe` 与文档收口），历史发布点 `v0.8.2` = 代码修复首发。
+- 制品：`moon add walkzzz/gbz185.mbt@0.8.3`（2026-12-14 发布；目录 API 实测 `latest_version=0.8.3`、`build_status=success`）。0.8.2 是代码修复首发版、不含今天的文档更新；0.8.1 及更早**不含**本轮修复。
 - 材料：申报书 `docs/submission-202612.md` §2；证据包 `docs/mvp-credential-chain.md`；逐条自查 `docs/review-checklist-202612.md`；审计台账 `docs/test-audit-20261214.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
