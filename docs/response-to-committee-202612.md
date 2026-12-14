@@ -89,7 +89,7 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 | 文档治理 | DG1–DG8 全绿 | `node scripts/check_docs.mjs` |
 | CI | 11 job 全绿（0.8.1 发布提交 `2d92196`，run [48782562414](https://github.com/walkzzz/gbz185.mbt/actions/runs/48782562414)） | GitHub Actions |
 
-> 0.8.2 是**仓库内**的安全修复版：CI 那一行仍是 0.8.1 的结论；mooncakes 最新发布版同样是 0.8.1（`docs/metrics.json` 的 `published` 字段如实记录）。核对 0.8.2 请以 tag / 提交为准，不以 mooncakes 上的 0.8.1 制品为准。
+> 0.8.2 已于 2026-12-14 发布到 mooncakes（`moon add walkzzz/gbz185.mbt@0.8.2`，目录 API `latest_version=0.8.2`，`created_at=2026-12-14T21:52:47+08:00`）；上表 CI 一行仍是 0.8.1 的结论，0.8.2 的 CI 由本次推送触发。
 
 ## 7. 主动登记的边界（不掩饰）
 
@@ -104,8 +104,8 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 
 ## 8. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` = 0.8.1 发布提交（tag `v0.8.1`，含两段链、覆盖率脚本与口径修正）；0.8.0 为 `848735e`（tag `v0.8.0`）。
-- 发布：`moon add walkzzz/gbz185.mbt@0.8.1`（2026-12-11 发布，打包校验与解包 `moon check` 通过、服务器 200；目录 API 实测 `latest_version=0.8.1`、`build_status=success`、`created_at=2026-12-11T12:30:48Z`）。0.8.0 的版本号已被占用，故以补丁版本重发，`chain.mbt` 与 `scripts/coverage.mjs` **已在制品内**。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>，`main` = 0.8.2 安全修复提交（tag `v0.8.2`，含通配越权与 8 项审计缺陷的修复）；0.8.1 为发布提交（tag `v0.8.1`），0.8.0 为 `848735e`（tag `v0.8.0`）。
+- 发布：`moon add walkzzz/gbz185.mbt@0.8.2`（2026-12-14 发布，打包校验与 `--dry-run` 通过、服务器 200；目录 API 实测 `latest_version=0.8.2`、`build_status=queued`、`created_at=2026-12-14T21:52:47.555179+08:00`）。0.8.1 的制品同样可用，但**不含**本轮的 8 项修复。
 - 材料：申报书 `docs/submission-202612.md` §2「最新一条」；证据包 `docs/mvp-credential-chain.md`；命令与期望输出 `docs/review-checklist-202612.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 

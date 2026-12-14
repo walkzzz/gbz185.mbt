@@ -2,7 +2,7 @@
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
   "version": "0.8.2",
-  "published": "0.8.1",
+  "published": "0.8.2",
   "date": "2026-12-14",
   "tests": {
     "native": 373,
@@ -44,6 +44,7 @@
     "coverage_pairs": [[2439, 2895], [2439, 2639]]
   }
 }
+
 
 
 

@@ -16,9 +16,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.8.1 发布提交（tag `v0.8.1`，两段链 + 覆盖率脚本 + 口径修正）、0.8.0 为 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.8.2 安全修复提交（tag `v0.8.2`；0.8.1 发布提交为 tag `v0.8.1`，0.8.0 为 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.8.1`（`moon.mod`）；**mooncakes.io 已发布 `0.8.1`**（2026-12-11，`moon add walkzzz/gbz185.mbt@0.8.1`；0.8.0 的版本号已被占用，故以补丁版本重发两段链与覆盖率脚本；打包校验与服务器 200 通过，0.6.1–0.7.2 未单独发布，代码以 tag `v0.8.1` 为准）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.8.2`（`moon.mod`）；**mooncakes.io 已发布 `0.8.2`**（2026-12-14，`moon add walkzzz/gbz185.mbt@0.8.2`；含通配越权与 8 项审计缺陷修复；打包校验与服务器 200 通过，tag `v0.8.2`）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
