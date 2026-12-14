@@ -1,14 +1,15 @@
-# 对组委会两次初审驳回的回应（gbz185.mbt 0.8.3）
+# 对组委会两次初审驳回的回应（gbz185.mbt 0.9.0）
 
-> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11 与 2026-12-14 两次《未通过报名初审》通知。全文可直接转发。
 
 ## 0. 结论
 
 1. **本轮（12-14）驳回成立。** `registry/scope.mbt` 的 `scope_subset` 把子集合里的 `"*"` 当作可忽略项跳过，于是「请求全部权限」在只授 `cap:read` 时也返回真，断言校验、会话授权、委托链三处同时越权。
-2. **已按 fail-closed 修复并发布。** 代码修复首发于 0.8.2，文档同步版为 0.8.3；mooncakes `walkzzz/gbz185.mbt@0.8.3`（`latest_version=0.8.3`，`build_status=success`），仓库 tag `v0.8.3`。
-3. **同批消解了审计发现的 8 项同类缺陷**（F-05~F-12），门禁：native **373/373**、变异 **70/70 KILLED**、核心覆盖 **2337/2427 = 96.3%**、CI 11 job 全绿。
+2. **已按 fail-closed 修复并发布。** 代码修复首发于 0.8.2，文档同步版为 0.8.3，随后 0.9.0 把同一方向从「范围」推进到「签名主体」；mooncakes 最新为 `walkzzz/gbz185.mbt@0.9.0`（`build_status=success`），仓库 tag `v0.9.0`。
+3. **同批消解了审计发现的 8 项同类缺陷**（F-05~F-12），门禁：native **374/374**、变异 **72/72 KILLED**、核心覆盖 **2353/2444 = 96.3%**、CI 11 job 全绿。
+4. **0.9.0 进一步关闭「委托链每跳公钥未绑定」**：旧路径一把钥匙能验完整条链，库无法判定「这一跳是谁签的」；现提供 `DelegationKeyRing` + `verify_delegation_chain_bound`，缺钥判 `UnknownDelegator`（fail-closed），M71/M72 守护。此举针对驳回原文「委托链」半边，把「超出已授」的两个维度（范围、签名人）都堵住。
 
 ## 1. 本轮驳回：`"*"` 被跳过导致全量越权
 
@@ -52,7 +53,7 @@ for s in sub {
 | 双向成对用例（父方向 + 子方向，含混合 `["cap:read","*"]`） | `registry/scope_test.mbt` |
 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope_algebra_test.mbt` |
 | 变异点 **M68**：把「跳过子集合 `"*"`」硬编码回去，必须被用例杀死 | `scripts/mutation_test.mbtx` |
-| 命令 | `moon test --target native`（期望 **373/373**）；`moon run scripts/mutation_test.mbtx`（期望 **70/70 KILLED**） |
+| 命令 | `moon test --target native`（期望 **374/374**）；`moon run scripts/mutation_test.mbtx`（期望 **72/72 KILLED**） |
 
 ## 2. 上一轮驳回（12-11）：凭证验证占位实现
 
@@ -97,9 +98,9 @@ for s in sub {
 | 门禁 | 结果 | 命令 |
 | - | - | - |
 | 四目标零警告 | 通过 | `moon check --deny-warn --target all` |
-| 测试 | native **373/373**；js / wasm / wasm-gc 各 **328/328** | `moon test --target <t>` |
-| 覆盖率 | 核心包 **2337/2427 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **120/130 = 92.3%** | `node scripts/coverage.mjs` |
-| 变异 | **70/70 KILLED** | `moon run scripts/mutation_test.mbtx` |
+| 测试 | native **374/374**；js / wasm / wasm-gc 各 **329/329** | `moon test --target <t>` |
+| 覆盖率 | 核心包 **2353/2444 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **120/130 = 92.3%** | `node scripts/coverage.mjs` |
+| 变异 | **72/72 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
 | CI | 0.8.2 修复提交 `be8cdfe` 的 11 个 job 全绿（run [49301916914](https://github.com/walkzzz/gbz185.mbt/actions/runs/49301916914)） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
@@ -109,7 +110,7 @@ for s in sub {
 ## 6. 主动登记的边界（不掩饰）
 
 - **GAP-30**：`require_credential` **默认 false**——「注册必须有过程凭证」需部署显式打开；库不替调用方选策略。
-- **GAP-31**：委托链每跳公钥的绑定在注入侧，库只保证范围单调与链路连续，不判定「根是否真持有该范围」。
+- **GAP-31（0.9.0 已关）**：每跳公钥绑定由 `DelegationKeyRing` 强制；剩余边界是「根的信任锚」——root 真实持有什么、其公钥是否可信由调用方给定（库为 sans-I/O 协议层，不内含 PKI）。
 - **GAP-32**：墓碑饱和于 `Int32` 上限，方向 fail-closed（锁死不越权）。
 - **GAP-33**：整值性只在 2^53 内强制；超出交给 `verify.in_js_safe_domain`。
 - **GAP-19**：`moon coverage report -f summary` 整仓合并仍报 `conflicting trace metadata`，核心口径由 `coverage.mjs` 逐包求和复算。
@@ -118,8 +119,8 @@ for s in sub {
 
 ## 7. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>；发布点 tag **`v0.8.3`**（含代码修复 `be8cdfe` 与文档收口），历史发布点 `v0.8.2` = 代码修复首发。
-- 制品：`moon add walkzzz/gbz185.mbt@0.8.3`（2026-12-14 发布；目录 API 实测 `latest_version=0.8.3`、`build_status=success`）。0.8.2 是代码修复首发版、不含今天的文档更新；0.8.1 及更早**不含**本轮修复。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.9.0`**（委托链每跳公钥绑定），历史发布点 `v0.8.3`（材料同步）/ `v0.8.2`（`be8cdfe`，通配越权修复首发）。
+- 制品：`moon add walkzzz/gbz185.mbt@0.9.0`（2026-12-14 发布；目录 API 实测 `latest_version=0.9.0`、`build_status=success`）。0.8.2/0.8.3 已含通配越权修复但不含委托链密钥绑定；0.8.1 及更早**不含**本轮任何修复。
 - 材料：申报书 `docs/submission-202612.md` §2；证据包 `docs/mvp-credential-chain.md`；逐条自查 `docs/review-checklist-202612.md`；审计台账 `docs/test-audit-20261214.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
@@ -137,8 +138,8 @@ for s in sub {
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
 moon test --target native -p registry     # 期望 75/75（通配越权回归 + 委托/断言加固）
-moon test --target native                 # 期望 373/373
-moon run scripts/mutation_test.mbtx       # 期望 70/70 KILLED
+moon test --target native                 # 期望 374/374
+moon run scripts/mutation_test.mbtx       # 期望 72/72 KILLED
 node scripts/check_licensing.mjs          # 期望 27/27
 ```
 

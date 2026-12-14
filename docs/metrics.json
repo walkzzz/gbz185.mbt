@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.8.3",
-  "published": "0.8.3",
+  "version": "0.9.0",
+  "published": "0.9.0",
   "date": "2026-12-14",
   "tests": {
-    "native": 373,
-    "portable": 328,
+    "native": 374,
+    "portable": 329,
     "delta": 45,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -15,17 +15,27 @@
     "proved": 29
   },
   "mutation": {
-    "total": 70,
-    "killed": 70
+    "total": 72,
+    "killed": 72
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 2337,
-    "total": 2427,
+    "hit": 2353,
+    "total": 2444,
     "pct": 96.3,
     "files": [
-      { "path": "registry/assertion.mbt", "hit": 120, "total": 130, "pct": 92.3 },
-      { "path": "registry/scope.mbt", "hit": 12, "total": 12, "pct": 100.0 }
+      {
+        "path": "registry/assertion.mbt",
+        "hit": 120,
+        "total": 130,
+        "pct": 92.3
+      },
+      {
+        "path": "registry/scope.mbt",
+        "hit": 12,
+        "total": 12,
+        "pct": 100.0
+      }
     ]
   },
   "packages": 13,
@@ -38,13 +48,29 @@
     "docs": "node scripts/check_docs.mjs"
   },
   "retired": {
-    "tests": [352, 351, 349],
-    "mutation": [65, 39],
-    "coverage_pct": [84.2, 92.4, 94.8],
-    "coverage_pairs": [[2439, 2895], [2439, 2639]]
+    "tests": [
+      352,
+      351,
+      349
+    ],
+    "mutation": [
+      65,
+      39
+    ],
+    "coverage_pct": [
+      84.2,
+      92.4,
+      94.8
+    ],
+    "coverage_pairs": [
+      [
+        2439,
+        2895
+      ],
+      [
+        2439,
+        2639
+      ]
+    ]
   }
 }
-
-
-
-

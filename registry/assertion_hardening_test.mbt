@@ -149,7 +149,7 @@ test "assertion: permissive verifier cannot pass another subject at any entry" {
   let base = hs_node(urn)
   let with_cai = {
     ..base,
-    identity: { ..base.identity, cai_ref: Some("cai:entry") },
+    identity: { ..base.identity, cai_ref: Some("cai:entry"), },
   }
   let reg = @registry.TokenRegistry::new()
   let mut reg_denied = false
@@ -192,12 +192,10 @@ test "assertion: permissive verifier cannot pass another subject at any entry" {
   assert_true(renew_denied)
   let next = {
     ..base,
-    identity: { ..base.identity, cai_ref: Some("cai:next") },
+    identity: { ..base.identity, cai_ref: Some("cai:next"), },
   }
   let mut upd_denied = false
-  try {
-    @registry.TokenRegistry::update(reg, urn, next, HsImpostor::{ })
-  } catch {
+  @registry.TokenRegistry::update(reg, urn, next, HsImpostor::{ }) catch {
     CredentialDenied(_) => upd_denied = true
     _ => ()
   }
@@ -205,9 +203,7 @@ test "assertion: permissive verifier cannot pass another subject at any entry" {
   // 凭证绑定不可被「更新」擦除：带 cai 的条目 + 不带 cai 的节点必须拒绝。
   // 否则「带证注册 → 剥证更新 → 免证续期」可绕过 CAIVerifier。
   let mut strip_denied = false
-  try {
-    @registry.TokenRegistry::update(reg, urn, base, HsAccept::{ })
-  } catch {
+  @registry.TokenRegistry::update(reg, urn, base, HsAccept::{ }) catch {
     CredentialDenied(_) => strip_denied = true
     _ => ()
   }
@@ -392,7 +388,9 @@ test "assertion: epoch saturation is observable and never wraps" {
   let urn_r = "urn:agent:re-register"
   let reg_r = hs_registry(urn_r)
   let old = hs_issue(reg_r, urn_r)
-  let _ = @registry.TokenRegistry::unregister(reg_r, urn_r) catch { _ => panic() }
+  let _ = @registry.TokenRegistry::unregister(reg_r, urn_r) catch {
+    _ => panic()
+  }
   let _ = @registry.TokenRegistry::register(reg_r, hs_node(urn_r), HsAccept::{ }) catch {
     _ => panic()
   }

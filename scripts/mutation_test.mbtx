@@ -513,6 +513,20 @@ let mutations : Array[Mutation] = [
     new_sub: "if false {",
     desc: "root scope bound removed (self-rooted delegation accepted)",
   },
+  {
+    id: "M71",
+    file: "registry/delegation.mbt",
+    old_sub: "None => Err(UnknownDelegator)",
+    new_sub: "None => Ok(())",
+    desc: "key-ring miss downgraded to pass (unknown delegator accepted)",
+  },
+  {
+    id: "M72",
+    file: "registry/delegation.mbt",
+    old_sub: "match keys.verify_hop(link.delegator, link.claims, link.mac) {",
+    new_sub: "match keys.verify_hop(root, link.claims, link.mac) {",
+    desc: "per-hop key binding collapsed to root key (one key verifies whole chain)",
+  },
 ]
 
 ///|

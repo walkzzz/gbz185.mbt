@@ -394,9 +394,13 @@ fn verified_subject(
   }
 }
 
+///|
 /// 该 URN 重新注册时应使用的世代：墓碑（上次注销时的 epoch）+ 1，饱和于 Int32 上限。
 /// 逐 URN 记录，因此注销别的 URN 不会改变本 URN 的世代。
-fn TokenRegistry::epoch_after_unregister(self : TokenRegistry, urn : String) -> Int32 {
+fn TokenRegistry::epoch_after_unregister(
+  self : TokenRegistry,
+  urn : String,
+) -> Int32 {
   match self.epoch_tombstones.get(urn) {
     Some(last) => if last == 2147483647 { 2147483647 } else { last + 1 }
     None => 0
@@ -443,10 +447,7 @@ pub fn TokenRegistry::register_with_validity(
       if !verified_subject(verifier, cai, node.urn) {
         raise CredentialDenied(node.urn)
       }
-    None =>
-      if require_credential {
-        raise CredentialDenied(node.urn)
-      }
+    None => if require_credential { raise CredentialDenied(node.urn) }
   }
   // AIC 序号空间 [1, aic_serial_max]：耗尽即拒绝——钳制截断会导致重复分配，
   // 违反 185.2 AIC 唯一标识语义（clamp_i64 保留作段内兜底，证明链不断）
@@ -701,4 +702,3 @@ pub fn TokenRegistry::epoch_exhausted(
     None => false
   }
 }
-

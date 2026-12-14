@@ -39,6 +39,66 @@ fn dg_chain(scope2 : Array[String]) -> Array[@registry.DelegationLink] {
 }
 
 ///|
+struct DgTaggedSigner {
+  tag : String
+}
+
+///|
+impl @registry.AssertionSigner for DgTaggedSigner with fn sign(self, claims) {
+  self.tag + "|" + claims
+}
+
+///|
+impl @registry.AssertionSigner for DgTaggedSigner with fn verify(
+  self,
+  claims,
+  mac,
+) {
+  mac == self.tag + "|" + claims
+}
+
+///|
+struct DgRing {
+  a : DgTaggedSigner
+  b : DgTaggedSigner
+}
+
+///|
+impl @registry.DelegationKeyRing for DgRing with fn verify_hop(
+  self,
+  delegator,
+  claims,
+  mac,
+) {
+  if delegator == "urn:agent:root" {
+    Some(@registry.AssertionSigner::verify(self.a, claims, mac))
+  } else if delegator == "urn:agent:mid" {
+    Some(@registry.AssertionSigner::verify(self.b, claims, mac))
+  } else {
+    None
+  }
+}
+
+///|
+struct DgRootOnlyRing {
+  a : DgTaggedSigner
+}
+
+///|
+impl @registry.DelegationKeyRing for DgRootOnlyRing with fn verify_hop(
+  self,
+  delegator,
+  claims,
+  mac,
+) {
+  if delegator == "urn:agent:root" {
+    Some(@registry.AssertionSigner::verify(self.a, claims, mac))
+  } else {
+    None
+  }
+}
+
+///|
 test "delegation: 两跳链通过，返回收窄后的有效范围" {
   let links = dg_chain(["cap:read"])
   assert_eq(links.length(), 2)
@@ -290,6 +350,80 @@ test "delegation: 链路断裂 / 根不符 / 主体不符 / 过期分别报对�
       now=10L,
     ),
     Err(DelegationExpired),
+  )
+}
+
+///|
+test "delegation: 每跳按 delegator 绑定的密钥验签（换钥即拒、缺钥即拒）" {
+  // 同一份签名字符串，标签不同 = 不同主体各自的密钥
+  let a = DgTaggedSigner::{ tag: "A", }
+  let b = DgTaggedSigner::{ tag: "B", }
+  let root = "urn:agent:root"
+  let mid = "urn:agent:mid"
+  let leaf = "urn:agent:leaf"
+  let proper = [
+    @registry.issue_delegation(
+      root,
+      mid,
+      ["cap:read", "cap:write"],
+      a,
+      now=0L,
+      ttl=100L,
+    ),
+    @registry.issue_delegation(mid, leaf, ["cap:read"], b, now=0L, ttl=100L),
+  ]
+  let ring = DgRing::{ a, b, }
+  assert_eq(
+    @registry.verify_delegation_chain_bound(root, leaf, proper, ring, now=10L),
+    Ok(["cap:read"]),
+  )
+  // 中间跳改用根的那把钥匙签：链上每跳都用同一把钥匙能过（旧 API），绑定后必须拒
+  let forged = [
+    @registry.issue_delegation(
+      root,
+      mid,
+      ["cap:read", "cap:write"],
+      a,
+      now=0L,
+      ttl=100L,
+    ),
+    @registry.issue_delegation(mid, leaf, ["cap:read"], a, now=0L, ttl=100L),
+  ]
+  assert_eq(
+    @registry.verify_delegation_chain(root, leaf, forged, a, now=10L),
+    Ok(["cap:read"]),
+  )
+  assert_eq(
+    @registry.verify_delegation_chain_bound(root, leaf, forged, ring, now=10L),
+    Err(DelegationBadSignature),
+  )
+  // 密钥环不认识该跳 delegator：不是「放行」，而是 fail-closed 单独报因
+  let root_only = DgRootOnlyRing::{ a, }
+  assert_eq(
+    @registry.verify_delegation_chain_bound(
+      root,
+      leaf,
+      proper,
+      root_only,
+      now=10L,
+    ),
+    Err(UnknownDelegator),
+  )
+  // 绑定后其余判定不变：范围收窄仍生效
+  let widened = [
+    @registry.issue_delegation(root, mid, ["cap:read"], a, now=0L, ttl=100L),
+    @registry.issue_delegation(
+      mid,
+      leaf,
+      ["cap:read", "cap:admin"],
+      b,
+      now=0L,
+      ttl=100L,
+    ),
+  ]
+  assert_eq(
+    @registry.verify_delegation_chain_bound(root, leaf, widened, ring, now=10L),
+    Err(ScopeEscalation),
   )
 }
 

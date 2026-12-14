@@ -24,6 +24,8 @@ pub fn scope_text(Array[String]) -> String
 
 pub fn verify_delegation_chain(String, String, Array[DelegationLink], &AssertionSigner, now? : Int64, skew? : Int64, root_scope? : Array[String]) -> Result[Array[String], DelegationRejection]
 
+pub fn verify_delegation_chain_bound(String, String, Array[DelegationLink], &DelegationKeyRing, now? : Int64, skew? : Int64, root_scope? : Array[String]) -> Result[Array[String], DelegationRejection]
+
 // Errors
 pub(all) suberror RegistryError {
   UnknownAgent(String)
@@ -147,6 +149,7 @@ pub(all) enum DelegationRejection {
   RootMismatch
   SubjectMismatch
   ScopeEscalation
+  UnknownDelegator
 }
 
 #derive(Eq, @debug.Debug)
@@ -216,6 +219,10 @@ pub(open) trait CAIVerifier {
 
 pub(open) trait ChallengeSource {
   fn next(Self) -> Bytes
+}
+
+pub(open) trait DelegationKeyRing {
+  fn verify_hop(Self, String, String, String) -> Bool?
 }
 
 pub(open) trait EventDigest {

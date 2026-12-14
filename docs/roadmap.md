@@ -1,6 +1,6 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
@@ -89,6 +89,25 @@
 - ✅ 0.7.3 TLS 失败路径（非 TLS 对端 / 握手后硬关 / 收帧不读就硬关）+ 夹具 PEM 竞态修复（GAP-27）+ 立项自查表；native 352/352、全仓覆盖 2439/2895 = 84.2%、变异 65/65、CI 11/11；<!-- metrics:history 0.7.3 -->
 - ✅ 发布：`mooncakes` 已发 `0.7.3`（2026-12-10，`build_status=success`；0.6.1–0.7.2 未单独发布）；
 - ⬜ GAP-16 的 9 条证明义务待 CI 全绿（`moon prove` job 已绿，义务计数口径见 known-gaps）。
+## 0.8.0–0.8.3 — 十二月黑客松初审驳回整改（2026-12-11 ~ 12-14，已完成）
+
+两轮驳回：① 12-11「凭证验证为占位实现」；② 12-14「`registry/scope.mbt` 通配越权」。逐条对照见 [response-to-committee-202612.md](response-to-committee-202612.md)。
+
+- ✅ 0.8.0–0.8.1 凭证链落地（`CAIVerifier` 注入 + 占位判定 `reject_placeholder`）与断言三段式补全；
+- ✅ 0.8.2 安全修复 8 项：通配 fail-closed（`scope_subset`）、容忍窗口内重放（`purge_nonces` 增 `skew~`）、注销后旧断言复活（逐 URN 墓碑）、四入口主体复验、`update` 禁剥证、自封根（`root_scope~`）、小数静默截断（`reject_fractional`）、`require_credential~`；变异 65 → 70；
+- ✅ 0.8.3 制品与受审材料一致性（代码同 0.8.2，仅同步 `docs/` 与门禁）；<!-- metrics:history 0.8.3 -->
+- ⬜ 默认关闭项：GAP-30 `require_credential` 默认 false（兼容旧调用方）。
+
+## 0.9.0 — 委托链每跳公钥绑定（2026-12-14，已完成）
+
+驳回意见指向「授权与委托链会放行超出已授范围的权限」，范围代数已 fail-closed；本版把同一方向的薄弱面从**范围**推到**签名主体**：旧路径一把钥匙能验完整条链，库无法判定「这一跳究竟是谁签的」。
+
+- ✅ 新增 `DelegationKeyRing` trait：按 delegator URN 取该跳的验签器，返回值 `Bool?`——`Some(true/false)` 为验签结论，`None` 表示调用方没有该主体的可信密钥；
+- ✅ 新增 `verify_delegation_chain_bound`：逐跳问密钥环验签，缺钥即 `UnknownDelegator`（fail-closed，不退化为「用别人的钥匙也算过」）；
+- ✅ 旧 `verify_delegation_chain` 保留为兼容路径（单钥验全链），语义边界写进 `security.md` 与 `known-gaps` GAP-31；
+- ✅ 变异 70 → 72：M71（缺钥降级为放行）、M72（每跳绑定塌缩为根钥）——全 KILLED；
+- ✅ 实测：native 374/374、portable 329/329、核心覆盖 2353/2444 = 96.3%（`registry/delegation.mbt` 26/32 → 45/52）。
+
 ## 1.0 — 稳定化条件
 
 - ⬜ 跨版本兼容实证（两版并存升级路径）；

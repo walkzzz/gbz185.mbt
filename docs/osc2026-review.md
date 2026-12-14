@@ -36,7 +36,7 @@
 |---|---|---|---|---|
 | P1 | **未发布到 mooncakes.io** | `moon search gbz185` 返回 `walkzzz/gbz185.mbt@0.4.1`；`moon.mod` 已是 0.6.0 [事实] | 直接卡验收第 8 条；且审核若以已发布版本为准，`sm`/`control` 不在其中 | 维护者执行 `moon publish --dry-run` → `moon publish`（需账号授权，本轮未执行） |
 | P2 | **Gitlink 仓库缺失** | `git remote -v` 仅 `origin git@github.com:...` [事实] | 卡验收第 2 条（GitHub 与 Gitlink 需同步公开） | 建 Gitlink 仓库并 `git remote add gitlink <url>` + `git push gitlink main`（Gitlink 账号由你操作） |
-| P3 | **0.6.0 未提交** | `git status`：70 个已改 + 6 个未跟踪（`control/`、4 篇新文档、30 行申报书）[事实] | 远端仓库缺控制层与新文档，与申报书「已交付」不一致；提交记录不清晰 | 分批提交（建议：control 实现 → 测试/变异 → 文档 → CI），不要空提交或拆分凑数 |
+| P3 | **0.6.0 未提交** | `git status`：72 个已改 + 6 个未跟踪（`control/`、4 篇新文档、30 行申报书）[事实] | 远端仓库缺控制层与新文档，与申报书「已交付」不一致；提交记录不清晰 | 分批提交（建议：control 实现 → 测试/变异 → 文档 → CI），不要空提交或拆分凑数 |
 | P4 | **申报书超长** | 原 `docs/proposal.md` 131 行 > 章程「Markdown ≤30 行」[事实+章程] | 形式审查可能退回 | 已产出 `docs/proposal-osc2026.md`（28 行，含仓库链接） |
 
 > P1 需你的 mooncakes 账号；P2 需 Gitlink 账号；P3 涉及提交历史，均未擅自执行。

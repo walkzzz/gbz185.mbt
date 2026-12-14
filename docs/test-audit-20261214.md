@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -12,9 +12,9 @@
 修复按 fail-closed 语义：子集合含 `"*"` 时，只有父集合也显式含 `"*"` 才成立。复验结果：
 
 - `moon check --deny-warn --target all` 四目标零警告；
-- native **373/373**、js **328/328** 全绿；
-- 核心包覆盖 **2337/2427 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**；
-- 变异 **70/70 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
+- native **374/374**、js **329/329** 全绿；
+- 核心包覆盖 **2353/2444 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**；
+- 变异 **72/72 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
 
 审计同时暴露了三个「测试系统自身」的问题，均已处理：两处测试盲区（nonce 不前进、凭证主体绑定）与一处变异门禁假绿（替换器把源文件清空却被记成 KILLED）。详见 §7。
 
@@ -55,7 +55,7 @@
 
 | 分量 | 本次实测 | 说明 |
 | --- | --- | --- |
-| p 通过率 | 373/373 全绿（native，100%）；328/328（js） | 四目标中 wasm / wasm-gc 与 js 同源 |
+| p 通过率 | 374/374 全绿（native，100%）；329/329（js） | 四目标中 wasm / wasm-gc 与 js 同源 |
 | cΔ 变更覆盖 | `scope.mbt` 12/12 = 100.0% | 改动点全部被执行 |
 | d 缺陷密度 | 授权链路 3 文件内 1 个阻断级缺陷 | 影响面：断言 / 会话 / 委托 |
 | e 逃逸率 | 1（发布后由外部评审捕获） | 发布前 372 例同源用例与 67 个变异点均未捕获 |
@@ -70,10 +70,10 @@
 | 定律 | 本次证据 |
 | --- | --- |
 | L1 反馈延迟 | 外部评审到修复同日完成；`moon test` 2.3s 使红绿循环几乎无等待 |
-| L2 分层经济 | 373 条单测承担主要召回；E2E 只保留 3 条会话链路，未倒挂 |
+| L2 分层经济 | 374 条单测承担主要召回；E2E 只保留 3 条会话链路，未倒挂 |
 | L3 覆盖必要不充分 | `scope.mbt` 修前 12/13，唯一未覆盖点正是 `"*"` 跳过分支——高覆盖仍需变异与语义审查补位 |
 | L4 门禁适配 | 变异器在 core 新版 `split` 下把文件清空，却被记成 KILLED：门禁本身也会失效，必须自检 |
-| L5 信噪比 | M21/M63 长期 NOT-APPLIED 属噪声，已修替换器（CRLF 归一化 + 空文件护栏），70 点全部真实执行 |
+| L5 信噪比 | M21/M63 长期 NOT-APPLIED 属噪声，已修替换器（CRLF 归一化 + 空文件护栏），72 点全部真实执行 |
 | L6 逃逸守恒 | 逃逸 1 例指向「通配只测了一个方向」的策略盲区，不是代码质量单点问题 |
 | L7 闭环增值 | 缺陷 → 16 条用例 → M68 → `scope.mbt` 100% 覆盖阈值，能力单调递增 |
 
@@ -86,7 +86,7 @@
 | F-03 | 测试盲区 | 变异 M66（签发侧凭证主体绑定关闭）存活 | 没有「校验器回答另一个主体」的用例 | 新增 `HsImpostor` 校验器用例，断言 `CredentialDenied` + 审计事件 |
 | F-04 | 门禁失效（高） | 变异「KILLED」可能是假绿 | core 新版 `String::split` 返回 `Iter`，`.length()` 消费迭代器导致替换结果为空串；编译失败被当成用例杀死 | 替换器先 `to_array()`；CRLF 归一化；空文件判 HARNESS-ERROR |
 
-F-04 的含义值得单独记一笔：如果不修，「70/70 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
+F-04 的含义值得单独记一笔：如果不修，「72/72 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
 
 ## 8. 攻击面矩阵（授权链路）
 
@@ -114,12 +114,12 @@ F-04 的含义值得单独记一笔：如果不修，「70/70 KILLED」会是一
 | 命令 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 通过，四目标零警告 |
-| `moon test --target native` | 373/373，2.3s |
-| `moon test --target js` | 328/328 |
-| `node scripts/coverage.mjs --run` | 核心 2337/2427 = 96.3% |
-| `moon run scripts/mutation_test.mbtx` | 70/70 KILLED，0 SURVIVED，0 NOT-APPLIED |
+| `moon test --target native` | 374/374，2.3s |
+| `moon test --target js` | 329/329 |
+| `node scripts/coverage.mjs --run` | 核心 2353/2444 = 96.3% |
+| `moon run scripts/mutation_test.mbtx` | 72/72 KILLED，0 SURVIVED，0 NOT-APPLIED |
 | `node scripts/check_docs.mjs` | DG1–DG9 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
-| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 373/328/96.3%/70，`playground.js` 按当前源码重建） |
+| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 374/329/96.3%/70，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.8.2 修复提交 `be8cdfe` 的 11 个 job 全绿（run 49301916914） |
 
@@ -129,7 +129,7 @@ F-04 的含义值得单独记一笔：如果不修，「70/70 KILLED」会是一
 
 - **空请求 = 不限制**是既有设计：`scope~` 不传时不做范围校验。调用方（资源侧）必须显式传所需能力；这一语义已在 `scope_covers` 与断言文档中写明，但没有强制。
 - **skew 由调用方注入**：过大的容忍窗口会延长过期断言寿命；现有用例只验证「容忍有上界」，不限制注入值。
-- **变异矩阵只覆盖 25 个源文件**：`aip/auth.mbt`、`tooling/*`、`wire/*` 的等价变异尚未纳入，70 点不等于全仓变异完备。
+- **变异矩阵只覆盖 25 个源文件**：`aip/auth.mbt`、`tooling/*`、`wire/*` 的等价变异尚未纳入，72 点不等于全仓变异完备。
 - **形式化证明不覆盖范围代数**：29 条义务集中在序号、容量、精度等数值性质；`scope_subset` 的语义正确性靠穷举用例与变异，不靠机器证明。
 - **无外部模糊测试**：`quickcheck` 仅用于 aip 属性测试；授权链路的畸形输入是手工枚举的小宇宙。
 - **无凭证注册变成显式策略**（GAP-30）：`require_credential~` 可关闭该路径，但默认仍是 `false`——「默认安全」没有做到，靠部署选开关。
@@ -163,7 +163,7 @@ moon check --deny-warn --target all
 moon test --target native
 moon test --target js
 node scripts/coverage.mjs --run
-moon run scripts/mutation_test.mbtx        # 70/70
+moon run scripts/mutation_test.mbtx        # 72/72
 moon run scripts/mutation_test.mbtx M68    # 单点复验本次缺陷
 node scripts/check_docs.mjs
 ```
@@ -189,9 +189,9 @@ node scripts/check_docs.mjs
 对应的错误副本与现值（复现用，代码块内不参与门禁校验）：
 
 ```text
-D-01 旧：2305/2399 = 96.1%      新：2337/2427 = 96.3%
-D-02 旧：96.3%（2305/2399）     新：96.3%（2337/2427）
-D-03 旧：372/327/96.3%/68       新：373/328/96.3%/70
+D-01 旧：2305/2399 = 96.1%      新：2353/2444 = 96.3%
+D-02 旧：96.3%（2305/2399）     新：96.3%（2353/2444）
+D-03 旧：372/327/96.3%/68       新：374/329/96.3%/70
 ```
 
 根因不是笔误，是**门禁有洞**：带 metrics:history 注释的行整行免检，而该行又自述为「当前」口径，等于用豁免盖住过期数字。本轮补两条规则：

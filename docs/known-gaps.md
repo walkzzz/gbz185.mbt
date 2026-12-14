@@ -1,6 +1,6 @@
 # 已知边界与缺口（真话台账）
 
-> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者人工维护的诚实台账：记录已知缺口与平台边界，避免「宣传面与事实面漂移」。
@@ -44,18 +44,18 @@
 | GAP-28 | ~~X.509 过程凭证示例为单证书钉扎，仓内无法生成 CA → 叶两段链~~ | 期望看到 CA 签发链的读者 | **0.8.1 已关闭（2026-12-11）**：`examples/x509_anchor/chain.mbt` 用 `mooncrypt/asn1` 公开原语手组 TBS，再由 CA 私钥 `signature_value` 签出叶证书，得到真正的两段链——CA 根带 BasicConstraints `cA=TRUE`，叶证书 `issuer` = CA、`subject` = 被鉴权主体、公钥独立。`demo_run` 的锚集合只放 CA 根，`X509CredentialVerifier` 代码未改。负例三条：签名冒用（issuer 名对、密钥错）拒绝、非 CA 中间层（缺 `cA=TRUE`）拒绝、过期拒绝。`mooncred@0.9.0` 仍无「CA 签叶」便捷 API，这是构造方式，不是能力缺口 |
 | GAP-29 | 测试系统的覆盖面边界：变异矩阵只覆盖 25 个源文件（`aip/auth.mbt`、`tooling/*`、`wire/*` 未纳入等价变异）；形式化 29 条义务不覆盖范围代数；授权链路没有外部模糊测试 | 质量证据的适用范围 | 明示边界（2026-12-14）：授权链路用 256 组穷举 + 变异点 M68 兜底；`scope_subset` 的语义正确性靠穷举用例与变异，不靠机器证明。扩展方向见 [`test-audit-20261214.md`](test-audit-20261214.md) §10 |
 | GAP-30 | 未携带 `cai_ref` 的节点注册默认不调用 `CAIVerifier`（`register` 只在 `cai_ref is Some` 时校验） | 期望「注册必须验证过程凭证」的评审方 | **0.8.2 已给开关**：`register` / `register_with_validity` 增 `require_credential~`，为 `true` 时无凭证即 `CredentialDenied`；默认 `false` 保持向后兼容，强制策略由部署显式选择。`update` 同时禁止擦除已登记绑定（M69） |
-| GAP-31 | 委托链的信任耦合：`AssertionSigner` 同时含 `sign` / `verify`，校验方必须持有能验**每一跳**的签名器；库不替调用方判定「根真实持有什么」 | 跨信任域委托 | **0.8.2 收窄**：`verify_delegation_chain` 增 `root_scope~`——调用方给出根自身范围时，首跳必须是它的子集（M70 挡「自封根」）；每跳公钥绑定仍由注入的签名器/`CAIVerifier` 负责，库不做信任锚判定 |
+| GAP-31 | ~~委托链的信任耦合：`AssertionSigner` 同时含 `sign` / `verify`，校验方必须持有能验**每一跳**的签名器，库不区分「这一跳是谁签的」~~ | 跨信任域委托 | **0.9.0 已关**：新增 `DelegationKeyRing`（按 `delegator` URN 取该跳验签器，`Bool?` 三态）与 `verify_delegation_chain_bound`——`None`（无该主体密钥）判 `UnknownDelegator`，fail-closed；M71/M72 守护。0.8.2 的 `root_scope~`（首跳必须是根范围子集）保留。**剩余边界**：根的信任锚（root 真实持有什么、其公钥是否可信）仍由调用方给定——库是 sans-I/O 协议层，不内含 PKI |
 | GAP-32 | ~~`epoch_floor` 是注册表级单值：任一主体 `unregister` 都会抬高它，饱和后新注册无法鉴权~~ | 长期运行、频繁注销的注册表 | **0.8.2 已改为逐 URN 墓碑**：`epoch_tombstones`（`Map[String, Int32]`），`unregister` 只写本 URN，重新注册取「墓碑 + 1」（饱和于 Int32 上限）；注销别的主体不再影响本主体的世代 |
 | GAP-33 | ~~`json_int64_field` 用 `Number.to_int64()`，JSON 小数（如 `1.9`）被静默截断为 `1`~~ | 严格的在线格式校验 | **0.8.2 已修**：`reject_fractional` 对 `|n| ≤ 2^53` 的非整值抛 `BadType(key, "integer")`（可选整型字段同判）；超出 2^53 的精度交由 `verify.in_js_safe_domain` |
 | GAP-20 | 侧信道与密钥托管：`sm/` 是 **`cc06b/mooncry` 的薄包装**（SM2 标量乘在 `.mooncakes/cc06b/mooncry` 的 `bigint` 位循环里），**非常量时间、无掩码防护、未过国密认证**；本仓 `sm/sm2.mbt` 仅约 130 行转接，改不动上游实现；库不保存私钥（`Sm2AssertionSigner` 由调用方注入 `sk` 与随机源） | 生产密钥安全性 | 明示边界，不在本版范围。答辩口径改为「薄包装上游实现」而非「自实现」：算法正确性以 GB/T 32918 测试向量对齐，常量时间需换上游或走 KMS/HSM + CSPRNG，见 `SECURITY.md` |
 
 ## 测试口径
 
-- 测试：**native 373/373**；**js / wasm / wasm-gc 各 328/328**（差额 45 全部来自 native-only 包：`transport_async`、`sm`、`signer`、`examples/{sm2_assertion,x509_anchor,tls_loopback}`；Windows 实测 348，差 1 为 `#cfg` 跳过的 TLS 握手用例）。2026-12-14 实测。
+- 测试：**native 374/374**；**js / wasm / wasm-gc 各 329/329**（差额 45 全部来自 native-only 包：`transport_async`、`sm`、`signer`、`examples/{sm2_assertion,x509_anchor,tls_loopback}`；Windows 实测 348，差 1 为 `#cfg` 跳过的 TLS 握手用例）。2026-12-14 实测。
 - 制品与仓库的一致性：0.8.0 制品是当时快照（不含 `chain.mbt` / `coverage.mjs`）；0.8.1（2026-12-11）把两段链与覆盖率脚本打进制品；**0.8.2（2026-12-14）含通配越权与 8 项审计缺陷的修复；0.8.3 为文档同步版（同代码，补受审材料与门禁 DG4b/DG9）**，仓库 `main`、tag `v0.8.3` 与 `@0.8.3` 同源（目录 API `latest_version=0.8.2`）。
-- 覆盖率（0.8.2，2026-12-14）：核心包 **2337/2427 = 96.3%**（`node scripts/coverage.mjs` 逐包求和，12 包含 `sm`/`signer`；`registry/scope.mbt` **12/12 = 100.0%**，`registry/assertion.mbt` **120/130 = 92.3%**）。整仓 `moon coverage report -f summary` 仍复现 GAP-19 的 `conflicting trace metadata for registry$assertion`，故下列 0.7.3 整仓数字仅作历史。
+- 覆盖率（0.8.2，2026-12-14）：核心包 **2353/2444 = 96.3%**（`node scripts/coverage.mjs` 逐包求和，12 包含 `sm`/`signer`；`registry/scope.mbt` **12/12 = 100.0%**，`registry/assertion.mbt` **120/130 = 92.3%**）。整仓 `moon coverage report -f summary` 仍复现 GAP-19 的 `conflicting trace metadata for registry$assertion`，故下列 0.7.3 整仓数字仅作历史。
 - 覆盖率（0.7.3 历史）：**2439/2895 = 84.2%**（全仓，`moon coverage report -f summary`，2026-12-10，352 例插桩；GAP-19 的重复 file id 冲突已随 `echo_demo` 拆分消除，汇总可一次复跑）；排除 `playground`（0/256，交互演示不进测试）后 **2439/2639 = 92.4%**；`registry/assertion.mbt` **106/117 = 90.6%**、`registry/audit.mbt` 21/22、`registry/delegation.mbt` 26/32、`registry/challenge.mbt` 100%（未出现在未覆盖清单）、`examples/x509_anchor` 27/40（演示分支）。**0.7.2 起不再排除 `transport_async`**：`transport_async/mtls.mbt` 0/29 → **30/33**、`transport_async/transport.mbt` 13/53 → **28/53**、新包 `examples/tls_loopback` **23/29**（口径：Ubuntu 24.04 / WSL，与 CI runner 同构；Windows 同口径 2391/2891 = 82.7%，差在 TLS 握手用例被 `#cfg` 跳过、`tls_loopback` 的 25 个点未执行）。<!-- metrics:history 0.7.3 -->
-- 变异：**70/70 KILLED**（0.8.2 新增 M68 请求侧通配跳过 / M69 剥证续期 / M70 自封根；0.8.0 新增 M66 凭证主体绑定关闭 / M67 断言凭证指纹校验关闭；0.7.0 新增 M52–M55：iss/aud 绑定关闭 / 规范串不升 @2 / 自洽校验关闭 / 鉴别结果值被改；M56–M62：范围覆盖关闭 / 挑战绑定关闭 / 信任锚关闭 / 审计链重算关闭 / 委托范围单调性关闭 / 委托链路连续性关闭 / 委托时效关闭；0.7.1 新增 M63–M65：挑战成功后不删除 / 挑战 TTL 不检 / 挑战会话绑定不检）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
+- 变异：**72/72 KILLED**（0.8.2 新增 M68 请求侧通配跳过 / M69 剥证续期 / M70 自封根；0.8.0 新增 M66 凭证主体绑定关闭 / M67 断言凭证指纹校验关闭；0.7.0 新增 M52–M55：iss/aud 绑定关闭 / 规范串不升 @2 / 自洽校验关闭 / 鉴别结果值被改；M56–M62：范围覆盖关闭 / 挑战绑定关闭 / 信任锚关闭 / 审计链重算关闭 / 委托范围单调性关闭 / 委托链路连续性关闭 / 委托时效关闭；0.7.1 新增 M63–M65：挑战成功后不删除 / 挑战 TTL 不检 / 挑战会话绑定不检）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
 - 证明：**29 obligations / 29 verified functions，全部机器证明**（2026-12-11 CI prove job：`29 goals proved` / `1 of 1 packages proved`，run 48768279906；GAP-1/GAP-16 关闭）。
 - 页面：`node scripts/check_pages.mjs` **162 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。

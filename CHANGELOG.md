@@ -2,6 +2,31 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.0] - 2026-12-14
+
+> 已发布：2026-12-14 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.0`），tag `v0.9.0`。驳回意见的同一方向（授权与委托链不得放行超出已授范围）从**范围代数**延伸到**签名主体**。
+
+### Security
+
+- **新增委托链每跳公钥绑定**：`registry/delegation.mbt` 新增 `DelegationKeyRing` trait 与 `verify_delegation_chain_bound`。
+  旧路径只接受一个 `&AssertionSigner` 验所有跳，等价「一把钥匙验全链」——持有该密钥的一方可以替任意主体签发委托，
+  库内无法判定「这一跳是谁签的」。新路径逐跳按 `delegator` 的 URN 取验签器：
+  `Some(true)` 通过、`Some(false)` 判 `DelegationBadSignature`、`None`（调用方没有该主体的可信密钥）判新增的
+  `UnknownDelegator`。缺钥不放行，是 fail-closed。
+- 旧 `verify_delegation_chain` 保留为兼容路径（语义边界：单钥验全链，不做主体绑定），`security.md` 与 known-gaps GAP-31 写明。
+
+### Tests
+
+- `registry/delegation_test.mbt` 增补「每跳按 delegator 绑定密钥」用例：正例（root 用 A、mid 用 B）、
+  伪造例（mid 用 root 的钥匙签——旧 API 放行、绑定后必须拒）、缺钥例（`UnknownDelegator`）、
+  以及绑定后范围收窄仍生效；native 374/374、portable 329/329。
+- 覆盖率：核心 2353/2444 = 96.3%；`registry/delegation.mbt` 由 26/32 升到 45/52。
+
+### Gates
+
+- 变异矩阵 70 → 72：**M71** 缺钥分支降级为放行（`None => Ok(())`）、**M72** 每跳绑定塌缩为根钥
+  （`keys.verify_hop(root, …)`）——两条均 KILLED，72/72 全击杀。
+
 ## [0.8.3] - 2026-12-14
 
 > 已发布：2026-12-14 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.8.3`），tag `v0.8.3`。**代码与 0.8.2 完全相同**，本版只同步受审材料与门禁——制品是整棵源码树打包，包含 `docs/`，不升版会让「制品内文档」停在旧版回应。

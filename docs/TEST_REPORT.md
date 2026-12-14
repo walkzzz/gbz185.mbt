@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告（0.8.2）
 
-> 状态：【现行 · 0.8.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -52,9 +52,10 @@
 | 0.7.3 TLS 错误路径（对端非 TLS 握手失败 / 握手后直接关闭 / 收帧不读就硬关） | `examples/tls_loopback/tls_loopback_test.mbt` 增补（`async test`，后两条限非 Windows） | 3 |
 | 0.8.2 授权范围加固（通配 fail-closed / 范围代数穷举 256 组 + 4096 组三元 / 委托父子 256 组 / 畸形串） | `registry/scope_test.mbt` 新增、`registry/scope_algebra_test.mbt` 新增、`registry/delegation_test.mbt` / `registry/assertion_scope_test.mbt` 增补 | 14 |
 | 0.8.2 变异盲区回填（nonce 逐次前进、签发侧凭证主体绑定） | `registry/assertion_hardening_test.mbt` 增补 | 2 |
-| **合计（native，实测）** | | **373 / 373 全绿**（2026-12-14） |
+| 0.9.0 委托链每跳公钥绑定（正例双钥 / 伪造换钥必拒 / 缺钥 `UnknownDelegator` / 绑定后仍收窄） | `registry/delegation_test.mbt` 增补 | 1 |
+| **合计（native，实测）** | | **374 / 374 全绿**（2026-12-14） |
 
-js / wasm / wasm-gc：各 **328 / 328**（差额 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **329 / 329**（差额 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -62,7 +63,7 @@ js / wasm / wasm-gc：各 **328 / 328**（差额 45，全部来自 native-only �
 
 ## 2. 覆盖率（native 插桩点口径）
 
-**0.8.2 口径（2026-12-14，当前有效）**：核心包 **2337/2427 = 96.3%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/scope.mbt` **12/12 = 100.0%**（修前 12/13，未覆盖点即通配越权分支），`registry/assertion.mbt` **120/130 = 92.3%**。
+**0.8.2 口径（2026-12-14，当前有效）**：核心包 **2353/2444 = 96.3%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/scope.mbt` **12/12 = 100.0%**（修前 12/13，未覆盖点即通配越权分支），`registry/assertion.mbt` **120/130 = 92.3%**。
 
 下列 0.7.3 整仓表仅作历史对照，数字不回写。<!-- metrics:history 0.7.3 -->
 
@@ -84,7 +85,7 @@ moon coverage report -f full_summary
 | `examples/tls_loopback/tls_loopback.mbt` | 23/29 |
 | `examples/x509_anchor/anchor.mbt` | 27/40 |
 | `examples/sm2_assertion/guarded_chain.mbt` | 18/25 |
-| `registry/delegation.mbt` | 26/32 |
+| `registry/delegation.mbt` | 45/52 |
 | `aip/codec.mbt` | 53/65 |
 | `signer/sm2_signer.mbt` | 41/48 |
 | `sm/sm2.mbt` | 51/58 |
@@ -106,7 +107,7 @@ moon coverage report -f full_summary
 
 排除 `playground`（0/256，交互演示不进测试）后为 **2439/2639 = 92.4%**。<!-- metrics:history 0.7.3 -->
 
-剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（58/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，0.7.3 又压掉握手失败/对端关闭/收帧不读三条错误路径，仅剩证书异常等防御臂）、`examples`（90/170，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 11、`delegation` 6）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt` 未覆盖点为 0–1 个防御臂；`registry/scope.mbt` 自 0.8.2 起 12/12（原 1 个未覆盖臂即通配越权分支）。见 known-gaps GAP-9 / GAP-16 / GAP-19。
+剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（58/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，0.7.3 又压掉握手失败/对端关闭/收帧不读三条错误路径，仅剩证书异常等防御臂）、`examples`（90/170，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 10、`delegation` 7）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt` 未覆盖点为 0–1 个防御臂；`registry/scope.mbt` 自 0.8.2 起 12/12（原 1 个未覆盖臂即通配越权分支）。见 known-gaps GAP-9 / GAP-16 / GAP-19。
 
 口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 11 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify/sm/control）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
@@ -188,8 +189,10 @@ moon coverage report -f full_summary
 | M68 | 请求范围里的 `"*"` 被跳过（具名授权通过全量请求） | registry/scope | KILLED |
 | M69 | `update` 允许擦除凭证绑定（剥证后免证续期） | registry/registry | KILLED |
 | M70 | 委托首跳不再受调用方给定的根范围约束（自封根被接受） | registry/delegation | KILLED |
+| M71 | 密钥环查不到该跳 delegator 时降级为放行（`None => Ok(())`） | registry/delegation | KILLED |
+| M72 | 每跳公钥绑定塌缩为根钥（`keys.verify_hop(root, …)`，一把钥匙验全链） | registry/delegation | KILLED |
 
-**结果：killed=70 / survived=0（击杀率 100%）**；基线恢复后 373/373 绿（2026-12-14；M68–M70 为本轮新增，M42/M66 由本轮补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。
+**结果：killed=72 / survived=0（击杀率 100%）**；基线恢复后 374/374 绿（2026-12-14；M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 
@@ -253,7 +256,7 @@ moon coverage report -f full_summary
 
 ## 7. 结论
 
-- 373/373（native）、328/328（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-14）。
-- 覆盖率（0.8.2，逐包求和）：核心包 **2337/2427 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**（0.8.2 起），`registry/assertion.mbt` **120/130 = 92.3%**；变异 **70/70 KILLED**；29 条证明义务全部机器证明（CI prove job，2026-12-11）。
+- 374/374（native）、329/329（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-14）。
+- 覆盖率（0.8.2，逐包求和）：核心包 **2353/2444 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**（0.8.2 起），`registry/assertion.mbt` **120/130 = 92.3%**；变异 **72/72 KILLED**；29 条证明义务全部机器证明（CI prove job，2026-12-11）。
 - 历史口径：0.7.3 整仓 84.2%（2439/2895，含 92.4% 排除 playground）、0.6.1 分步 96.8%（2010/2076）、基线 91.8%（811/883）。<!-- metrics:history 0.7.3 -->
 - 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）；0.6.0 为控制回路增强层（`control/`，纯加法新包，**非 GB/Z 185 条文**，明确标注为受约束的工程增强层）。

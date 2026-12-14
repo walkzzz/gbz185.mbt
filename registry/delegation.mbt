@@ -19,6 +19,8 @@ pub(all) enum DelegationRejection {
   SubjectMismatch
   /// 跳间范围放大（后一跳 scope 不是前一跳子集）
   ScopeEscalation
+  /// 调用方没有给出该跳 delegator 的可信密钥（每跳公钥绑定失败）
+  UnknownDelegator
 }
 
 ///|
@@ -98,10 +100,25 @@ pub fn DelegationLink::mac(self : DelegationLink) -> String {
 }
 
 ///|
-/// 单跳自校验：覆盖串重算一致 + 验签 + 未过期。
-fn check_link(
+/// 每跳密钥环：按 delegator 的 URN 选出「该主体自己的」验签器。
+///
+/// 为什么需要它：只传一个 `AssertionSigner` 时，同一把密钥能验完整条链，
+/// 于是「这一跳到底是谁签的」在库内无法判定——任何持有该密钥的一方都能替任意主体
+/// 签发委托。实现方按 URN 取对应主体的公钥/密钥，返回：
+/// - `Some(true)` 该跳签名有效；
+/// - `Some(false)` 签名无效；
+/// - `None` 没有该主体可用的密钥（判 `UnknownDelegator`，fail-closed）。
+/// Per-delegator key ring: resolves the signing key by the hop's delegator URN, so the
+/// library can tell *who* signed each hop. `None` means "no trusted key for this
+/// delegator" and is rejected (fail-closed).
+pub(open) trait DelegationKeyRing {
+  fn verify_hop(Self, String, String, String) -> Bool?
+}
+
+///|
+/// 单跳自洽与时效（不含验签）：覆盖串重算一致 + 未过期。
+fn check_link_body(
   link : DelegationLink,
-  signer : &AssertionSigner,
   now : Int64,
   skew : Int64,
 ) -> Result[Unit, DelegationRejection] {
@@ -115,9 +132,6 @@ fn check_link(
   if recomputed != link.claims {
     return Err(DelegationBadSignature)
   }
-  if !signer.verify(link.claims, link.mac) {
-    return Err(DelegationBadSignature)
-  }
   if now - skew > link.expires_at {
     return Err(DelegationExpired)
   }
@@ -125,17 +139,32 @@ fn check_link(
 }
 
 ///|
-/// 校验整条链，成功时返回有效范围（末跳 scope，已逐跳收窄过）。
-/// `root_scope~` 非空时代表「调用方认定的根自身授权范围」，首跳必须是它的子集——
-/// 用于挡住「自封根」：库不知道 root 真实持有什么，调用方不传则只做链路内部一致性校验。
-pub fn verify_delegation_chain(
+/// 单跳自校验：自洽 + 时效 + 用传入的单一验签器验签（兼容路径）。
+fn check_link(
+  link : DelegationLink,
+  signer : &AssertionSigner,
+  now : Int64,
+  skew : Int64,
+) -> Result[Unit, DelegationRejection] {
+  match check_link_body(link, now, skew) {
+    Err(e) => Err(e)
+    Ok(_) =>
+      if signer.verify(link.claims, link.mac) {
+        Ok(())
+      } else {
+        Err(DelegationBadSignature)
+      }
+  }
+}
+
+///|
+/// 链路骨架：连续性、根/主体匹配、通配与收窄判定；每跳的验签交给 `verify`。
+fn walk_chain(
   root : String,
   subject : String,
   links : Array[DelegationLink],
-  signer : &AssertionSigner,
-  now~ : Int64 = 0L,
-  skew~ : Int64 = 0L,
-  root_scope~ : Array[String] = [],
+  verify : (DelegationLink) -> Result[Unit, DelegationRejection],
+  root_scope : Array[String],
 ) -> Result[Array[String], DelegationRejection] {
   if links.length() == 0 {
     return if root == subject { Ok([]) } else { Err(BrokenChain) }
@@ -151,7 +180,7 @@ pub fn verify_delegation_chain(
     } else if link.delegator != expected {
       return Err(BrokenChain)
     }
-    match check_link(link, signer, now, skew) {
+    match verify(link) {
       Ok(_) => ()
       Err(e) => return Err(e)
     }
@@ -169,4 +198,63 @@ pub fn verify_delegation_chain(
     return Err(SubjectMismatch)
   }
   Ok(effective)
+}
+
+///|
+/// 校验整条链，成功时返回有效范围（末跳 scope，已逐跳收窄过）。
+/// `root_scope~` 非空时代表「调用方认定的根自身授权范围」，首跳必须是它的子集——
+/// 用于挡住「自封根」：库不知道 root 真实持有什么，调用方不传则只做链路内部一致性校验。
+///
+/// 本函数用**同一个**验签器验所有跳，只保证「签名对这把钥匙有效」；
+/// 要判定每跳确实是该 delegator 自己签的，用 `verify_delegation_chain_bound`。
+pub fn verify_delegation_chain(
+  root : String,
+  subject : String,
+  links : Array[DelegationLink],
+  signer : &AssertionSigner,
+  now~ : Int64 = 0L,
+  skew~ : Int64 = 0L,
+  root_scope~ : Array[String] = [],
+) -> Result[Array[String], DelegationRejection] {
+  walk_chain(
+    root,
+    subject,
+    links,
+    fn(link) { check_link(link, signer, now, skew) },
+    root_scope,
+  )
+}
+
+///|
+/// 校验整条链，**每跳按 delegator 绑定的密钥验签**（推荐路径）。
+///
+/// 与 `verify_delegation_chain` 的差别只有一个：验签器不再由调用方统一给一把，
+/// 而是逐跳问密钥环「这个 delegator 的密钥是什么」。密钥环不认识的主体直接
+/// `UnknownDelegator`——不会退化成「用别人的钥匙也算过」。
+pub fn verify_delegation_chain_bound(
+  root : String,
+  subject : String,
+  links : Array[DelegationLink],
+  keys : &DelegationKeyRing,
+  now~ : Int64 = 0L,
+  skew~ : Int64 = 0L,
+  root_scope~ : Array[String] = [],
+) -> Result[Array[String], DelegationRejection] {
+  walk_chain(
+    root,
+    subject,
+    links,
+    fn(link) {
+      match check_link_body(link, now, skew) {
+        Err(e) => Err(e)
+        Ok(_) =>
+          match keys.verify_hop(link.delegator, link.claims, link.mac) {
+            None => Err(UnknownDelegator)
+            Some(true) => Ok(())
+            Some(false) => Err(DelegationBadSignature)
+          }
+      }
+    },
+    root_scope,
+  )
 }
