@@ -84,6 +84,58 @@ test "scope: 具名范围进 @3 规范串，覆盖判定通过" {
 }
 
 ///|
+test "scope: 请求 \"*\" 不能被具名授权覆盖（通配不是放行开关）" {
+  let (reg, a) = sc_setup(["cap:read"], "", "", "")
+  assert_eq(
+    reg.check_assertion(a, ScSigner::{ }, now=1L, scope=["*"]),
+    Err(ScopeDenied),
+  )
+  // 会话授权面同样拒绝（不消耗 nonce，可继续用同一断言验放行路径）
+  assert_false(
+    reg.authorize_session(a, ScSigner::{ }, "sess-sc", now=1L, scope=["*"]),
+  )
+  assert_true(
+    reg.authorize_session(a, ScSigner::{ }, "sess-sc", now=1L, scope=[
+      "cap:read",
+    ]),
+  )
+}
+
+///|
+test "scope: 授权带 \"*\" 时可放行任意具名请求" {
+  let (reg, a) = sc_setup(["*"], "", "", "")
+  assert_true(a.claims().contains("scope=*\n"))
+  assert_true(
+    reg.check_assertion(a, ScSigner::{ }, now=1L, scope=[
+      "cap:read", "cap:admin",
+    ])
+    is Ok(_),
+  )
+  // 全量请求也必须由全量授权覆盖
+  assert_true(
+    reg.check_assertion(a, ScSigner::{ }, now=1L, scope=["*"]) is Ok(_),
+  )
+}
+
+///|
+test "scope: 256 组授予×请求的放行判定与范围代数一致" {
+  // 授予侧 16 种、请求侧 16 种：只有「请求为空」或「请求 ⊆ 授予」才放行
+  for mi in 0..<=15 {
+    let granted = sa_subset_of(mi)
+    let (reg, a) = sc_setup(granted, "", "", "")
+    for mj in 0..<=15 {
+      let requested = sa_subset_of(mj)
+      let got = reg.check_assertion(a, ScSigner::{ }, now=1L, scope=requested)
+      if requested.length() == 0 || sa_oracle(requested, granted) {
+        assert_true(got is Ok(_))
+      } else {
+        assert_eq(got, Err(ScopeDenied))
+      }
+    }
+  }
+}
+
+///|
 test "challenge: 挑战值绑定后必须逐字匹配" {
   let (reg, a) = sc_setup([], "nonce-abc", "", "")
   assert_eq(a.claims_version(), 3)

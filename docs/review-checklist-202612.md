@@ -1,6 +1,6 @@
 # 立项评审自查表（v0.7.3 / 2026-12-10）
 
-> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
@@ -55,11 +55,11 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 3.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `alert_internal`） |
-| 3.2 | `moon test --target native` | **356/356 passed**（Windows：348/348） |
-| 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **311/311 passed** |
+| 3.2 | `moon test --target native` | **373/373 passed** |
+| 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **328/328 passed** |
 | 3.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
-| 3.5 | `moon run scripts/mutation_test.mbtx` | **67/67 KILLED**，`survived = 0`，基线自动还原 |
-| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2305/2400 = 96.0%**（`node scripts/coverage.mjs` 逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
+| 3.5 | `moon run scripts/mutation_test.mbtx` | **70/70 KILLED**，`survived = 0`，基线自动还原 |
+| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2337/2427 = 96.3%**（`node scripts/coverage.mjs` 逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
@@ -90,7 +90,7 @@
 
 ```bash
 moon check --deny-warn --target all --warn-list +73   # 3.1 零警告
-moon test --target native                             # 3.2 356/356
+moon test --target native                             # 3.2 373/373
 moon test examples/sm2_assertion --target native      # 二、1.2/2.4 驳回意见闭环
 ```
 

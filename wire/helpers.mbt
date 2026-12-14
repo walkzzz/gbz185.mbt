@@ -53,11 +53,24 @@ pub fn json_string_array(
 }
 
 ///|
+/// 整值性判定：JSON 用 double 表示数字，`1.9` 这类小数必须拒绝而不是悄悄截断。
+/// 超出 2^53 后 double 已无法区分整数与小数，整值性交由 JS 安全域校验负责（`verify.in_js_safe_domain`）。
+fn reject_fractional(key : String, n : Double) -> Unit raise JsonWireError {
+  let i = n.to_int64()
+  if n >= -9007199254740992.0 && n <= 9007199254740992.0 && n != i.to_double() {
+    raise BadType(key, "integer")
+  }
+}
+
+///|
 pub fn json_int64_field(j : Json, key : String) -> Int64 raise JsonWireError {
   match j {
     Object(fields) =>
       match fields.get(key) {
-        Some(Number(n, ..)) => n.to_int64()
+        Some(Number(n, ..)) => {
+          reject_fractional(key, n)
+          n.to_int64()
+        }
         Some(_) => raise BadType(key, "number")
         None => raise MissingField(key)
       }
@@ -171,7 +184,10 @@ pub fn json_optional_int64(
   match j {
     Object(fields) =>
       match fields.get(key) {
-        Some(Number(n, ..)) => Some(n.to_int64())
+        Some(Number(n, ..)) => {
+          reject_fractional(key, n)
+          Some(n.to_int64())
+        }
         Some(Null) => None
         Some(_) => raise BadType(key, "number|null")
         None => None

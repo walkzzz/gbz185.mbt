@@ -126,6 +126,8 @@ fn check_link(
 
 ///|
 /// 校验整条链，成功时返回有效范围（末跳 scope，已逐跳收窄过）。
+/// `root_scope~` 非空时代表「调用方认定的根自身授权范围」，首跳必须是它的子集——
+/// 用于挡住「自封根」：库不知道 root 真实持有什么，调用方不传则只做链路内部一致性校验。
 pub fn verify_delegation_chain(
   root : String,
   subject : String,
@@ -133,6 +135,7 @@ pub fn verify_delegation_chain(
   signer : &AssertionSigner,
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
+  root_scope~ : Array[String] = [],
 ) -> Result[Array[String], DelegationRejection] {
   if links.length() == 0 {
     return if root == subject { Ok([]) } else { Err(BrokenChain) }
@@ -151,6 +154,9 @@ pub fn verify_delegation_chain(
     match check_link(link, signer, now, skew) {
       Ok(_) => ()
       Err(e) => return Err(e)
+    }
+    if first && root_scope.length() > 0 && !scope_subset(link.scope, root_scope) {
+      return Err(ScopeEscalation)
     }
     if !first && !scope_subset(link.scope, effective) {
       return Err(ScopeEscalation)

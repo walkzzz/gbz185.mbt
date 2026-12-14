@@ -151,6 +151,23 @@ test "int64 field distinguishes missing key from wrong type" {
   }
   assert_eq(bool_type, "number")
   assert_eq(@wire.json_int64_field({ "k": 7.0 }, "k"), 7L)
+  // 整值性：小数不能被静默截断（1.9 既不是 1 也不是 2，必须报错）
+  let frac_type = try {
+    let _ = @wire.json_int64_field({ "k": 1.9 }, "k")
+    "no-error"
+  } catch {
+    BadType(_, want) => want
+    _ => "unexpected"
+  }
+  assert_eq(frac_type, "integer")
+  let opt_frac = try {
+    let _ = @wire.json_optional_int64({ "k": 1.9 }, "k")
+    "no-error"
+  } catch {
+    BadType(_, want) => want
+    _ => "unexpected"
+  }
+  assert_eq(opt_frac, "integer")
 }
 
 ///|

@@ -2,6 +2,55 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.8.2] - 2026-12-14
+
+> 未发布：仓库内安全修复（mooncakes 上最新发布版仍为 0.8.1）。触发来源为十二月黑客松初审驳回意见。
+
+### Security
+
+- **修复授权范围通配越权**：`registry/scope.mbt` 的 `scope_subset` 原先把子集合里的 `"*"`
+  直接跳过，使「请求全部权限」在只授予 `cap:read` 时也判定通过。现在 `"*"` 按 fail-closed
+  处理——子集合含 `"*"` 时，父集合必须也显式含 `"*"`。影响面为断言校验（`check_assertion`）、
+  会话授权（`authorize_session`）与委托链收窄（`verify_delegation_chain`）三处。
+- **行为变化（迁移提示）**：依赖旧行为「请求 `"*"` 可被任意具名授权放行」的调用方，需要把
+  授予侧改为显式 `["*"]`；具名请求 + 具名授予、具名请求 + 通配授予均不受影响。
+- **修复时钟容忍窗口内的断言重放**：`authorize_session` 先 `purge_nonces(now)`，而校验判据是
+  `now - skew <= expires_at`，于是过期但仍在容忍窗口内的已用 nonce 被提前清掉，同一断言在
+  `[exp, exp+skew]` 内可无限重放。`purge_nonces` 现接受 `skew~` 并按 `expires_at < now - skew`
+  清理；手工调用清理逻辑必须传入「本服务会接受的最大容忍值」。
+- **修复注销后重新注册使旧断言复活**：`unregister` 只删条目，重注册的 `auth_epoch` 又从 0 起算，
+  旧断言（epoch 0）因世代相等而重新可用。注册表现在维护 `epoch_floor`，`unregister` 把它抬到
+  `last_epoch + 1`（饱和于 `2147483647`），新注册一律使用该下限。
+- **修复校验器主体未二次校验**：`register` / `update` / `renew` / `authenticate` 原先只判
+  「校验器返回了结论」，宽松实现返回 `Some(别人主体)` 即被放行。四处统一改走
+  `verified_subject`（`Some(v)` 且 `v.subject_urn() == urn`），与 `issue_assertion` 的双保险对齐。
+- **修复「更新可擦除凭证绑定」**：`update` 原先接受不带 `cai_ref` 的节点并把条目的凭证绑定清空，
+  之后 `renew` 走「无绑定」分支，**不需要任何凭证即可续期**。现在已有绑定而新节点未携带凭证时
+  判 `CredentialDenied`（fail-closed），绑定只能换、不能擦。
+- **`epoch_floor` 改为逐 URN 墓碑**：原实现是注册表级单值，注销任一主体都会抬高所有后续注册的世代，且饱和到 `2147483647` 后整个注册表的新条目无法鉴权。现改为 `epoch_tombstones: Map[String, Int32]`，`unregister` 只写本 URN，别的主体不受影响（语义不变的安全性质：同一 URN 世代不重复）。
+- **`register` 增 `require_credential~` 开关**：为 `true` 时未携带 `cai_ref` 的节点直接 `CredentialDenied`，把「必须有过程凭证」变成部署可强制的策略；默认 `false` 保持向后兼容。
+- **`verify_delegation_chain` 增 `root_scope~`**：调用方给出「根自身授权范围」时，首跳必须是它的子集，用于挡住「自封根」（库本身不知道 root 真实持有什么）；不传则维持原有「链路内部一致性」校验。
+- **`json_int64_field` / `json_optional_int64` 拒绝非整值**：JSON 的 `1.9` 原先被 `to_int64()` 静默截断为 `1`，现在 `|n| ≤ 2^53` 内抛 `BadType(key, "integer")`；超出部分精度由 `verify.in_js_safe_domain` 负责。**行为变化**：对端若用小数表示整型字段（如 `"seq": 1.5`）将从「静默接受」变为「字段级拒绝」。
+
+### Added
+
+- 授权范围回归：`registry/scope_test.mbt`、`registry/scope_algebra_test.mbt`（小宇宙 16 子集
+  两两 256 组 + 三元 4096 组穷举）、`registry/delegation_test.mbt` 父子 256 组矩阵、
+  `registry/assertion_scope_test.mbt` 授予×请求 256 组组合。
+- 变异点 **M68**：把「请求侧 `"*"` 被跳过」重新注入，专防本缺陷回归。
+- `docs/test-audit-20261214.md`：按《测试系统理论》四层模型 / 双环 / 状态向量 / 七定律的
+  授权链路审计报告（含缺陷与盲区台账）。
+
+### Fixed
+
+- **变异门禁假绿**：core 新版 `String::split` 返回 `Iter[StringView]`，替换器里的
+  `.length()` 会消费迭代器，替换结果变成空串；文件被清空导致编译失败，却被记成 KILLED。
+  现改为 `to_array()` 后判长度、按 CRLF 归一化多行模式串、替换结果为空即判 HARNESS-ERROR。
+  M21 / M63 由此从长期 NOT-APPLIED 转为真实执行。
+- **两处测试盲区**：M42（nonce 不前进）与 M66（签发侧凭证主体绑定关闭）此前存活；新增
+  「同一主体连续签发两枚断言 nonce 必须前进且均可用」与「校验器回答另一主体必须
+  `CredentialDenied`」两条用例后转杀。
+
 ## [0.8.1] - 2026-12-11
 
 > 发布：2026-12-11 已上架 mooncakes.io（`walkzzz/gbz185.mbt@0.8.1`）。0.8.0 版本号已被占用（`moon publish` 返回 409），故以补丁版本重发；打包校验、解包 `moon check` 通过，服务器返回 200；tag `v0.8.1`。

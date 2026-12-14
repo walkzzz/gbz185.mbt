@@ -89,9 +89,9 @@ let mutations : Array[Mutation] = [
   {
     id: "M10",
     file: "registry/registry.mbt",
-    old_sub: "let verdict = verifier.verify(cai_ref, urn) is Some(_)",
-    new_sub: "let verdict = true",
-    desc: "ATR authentication short-circuited",
+    old_sub: "Some(v) => v.subject_urn() == urn",
+    new_sub: "Some(_) => true",
+    desc: "credential subject equality dropped at register/update/renew/authenticate",
   },
   {
     id: "M11",
@@ -376,9 +376,9 @@ let mutations : Array[Mutation] = [
   {
     id: "M51",
     file: "registry/assertion.mbt",
-    old_sub: "if expires_at < now {",
-    new_sub: "if false {",
-    desc: "nonce table purge becomes a no-op (unbounded growth)",
+    old_sub: "if expires_at < cutoff {",
+    new_sub: "if expires_at < now {",
+    desc: "nonce purge ignores clock skew (replay inside tolerance window)",
   },
   {
     id: "M52",
@@ -492,11 +492,38 @@ let mutations : Array[Mutation] = [
     new_sub: "if false {",
     desc: "assertion credential fingerprint check removed (swapped credential accepted)",
   },
+  {
+    id: "M68",
+    file: "registry/scope.mbt",
+    old_sub: "if u == \"*\" || u == s {",
+    new_sub: "if u == \"*\" || s == \"*\" || u == s {",
+    desc: "wildcard in requested scope skipped (cap:read grant passes full-scope request)",
+  },
+  {
+    id: "M69",
+    file: "registry/registry.mbt",
+    old_sub: "if e.cai_ref is Some(_) && node.identity.cai_ref is None {",
+    new_sub: "if false {",
+    desc: "credential binding can be stripped by update (free renewal afterwards)",
+  },
+  {
+    id: "M70",
+    file: "registry/delegation.mbt",
+    old_sub: "if first && root_scope.length() > 0 && !scope_subset(link.scope, root_scope) {",
+    new_sub: "if false {",
+    desc: "root scope bound removed (self-rooted delegation accepted)",
+  },
 ]
 
 ///|
 fn replace_all(s : String, old : String, new : String) -> String {
-  let parts = s.split(old)
+  // core 新版的 `String::split` 返回 `Iter[StringView]`：必须先物化成数组再判长度，
+  // 否则 `.length()`（count）会把迭代器消费掉，循环体拿到空序列，替换结果恒为空串——
+  // 变异文件被清空后「编译失败」也会被误判成 KILLED。0.8.2 审计中实测到这一假绿。
+  if old == "" {
+    return s
+  }
+  let parts = s.split(old).to_array()
   if parts.length() == 1 {
     return s
   }
@@ -555,9 +582,17 @@ async fn main {
     }
     total_run += 1
     let original = sources.get(m.file).unwrap_or("")
-    let mutated = replace_all(original, m.old_sub, m.new_sub)
-    if mutated == original {
+    // 源文件在 Windows 检出为 CRLF，而变异模式串里的换行是 `\n`；
+    // 不归一化的话多行 old_sub 永远匹配不上（M21 / M63 曾因此长期 NOT-APPLIED）。
+    let normalized = replace_all(original, "\r\n", "\n")
+    let mutated = replace_all(normalized, m.old_sub, m.new_sub)
+    if mutated == normalized {
       results.push("\{m.id}: NOT-APPLIED (pattern not found: \{m.old_sub})")
+      continue
+    }
+    // 防御：替换把文件清空说明替换器自身坏了，不能算 KILLED（会变成假绿）。
+    if mutated == "" {
+      results.push("\{m.id}: HARNESS-ERROR (replacement produced empty file)")
       continue
     }
     @fs.write_file(m.file, mutated)
@@ -587,3 +622,5 @@ async fn main {
     )
   }
 }
+
+

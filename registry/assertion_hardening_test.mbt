@@ -65,6 +65,185 @@ fn hs_issue(
 }
 
 ///|
+/// 凭证主体与断言主体不一致的校验器（模拟「拿别人的凭证换断言」）
+struct HsImpostor {}
+
+///|
+impl @registry.CAIVerifier for HsImpostor with fn verify(_self, _cai, _subject) {
+  Some(@registry.CredentialVerdict::new(subject_urn="urn:agent:impostor"))
+}
+
+///|
+test "assertion: nonce advances per issuance so two live assertions never collide" {
+  let urn = "urn:agent:nonce-seq"
+  let reg = hs_registry(urn)
+  let a = hs_issue(reg, urn)
+  let b = hs_issue(reg, urn)
+  // 同一主体连续签发：nonce 必须前进，claims（因而签名）也必须不同
+  assert_true(a.nonce() != b.nonce())
+  assert_true(a.claims() != b.claims())
+  // 两枚都在有效期内且都未使用：先 a 后 b 都应放行。
+  // 若 nonce 不前进（M42），第二枚会因 nonce 已被消耗而被判 Replayed。
+  assert_true(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-h",
+      now=0L,
+    ),
+  )
+  assert_true(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      b,
+      HsSigner::{ },
+      "sess-h",
+      now=0L,
+    ),
+  )
+  assert_eq(@registry.TokenRegistry::nonce_count(reg), 2)
+}
+
+///|
+test "assertion: verifier answering another subject cannot mint an assertion" {
+  let urn = "urn:agent:victim"
+  let reg = hs_registry(urn)
+  let mut denied = false
+  try {
+    let _ = @registry.TokenRegistry::issue_assertion(
+      reg,
+      urn,
+      "cai:other",
+      HsImpostor::{ },
+      HsSigner::{ },
+      session_id="sess-h",
+      now=0L,
+      ttl=10L,
+    )
+    panic()
+  } catch {
+    CredentialDenied(u) => {
+      assert_eq(u, urn)
+      denied = true
+    }
+    _ => panic()
+  }
+  assert_true(denied)
+  // 拒绝必须留审计事件，且注册表不得出现可用断言（nonce 表为空）
+  let mut denied_events = 0
+  for e in @registry.TokenRegistry::events(reg) {
+    if e is AuthenticationDenied(_) {
+      denied_events += 1
+    }
+  }
+  assert_eq(denied_events, 1)
+  assert_eq(@registry.TokenRegistry::nonce_count(reg), 0)
+}
+
+///|
+test "assertion: permissive verifier cannot pass another subject at any entry" {
+  // 校验器返回的主体不是被鉴权 URN 时，register / update / renew / authenticate
+  // 四个入口都必须拒绝——不能只靠「校验器实现自觉」。
+  let urn = "urn:agent:entry-guard"
+  let base = hs_node(urn)
+  let with_cai = {
+    ..base,
+    identity: { ..base.identity, cai_ref: Some("cai:entry") },
+  }
+  let reg = @registry.TokenRegistry::new()
+  let mut reg_denied = false
+  try {
+    let _ = @registry.TokenRegistry::register(reg, with_cai, HsImpostor::{ })
+  } catch {
+    CredentialDenied(_) => reg_denied = true
+    _ => ()
+  }
+  assert_true(reg_denied)
+  // 正常校验器仍可注册（不误伤）
+  let _ = @registry.TokenRegistry::register(reg, with_cai, HsAccept::{ }) catch {
+    _ => panic()
+  }
+  assert_false(
+    @registry.TokenRegistry::authenticate(
+      reg,
+      urn,
+      "cai:entry",
+      HsImpostor::{ },
+      now=0L,
+    ),
+  )
+  assert_true(
+    @registry.TokenRegistry::authenticate(
+      reg,
+      urn,
+      "cai:entry",
+      HsAccept::{ },
+      now=0L,
+    ),
+  )
+  let mut renew_denied = false
+  try {
+    let _ = @registry.TokenRegistry::renew(reg, urn, HsImpostor::{ }, now=0L)
+  } catch {
+    CredentialDenied(_) => renew_denied = true
+    _ => ()
+  }
+  assert_true(renew_denied)
+  let next = {
+    ..base,
+    identity: { ..base.identity, cai_ref: Some("cai:next") },
+  }
+  let mut upd_denied = false
+  try {
+    @registry.TokenRegistry::update(reg, urn, next, HsImpostor::{ })
+  } catch {
+    CredentialDenied(_) => upd_denied = true
+    _ => ()
+  }
+  assert_true(upd_denied)
+  // 凭证绑定不可被「更新」擦除：带 cai 的条目 + 不带 cai 的节点必须拒绝。
+  // 否则「带证注册 → 剥证更新 → 免证续期」可绕过 CAIVerifier。
+  let mut strip_denied = false
+  try {
+    @registry.TokenRegistry::update(reg, urn, base, HsAccept::{ })
+  } catch {
+    CredentialDenied(_) => strip_denied = true
+    _ => ()
+  }
+  assert_true(strip_denied)
+  // 绑定确实还在：剥证失败后，宽松校验器仍无法续期（若被清空，renew 会跳过校验器）
+  let mut renew_after_strip_denied = false
+  try {
+    let _ = @registry.TokenRegistry::renew(reg, urn, HsImpostor::{ }, now=0L)
+  } catch {
+    CredentialDenied(_) => renew_after_strip_denied = true
+    _ => ()
+  }
+  assert_true(renew_after_strip_denied)
+  // 策略开关：require_credential=true 时，未携带 cai_ref 的节点不得注册
+  let bare_reg = @registry.TokenRegistry::new()
+  let mut bare_denied = false
+  try {
+    let _ = @registry.TokenRegistry::register(
+      bare_reg,
+      base,
+      HsAccept::{ },
+      require_credential=true,
+    )
+  } catch {
+    CredentialDenied(_) => bare_denied = true
+    _ => ()
+  }
+  assert_true(bare_denied)
+  // 默认（false）保持向后兼容：无凭证节点仍可注册
+  let _ = @registry.TokenRegistry::register(bare_reg, base, HsAccept::{ }) catch {
+    _ => panic()
+  }
+  assert_true(@registry.TokenRegistry::is_registered(bare_reg, urn))
+}
+
+///|
 test "assertion: clock skew tolerance is applied to expiry only" {
   let urn = "urn:agent:skew"
   let reg = hs_registry(urn)
@@ -123,6 +302,18 @@ test "assertion: nonce table purges expired entries without weakening replay gua
       HsSigner::{ },
       "sess-h",
       now=0L,
+    ),
+  )
+  assert_eq(@registry.TokenRegistry::nonce_count(reg), 1)
+  // 容忍窗口内的重放：skew 只应放宽过期判定，不得把已消耗的 nonce 提前清掉
+  assert_false(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-h",
+      now=11L,
+      skew=5L,
     ),
   )
   assert_eq(@registry.TokenRegistry::nonce_count(reg), 1)
@@ -196,6 +387,33 @@ test "assertion: epoch saturation is observable and never wraps" {
   assert_false(@registry.TokenRegistry::epoch_exhausted(reg, urn))
   assert_false(
     @registry.TokenRegistry::epoch_exhausted(reg, "urn:agent:absent"),
+  )
+  // 注销后重新注册（同一 URN）：上一轮注册签发的断言不得复活
+  let urn_r = "urn:agent:re-register"
+  let reg_r = hs_registry(urn_r)
+  let old = hs_issue(reg_r, urn_r)
+  let _ = @registry.TokenRegistry::unregister(reg_r, urn_r) catch { _ => panic() }
+  let _ = @registry.TokenRegistry::register(reg_r, hs_node(urn_r), HsAccept::{ }) catch {
+    _ => panic()
+  }
+  assert_false(
+    @registry.TokenRegistry::authorize_session(
+      reg_r,
+      old,
+      HsSigner::{ },
+      "sess-h",
+      now=1L,
+    ),
+  )
+  assert_eq(
+    @registry.TokenRegistry::diagnose_assertion(
+      reg_r,
+      old,
+      HsSigner::{ },
+      "sess-h",
+      now=1L,
+    ),
+    Err(StaleEpoch),
   )
 }
 

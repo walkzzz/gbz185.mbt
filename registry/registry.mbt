@@ -191,6 +191,9 @@ pub struct TokenRegistry {
   priv max_entries : Int32
   priv aic_serial_max : Int32
   priv mut assertion_seq : Int32
+  // 注销后的世代墓碑：按 URN 记录上次使用过的 epoch，重新注册从墓碑 +1 起算，
+  // 使上一轮注册签发的断言（旧 epoch）立即失效；逐 URN 记录，避免不同主体互相牵连。
+  priv epoch_tombstones : Map[String, Int32]
   priv used_nonces : Map[String, Int64]
 }
 
@@ -208,6 +211,7 @@ pub fn TokenRegistry::new(
     max_entries,
     aic_serial_max,
     assertion_seq: 0,
+    epoch_tombstones: Map([]),
     used_nonces: Map([]),
   }
 }
@@ -377,14 +381,45 @@ pub fn TokenRegistry::find_by_capability(
 }
 
 ///|
+/// 凭证结论必须回答「这张凭证证明了谁」：主体不符或验不出结论一律否决。
+/// 校验器实现宽松（例如恒返回 `Some`）时，注册表的四个入口仍不会被绕过。
+fn verified_subject(
+  verifier : &CAIVerifier,
+  cai_ref : String,
+  urn : String,
+) -> Bool {
+  match verifier.verify(cai_ref, urn) {
+    Some(v) => v.subject_urn() == urn
+    None => false
+  }
+}
+
+/// 该 URN 重新注册时应使用的世代：墓碑（上次注销时的 epoch）+ 1，饱和于 Int32 上限。
+/// 逐 URN 记录，因此注销别的 URN 不会改变本 URN 的世代。
+fn TokenRegistry::epoch_after_unregister(self : TokenRegistry, urn : String) -> Int32 {
+  match self.epoch_tombstones.get(urn) {
+    Some(last) => if last == 2147483647 { 2147483647 } else { last + 1 }
+    None => 0
+  }
+}
+
+///|
 /// 注册（GB/Z 185.3）：分配 AIC（clamp 序号防护，verify 包已证明）→ 状态 Active。
-/// node.identity.cai_ref 存在时先过 CAIVerifier。
+/// node.identity.cai_ref 存在时先过 CAIVerifier，且凭证主体必须为该 URN；
+/// `require_credential=true` 时「未携带凭证」直接拒绝（把无凭证注册关掉）。
 pub fn TokenRegistry::register(
   self : TokenRegistry,
   node : @discovery.AgentNode,
   verifier : &CAIVerifier,
+  require_credential~ : Bool = false,
 ) -> String raise RegistryError {
-  self.register_with_validity(node, verifier, now=0L, validity=0L)
+  self.register_with_validity(
+    node,
+    verifier,
+    now=0L,
+    validity=0L,
+    require_credential~,
+  )
 }
 
 ///|
@@ -395,6 +430,7 @@ pub fn TokenRegistry::register_with_validity(
   verifier : &CAIVerifier,
   now~ : Int64 = 0L,
   validity~ : Int64 = 0L,
+  require_credential~ : Bool = false,
 ) -> String raise RegistryError {
   if self.entries.get(node.urn) is Some(_) {
     raise AlreadyRegistered(node.urn)
@@ -404,10 +440,13 @@ pub fn TokenRegistry::register_with_validity(
   }
   match node.identity.cai_ref {
     Some(cai) =>
-      if verifier.verify(cai, node.urn) is None {
+      if !verified_subject(verifier, cai, node.urn) {
         raise CredentialDenied(node.urn)
       }
-    None => ()
+    None =>
+      if require_credential {
+        raise CredentialDenied(node.urn)
+      }
   }
   // AIC 序号空间 [1, aic_serial_max]：耗尽即拒绝——钳制截断会导致重复分配，
   // 违反 185.2 AIC 唯一标识语义（clamp_i64 保留作段内兜底，证明链不断）
@@ -441,7 +480,7 @@ pub fn TokenRegistry::register_with_validity(
     expires_at: expires,
     registered_at: now,
     last_seen: now,
-    auth_epoch: 0,
+    auth_epoch: self.epoch_after_unregister(node.urn),
   }
   self.events.push(Registered(node.urn, aic))
   aic
@@ -500,9 +539,15 @@ pub fn TokenRegistry::update(
   match self.entries.get(urn) {
     Some(e) =>
       if e.state is Active {
+        // 凭证绑定不可经更新「擦除」：已有绑定而新节点未携带凭证时拒绝。
+        // 否则「带证注册 → 剥证更新 → 免证续期/鉴权」可直接绕过 CAIVerifier。
+        if e.cai_ref is Some(_) && node.identity.cai_ref is None {
+          self.events.push(AuthenticationDenied(urn))
+          raise CredentialDenied(urn)
+        }
         match node.identity.cai_ref {
           Some(cai) =>
-            if verifier.verify(cai, urn) is None {
+            if !verified_subject(verifier, cai, urn) {
               raise CredentialDenied(urn)
             }
           None => ()
@@ -548,9 +593,13 @@ pub fn TokenRegistry::unregister(
   self : TokenRegistry,
   urn : String,
 ) -> Unit raise RegistryError {
-  if self.entries.get(urn) is None {
-    raise UnknownAgent(urn)
+  let last_epoch = match self.entries.get(urn) {
+    Some(e) => e.auth_epoch
+    None => raise UnknownAgent(urn)
   }
+  // 记录墓碑：同一 URN 重新注册时从 last_epoch + 1 起算，上一轮签发的断言因此失效。
+  // 只写本 URN 的墓碑，不抬高其他主体的世代。
+  self.epoch_tombstones[urn] = last_epoch
   let _ = self.entries.remove(urn)
   self.events.push(Unregistered(urn))
 }
@@ -569,7 +618,7 @@ pub fn TokenRegistry::renew(
       if e.state is Active {
         match e.cai_ref {
           Some(cai) =>
-            if verifier.verify(cai, urn) is None {
+            if !verified_subject(verifier, cai, urn) {
               self.events.push(AuthenticationDenied(urn))
               raise CredentialDenied(urn)
             }
@@ -617,7 +666,7 @@ pub fn TokenRegistry::authenticate(
             }
           None => ()
         }
-        let verdict = verifier.verify(cai_ref, urn) is Some(_)
+        let verdict = verified_subject(verifier, cai_ref, urn)
         if verdict {
           e.last_seen = now
         } else {
@@ -652,3 +701,4 @@ pub fn TokenRegistry::epoch_exhausted(
     None => false
   }
 }
+

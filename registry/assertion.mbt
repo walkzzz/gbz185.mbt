@@ -429,8 +429,10 @@ pub fn TokenRegistry::authorize_session(
   if self.entries.get(assertion.subject_urn) is None {
     raise UnknownAgent(assertion.subject_urn)
   }
-  // 先按到期时刻清掉历史 nonce：表大小上界 = 「当前仍在有效期内的断言数」
-  let _ = self.purge_nonces(now~)
+  // 先按到期时刻清掉历史 nonce：表大小上界 = 「当前仍在有效期内的断言数」。
+  // 清理必须扣掉本次调用的时钟容忍：断言在 [exp, exp+skew] 内仍可通过校验，
+  // 若按 now 清理，已用 nonce 会在容忍窗口内被删掉，同一断言可被无限重放。
+  let _ = self.purge_nonces(now~, skew~)
   let verdict = match
     self.check_assertion(
       assertion,
@@ -526,16 +528,21 @@ pub fn TokenRegistry::consumed_nonce_count(self : TokenRegistry) -> Int32 {
 }
 
 ///|
-/// 清理已过期断言的 nonce 记录（`expires_at < now` 即删）。
-/// 清除是安全的：这些断言本身已因过期被 `check_assertion` 拒绝，删记录不会放宽重放判定；
-/// 反之不清会单调增长，长跑进程必然泄漏。返回清除条数。
+/// 清理已过期断言的 nonce 记录（`expires_at < now - skew` 即删）。
+/// 清除是安全的：这些断言即使按最宽松的时钟容忍也被 `check_assertion` 判过期，
+/// 删记录不会放宽重放判定；反之不清会单调增长，长跑进程必然泄漏。返回清除条数。
+///
+/// 注意 `skew` 必须与校验时的容忍一致（`authorize_session` 已自动传入）；
+/// 调用方若手工清理，应传自己会接受的最大容忍值，否则会在容忍窗口内留下重放口子。
 pub fn TokenRegistry::purge_nonces(
   self : TokenRegistry,
   now~ : Int64 = 0L,
+  skew~ : Int64 = 0L,
 ) -> Int32 {
+  let cutoff = now - skew
   let expired : Array[String] = []
   for nonce, expires_at in self.used_nonces {
-    if expires_at < now {
+    if expires_at < cutoff {
       expired.push(nonce)
     }
   }

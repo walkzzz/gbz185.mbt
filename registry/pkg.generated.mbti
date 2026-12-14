@@ -22,7 +22,7 @@ pub fn scope_subset(Array[String], Array[String]) -> Bool
 
 pub fn scope_text(Array[String]) -> String
 
-pub fn verify_delegation_chain(String, String, Array[DelegationLink], &AssertionSigner, now? : Int64, skew? : Int64) -> Result[Array[String], DelegationRejection]
+pub fn verify_delegation_chain(String, String, Array[DelegationLink], &AssertionSigner, now? : Int64, skew? : Int64, root_scope? : Array[String]) -> Result[Array[String], DelegationRejection]
 
 // Errors
 pub(all) suberror RegistryError {
@@ -190,9 +190,9 @@ pub fn TokenRegistry::lock(Self, String, reason? : String) -> Unit raise Registr
 pub fn TokenRegistry::lookup(Self, String) -> @discovery.AgentNode?
 pub fn TokenRegistry::new(max_entries? : Int32, aic_serial_max? : Int32) -> Self
 pub fn TokenRegistry::nonce_count(Self) -> Int32
-pub fn TokenRegistry::purge_nonces(Self, now? : Int64) -> Int32
-pub fn TokenRegistry::register(Self, @discovery.AgentNode, &CAIVerifier) -> String raise RegistryError
-pub fn TokenRegistry::register_with_validity(Self, @discovery.AgentNode, &CAIVerifier, now? : Int64, validity? : Int64) -> String raise RegistryError
+pub fn TokenRegistry::purge_nonces(Self, now? : Int64, skew? : Int64) -> Int32
+pub fn TokenRegistry::register(Self, @discovery.AgentNode, &CAIVerifier, require_credential? : Bool) -> String raise RegistryError
+pub fn TokenRegistry::register_with_validity(Self, @discovery.AgentNode, &CAIVerifier, now? : Int64, validity? : Int64, require_credential? : Bool) -> String raise RegistryError
 pub fn TokenRegistry::registered_at_of(Self, String) -> Int64?
 pub fn TokenRegistry::renew(Self, String, &CAIVerifier, now? : Int64, validity? : Int64) -> Int64 raise RegistryError
 pub fn TokenRegistry::revoke(Self, String) -> Unit raise RegistryError

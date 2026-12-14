@@ -5,11 +5,12 @@
 
 ///|
 /// 子集判定：`sub` 的每个元素都在 `sup` 里；`sup` 含 "*" 视为全量。
+///
+/// `"*"` 是「全部能力」而不是可忽略项：`sub` 含 "*" 时，只有 `sup` 也含 "*" 才成立。
+/// 早期实现把子集合里的 "*" 直接跳过，等价于「请求全量 = 无需授权」，
+/// 使只授 `cap:read` 的断言/委托能通过全量请求（已修，见 `scope_test.mbt`）。
 pub fn scope_subset(sub : Array[String], sup : Array[String]) -> Bool {
   for s in sub {
-    if s == "*" {
-      continue
-    }
     let mut hit = false
     for u in sup {
       if u == "*" || u == s {

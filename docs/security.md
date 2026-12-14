@@ -1,6 +1,6 @@
-# 安全说明（gbz185.mbt 0.4.0）
+# 安全说明（gbz185.mbt 0.8.2）
 
-> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 ## 1. 威胁模型
@@ -9,7 +9,10 @@
 | --- | --- | --- |
 | 报文重放 | 185.6 交互 | 每发送者单调序号；`verify.inbox_advance`（Z3 证明）在 `receive` 真实裁决 |
 | 序号回退/溢出 | 185.3 分配 / 185.6 接收 | `verify.next_seq` 严格递增证明；`clamp_i64` 硬边界；`inbox_update` 单调不变量 |
-| 身份冒充 | 185.2 / 185.3 | AIC 结构校验；注册中心分配 AIC；凭证校验 `CAIVerifier` 注入 |
+| 身份冒充 | 185.2 / 185.3 | AIC 结构校验；注册中心分配 AIC；凭证校验 `CAIVerifier` 注入；`register` / `update` / `renew` / `authenticate` / `issue_assertion` 五处均要求「答复主体 == 本条目 URN」 |
+| 断言重放 | 185.3 §9.2 | nonce 单次消耗；清理判据按 `expires_at < now - skew`，容忍窗口内不回收已用 nonce（0.8.2 修复） |
+| 注销后旧断言复活 | 185.3 生命周期 | 重注册的 `auth_epoch` 取 `epoch_floor`（`unregister` 抬到 `last_epoch + 1`），旧世代断言判 `StaleEpoch`（0.8.2 修复） |
+| 授权范围越权 | 185.3 §9.2 b)3/b)4 | `scope_subset` fail-closed：子集合 `"*"` 必须父集合也显式 `"*"`；断言/会话/委托三处共用同一代数；256 组穷举回归 + 变异点 M68 |
 | 凭证泄露/过期 | 185.3 生命周期 | 有效期 `expires_at` + `renew`；过期鉴权失败并记 `AuthenticationDenied` |
 | 资源耗尽 | 注册表 / 工具表 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity` |
 | 传输窃听/中间人 | transport_async | TLS + 对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
@@ -28,6 +31,12 @@
 - MQ 分发与国密套件（SM2/SM3/SM4）未实现（GAP-3），互联生产部署需上层补齐。
 - 审计事件为内存数组，进程退出即失；持久化审计属上层职责。
 - `transport_async` 的 async API 未出现在 `.mbti` 契约（工具链限制），使用前请阅读源码文档。
+- **空请求不限制范围**：`check_assertion` / `authorize_session` 的 `scope~` 传空数组时不做覆盖判定（沿用 GB/Z 185.3 的「未声明」语义）。资源侧调用必须显式传所需能力；本库不替调用方推断。
+- **时钟偏移 `skew` 由调用方注入**：过大的容忍窗口会延长过期断言的可用期；用例只保证「容忍有上界」与「过期仍会被拒」，不限制注入值。nonce 清理判据已同步扣减 `skew`，因此窗口大小只影响可用期，不再引入重放面。
+- **世代墓碑逐 URN 记录**：`epoch_tombstones` 只记本 URN 上次注销时的 epoch，重新注册取「墓碑 + 1」（饱和于 `2147483647`，该值被判 `StaleEpoch`）；注销别的 URN 不影响本 URN 的世代。饱和后该 URN 无法再鉴权——fail-closed，不是绕过路径。
+- **未携带 `cai_ref` 的节点默认不做凭证校验**：`register` / `register_with_validity` 的 `require_credential~ = true` 会把无凭证注册判 `CredentialDenied`；默认 `false` 保留向后兼容。`update` 不允许把已登记的凭证绑定清空（0.8.2 起），否则「先带证注册、再剥证续期」可绕过鉴权。
+- **委托链校验依赖调用方注入的 `AssertionSigner`**：该 trait 同时含 `sign` 与 `verify`，校验方必须持有能验证**每一跳**的签名器；`root_scope~` 传非空时可强制首跳是「调用方认定的根范围」的子集（挡自封根），但库仍不做每跳公钥绑定，跨信任域需在 `CAIVerifier` 侧另行锚定 delegator 公钥。
+- **`AipProtocol::receive` 不做授权判定**：授权只在 `AipSession::recv_authorized` 这一层；直接调用协议层 receive 视为已完成鉴权。`json_int64_field` 对小数按 `BadType(key, "integer")` 拒绝（2^53 以内），超出部分依赖 `verify.in_js_safe_domain`。
 
 ## 4. 依赖与供应链
 
@@ -38,3 +47,4 @@
 ## 5. 漏洞报告
 
 请按 [`SECURITY.md`](../SECURITY.md) 的私密渠道报告；请勿在公开 issue 中披露可利用细节。建议附最小复现（输入 JSON / 调用序列）与影响面判断。
+

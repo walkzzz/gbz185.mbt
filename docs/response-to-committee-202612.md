@@ -1,6 +1,6 @@
 # 对组委会关切的回应（gbz185.mbt 0.8.1，2026-12-11）
 
-> 状态：【现行 · 0.8.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.8.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11《MoonBit 开源大赛-十二月黑客松》报名初审驳回意见。全文 ≤150 行，可直接转发。
 
@@ -8,7 +8,7 @@
 
 1. **驳回成立，且第一条逐字成立。** 0.7.3 的演示链里 `CAIVerifier` 实现确实是 `fn verify(_self, _cai) { true }`，凭证验证这一环是空的。
 2. **0.8.0 改完并发布、0.8.1 补齐两段链后重发**：`CAIVerifier::verify(cai_ref, subject_urn) -> CredentialVerdict?`，凭证结论携带主体 / 签发者 / SM3 指纹；断言升 `gbz185.3/assertion@4` 并把指纹纳入 SM2 签名；会话授权须出示同指纹，不符即 `CredentialMismatch`（fail-closed）。
-3. **可复验**：仓库 tag `v0.8.1`、mooncakes `walkzzz/gbz185.mbt@0.8.1`；`moon test --target native` **356/356**、变异 **67/67**。
+3. **可复验**：仓库 tag `v0.8.1`、mooncakes `walkzzz/gbz185.mbt@0.8.1`；`moon test --target native` **356/356**、变异 **67/67**。<!-- metrics:history 0.8.1 -->
 
 ## 1. 驳回两条的核对与处置
 
@@ -70,27 +70,37 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 | 锚集合里没有该签发者 | `UntrustedIssuer` |
 | 换一份凭证配旧断言 | `CredentialMismatch` |
 | 篡改断言正文（含 `cred=` 行） | `BadSignature` |
+| 同一断言在 `[exp, exp+skew]` 内重放 | 第二次 `Replayed`（0.8.2：nonce 清理扣减 `skew`） |
+| 注销后立即重注册、用上一轮签发的断言 | `StaleEpoch`（0.8.2：`epoch_floor` 抬高世代） |
+| 宽松校验器在 `register` / `update` / `renew` / `authenticate` 回答别的 subject | `CredentialDenied`（0.8.2：`verified_subject` 二次比对） |
+| `update` 传不带凭证的节点擦掉绑定 | `CredentialDenied`（0.8.2：绑定只能换、不能擦） |
 
-## 6. 工程证据（2026-12-11 实测，可整仓复跑）
+## 6. 工程证据（2026-12-14 本机复跑，可整仓复跑）
 
 | 门禁 | 结果 | 命令 |
 | --- | --- | --- |
 | 四目标零警告 | 通过 | `moon check --deny-warn --target all` |
-| 测试 | native **356/356**；js / wasm / wasm-gc 各 **311/311** | `moon test --target <t>` |
-| 覆盖率 | 核心包 **2305/2400 = 96.0%**；`registry/assertion.mbt` **117/130 = 90.0%** | `node scripts/coverage.mjs`（逐包求和） |
+| 测试 | native **373/373**；js / wasm / wasm-gc 各 **328/328** | `moon test --target <t>` |
+| 覆盖率 | 核心包 **2337/2427 = 96.3%**；`registry/assertion.mbt` **120/130 = 92.3%** | `node scripts/coverage.mjs`（逐包求和） |
 | 形式化证明 | **29 条义务 / 29 函数全证**（`29 goals proved` / `1 of 1 packages proved`） | `moon prove`（CI job 149925537246） |
-| 变异矩阵 | **67/67 KILLED**（新增 M66 主体绑定、M67 断言指纹） | `moon run scripts/mutation_test.mbtx` |
+| 变异矩阵 | **70/70 KILLED**（新增 M68 通配越权、M66 主体绑定、M67 断言指纹） | `moon run scripts/mutation_test.mbtx` |
 | 许可与分发 | **27/27 PASS** | `node scripts/check_licensing.mjs` |
 | 页面门禁 | **163 项 PASS** | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG8 全绿 | `node scripts/check_docs.mjs` |
 | CI | 11 job 全绿（0.8.1 发布提交 `2d92196`，run [48782562414](https://github.com/walkzzz/gbz185.mbt/actions/runs/48782562414)） | GitHub Actions |
 
+> 0.8.2 是**仓库内**的安全修复版：CI 那一行仍是 0.8.1 的结论；mooncakes 最新发布版同样是 0.8.1（`docs/metrics.json` 的 `published` 字段如实记录）。核对 0.8.2 请以 tag / 提交为准，不以 mooncakes 上的 0.8.1 制品为准。
+
 ## 7. 主动登记的边界（不掩饰）
 
 - **GAP-28（已关闭）**：两段链已落地——`examples/x509_anchor/chain.mbt` 用 `mooncrypt/asn1` 公开原语手组 TBS（含 `explicit(0)` 版本号、有效期、SPKI），由 CA 私钥 `signature_value` 签出叶证书；CA 根带 `cA=TRUE`，叶的 `issuer` = CA、`subject` = 被鉴权主体。`demo_run` 的锚集合**只放 CA 根**，凭证必须自己走通链。负例：签名冒用、非 CA 中间层、过期均被拒。`mooncred@0.9.0` 仍无「CA 签叶」便捷 API——这是构造方式，不是能力缺口。
-- **GAP-19（已绕开）**：`moon coverage report -f summary` 合并多份 trace 时报 `conflicting trace metadata`（上游元数据判定不一致，串行同样复现）。`scripts/coverage.mjs` 改为逐包报告后求和并去重副本，核心口径 2305/2400 = 96.0% 一键可复算；残留仅 `echo_demo` / `echo_demo_lib` / `playground` 三包单包报告不可读（演示与交互页，不在核心口径）。
+- **GAP-19（已绕开）**：`moon coverage report -f summary` 合并多份 trace 时报 `conflicting trace metadata`（上游元数据判定不一致，串行同样复现）。`scripts/coverage.mjs` 改为逐包报告后求和并去重副本，核心口径 2337/2427 = 96.3% 一键可复算；残留仅 `echo_demo` / `echo_demo_lib` / `playground` 三包单包报告不可读（演示与交互页，不在核心口径）。
 - **GAP-20**：`sm/` 是 `cc06b/mooncry` 的薄包装，SM2 标量乘在上游 `bigint` 位循环里，非常量时间、未过国密认证；本仓 `sm/sm2.mbt` 仅约 130 行转接，属上游实现边界，不承诺常量时间。
 - **GAP-16（已关闭）**：`verify/` 29 条义务**全部**已机器证明。CI prove job（run 48768279906 / job 149925537246）报 `Succeeded: 29 goals proved`、`1 of 1 packages proved`；此前「20 条已证、9 条待 CI」是 0.6.0 旧口径，属数字漂移而非能力缺口。
+- **GAP-30（策略，不明示默认）**：`register` 只在节点携带 `cai_ref` 时调用 `CAIVerifier`；要求「注册必须有过程凭证」的部署需在入口拒绝无凭证节点。0.8.2 起 `update` 不允许把已登记绑定擦空。
+- **GAP-31（委托链信任耦合）**：`AssertionSigner` 同时含 `sign` / `verify`，校验方必须能验每一跳；库不判定「根是否真持有该范围」，跨信任域需在注入侧锚定各 delegator 公钥。
+- **GAP-32（世代下限）**：`epoch_floor` 是注册表级单值，饱和于 `2147483647` 后新注册条目无法鉴权——方向是 fail-closed，会锁死后续注册但不放行。
+- **GAP-33（整值性）**：`json_int64_field` 对 JSON 小数静默截断（`1.9 → 1`），只保证类型级拒绝，未加整值判定。
 
 ## 8. 复审入口
 
@@ -113,7 +123,7 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
 moon test --target native -p examples/x509_anchor   # 两段链：CA 签叶、锚只放根、三条负例
-moon test --target native                       # 期望 356/356
+moon test --target native                       # 期望 373/373
 moon run examples/echo_demo --target native     # 期望打印 SM3(cai_ref)=a893f6b1…
 node scripts/check_licensing.mjs                # 期望 27/27
 ```

@@ -72,6 +72,29 @@ test "delegation: 两跳链通过，返回收窄后的有效范围" {
     ),
     Err(BrokenChain),
   )
+  // 调用方给出根自身范围时，首跳必须是它的子集（挡「自封根」：库不知道 root 真持有什么）
+  assert_eq(
+    @registry.verify_delegation_chain(
+      "urn:agent:root",
+      "urn:agent:leaf",
+      dg_chain(["cap:read"]),
+      DgSigner::{ },
+      now=10L,
+      root_scope=["cap:read"],
+    ),
+    Err(ScopeEscalation),
+  )
+  assert_eq(
+    @registry.verify_delegation_chain(
+      "urn:agent:root",
+      "urn:agent:leaf",
+      dg_chain(["cap:read"]),
+      DgSigner::{ },
+      now=10L,
+      root_scope=["cap:read", "cap:write"],
+    ),
+    Ok(["cap:read"]),
+  )
 }
 
 ///|
@@ -87,6 +110,107 @@ test "delegation: 范围放大被拒（只能收窄）" {
     ),
     Err(ScopeEscalation),
   )
+}
+
+///|
+test "delegation: 下级声明 \"*\" 不算「收窄」（通配不能提权）" {
+  // 根只授 cap:read/cap:write，中间跳却声明全量 → 必须判放大
+  let links = dg_chain(["*"])
+  assert_eq(
+    @registry.verify_delegation_chain(
+      "urn:agent:root",
+      "urn:agent:leaf",
+      links,
+      DgSigner::{ },
+      now=10L,
+    ),
+    Err(ScopeEscalation),
+  )
+  // "*" 夹在具名能力里同样不放行
+  let mixed = dg_chain(["cap:read", "*"])
+  assert_eq(
+    @registry.verify_delegation_chain(
+      "urn:agent:root",
+      "urn:agent:leaf",
+      mixed,
+      DgSigner::{ },
+      now=10L,
+    ),
+    Err(ScopeEscalation),
+  )
+  // 根显式授全量时，下级取具名子集是正常收窄
+  let root = "urn:agent:root"
+  let mid = "urn:agent:mid"
+  let leaf = "urn:agent:leaf"
+  let from_wildcard = [
+    @registry.issue_delegation(
+      root,
+      mid,
+      ["*"],
+      DgSigner::{ },
+      now=0L,
+      ttl=100L,
+    ),
+    @registry.issue_delegation(
+      mid,
+      leaf,
+      ["cap:read"],
+      DgSigner::{ },
+      now=0L,
+      ttl=100L,
+    ),
+  ]
+  assert_eq(
+    @registry.verify_delegation_chain(
+      root,
+      leaf,
+      from_wildcard,
+      DgSigner::{ },
+      now=10L,
+    ),
+    Ok(["cap:read"]),
+  )
+}
+
+///|
+test "delegation: 256 组父子范围的收窄判定与范围代数一致" {
+  // 同一小宇宙穷举：第二跳只在 child ⊆ parent 时通过，否则必须是 ScopeEscalation
+  for mi in 0..<=15 {
+    let parent = sa_subset_of(mi)
+    for mj in 0..<=15 {
+      let child = sa_subset_of(mj)
+      let links = [
+        @registry.issue_delegation(
+          "urn:agent:root",
+          "urn:agent:mid",
+          parent,
+          DgSigner::{ },
+          now=0L,
+          ttl=100L,
+        ),
+        @registry.issue_delegation(
+          "urn:agent:mid",
+          "urn:agent:leaf",
+          child,
+          DgSigner::{ },
+          now=0L,
+          ttl=100L,
+        ),
+      ]
+      let got = @registry.verify_delegation_chain(
+        "urn:agent:root",
+        "urn:agent:leaf",
+        links,
+        DgSigner::{ },
+        now=10L,
+      )
+      if sa_oracle(child, parent) {
+        assert_eq(got, Ok(child))
+      } else {
+        assert_eq(got, Err(ScopeEscalation))
+      }
+    }
+  }
 }
 
 ///|
