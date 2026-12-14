@@ -121,6 +121,7 @@ F-04 的含义值得单独记一笔：如果不修，「70/70 KILLED」会是一
 | `node scripts/check_docs.mjs` | DG1–DG8 全通过 |
 | `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 372/327/96.3%/68，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
+| GitHub Actions CI | 0.8.2 修复提交 `be8cdfe` 的 11 个 job 全绿（run 49301916914） |
 
 形式化验证未在本机重跑（Windows 有 `\\?` mkdir 缺陷，见 AGENTS.md）；本次未触碰 `verify/` 与证明签名，29 条义务维持 0.8.1 的 CI 结论。
 

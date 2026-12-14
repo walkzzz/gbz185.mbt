@@ -83,7 +83,7 @@ Guarded chain: authorized=true recv=true revoked_rejects=true
 | 测试 | native **373/373**；js / wasm / wasm-gc 各 **328/328** | `moon test --target <t>` |
 | 覆盖率 | 核心包 **2337/2427 = 96.3%**；`registry/assertion.mbt` **120/130 = 92.3%** | `node scripts/coverage.mjs`（逐包求和） |
 | 形式化证明 | **29 条义务 / 29 函数全证**（`29 goals proved` / `1 of 1 packages proved`） | `moon prove`（CI job 149925537246） |
-| 变异矩阵 | **70/70 KILLED**（新增 M68 通配越权、M66 主体绑定、M67 断言指纹） | `moon run scripts/mutation_test.mbtx` |
+| CI | **11 job 全绿**（0.8.2 修复提交 `be8cdfe`，run [49301916914](https://github.com/walkzzz/gbz185.mbt/actions/runs/49301916914)）；0.8.1 发布提交 `2d92196` 对应 run [48782562414](https://github.com/walkzzz/gbz185.mbt/actions/runs/48782562414) | GitHub Actions |
 | 许可与分发 | **27/27 PASS** | `node scripts/check_licensing.mjs` |
 | 页面门禁 | **163 项 PASS** | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG8 全绿 | `node scripts/check_docs.mjs` |
