@@ -118,7 +118,7 @@ for s in sub {
 
 ## 7. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>；`main` 含 0.8.2 全部修复，发布点 tag **`v0.8.2`**（`be8cdfe` 代码修复 + 文档收口）。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>；发布点 tag **`v0.8.2`** 指向提交 `9d4c3b0`（其父链含代码修复 `be8cdfe`）；`main` 在此之上仅追加文档提交（回应重写、数字对齐、门禁补 DG4b/DG9）。
 - 制品：`moon add walkzzz/gbz185.mbt@0.8.2`（2026-12-14 发布；目录 API 实测 `latest_version=0.8.2`、`build_status=success`、checksum `7554318a…`）。0.8.1 仍在架上，但**不含**本轮修复。
 - 材料：申报书 `docs/submission-202612.md` §2；证据包 `docs/mvp-credential-chain.md`；逐条自查 `docs/review-checklist-202612.md`；审计台账 `docs/test-audit-20261214.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
@@ -136,7 +136,7 @@ for s in sub {
 
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
-moon test --target native -p registry     # 通配越权回归 + 委托/断言加固
+moon test --target native -p registry     # 期望 75/75（通配越权回归 + 委托/断言加固）
 moon test --target native                 # 期望 373/373
 moon run scripts/mutation_test.mbtx       # 期望 70/70 KILLED
 node scripts/check_licensing.mjs          # 期望 27/27
