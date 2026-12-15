@@ -36,7 +36,7 @@
 
 **修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `response-to-committee-202612.md` §3。
 
-**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5 与 0.9.6（tag `v0.9.6`；mooncakes `latest_version=0.9.6`、`build_status=success`）；native **384/384**、变异 **90/90 KILLED**、核心覆盖 **2370/2450 = 96.7%**、CI 10 项门禁全绿（0.9.5 提交 `4ac3fa6` → CI #106 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
+**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5 与 0.9.6（tag `v0.9.6`；mooncakes `latest_version=0.9.6`、`build_status=success`）；native **384/384**、变异 **90/90 KILLED**、核心覆盖 **2370/2450 = 96.7%**、CI 10 项门禁全绿（0.9.6 提交 `eac8469` → CI #108 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
 
 ### 上一轮：2026-12-11 初审驳回（0.8.1 已关闭）
 
