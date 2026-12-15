@@ -26,7 +26,7 @@ moon info                             # 更新 .mbti 契约（git 入库，diff 
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
 node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，163 项）
 node scripts/check_licensing.mjs       # 许可与分发：LIC1–LIC9（Apache-2.0 §4(a)/(d) / 上游 MIT / CC BY 4.0）
-node scripts/check_docs.mjs            # 文档治理：DG1–DG9（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记纪律）
+node scripts/check_docs.mjs            # 文档治理：DG1–DG12（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记纪律 / 版本声称 / CHANGELOG 顶部 / 变异点数散文）
 node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 ```
 
@@ -64,4 +64,4 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/gbz185.mbt && ~/.moon/bin/moon pr
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（ull_summary），排除 transport_async/playground/examples；数字只改 docs/metrics.json，其余文档引用它，由 check_docs.mjs 校验（DG2–DG5）。
 - 文档状态：docs/ 每份文档前 10 行必须有 > 状态：【现行|快照 · 版本】｜责任：…；历史数字行加 <!-- metrics:history 版本 -->；新增文档须登记进 docs/README.md（DG7/DG8）。
-- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 29 点全部有对应断言）。
+- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 90 个变异点全部有对应断言）。

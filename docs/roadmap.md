@@ -1,10 +1,19 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.9.4】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.5】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
+## 0.9.5 — 文档门禁扩到 DG1–DG12（2026-12-15）
+
+同轮做的是「审计门禁本身」，不动协议语义：把三类此前写了没人查的漂移变成可复验断言。
+
+- ✅ DG10 版本声称：`> 状态：【现行 · X】`、README 写死的安装版本、`latest_version=X` 必须等于 `metrics.version`。首跑即抓到 `docs/licenses/README.md` 抬头停在 0.8.0。
+- ✅ DG11 变更日志顶部：`CHANGELOG.md` 顶部小节必须等于 `metrics.version`。
+- ✅ DG12 变异点数散文：「X 个变异点」「变异矩阵（X 点）」必须等于 `metrics.mutation.total`。首跑即抓到 `AGENTS.md` 仍写 29。
+- ✅ 数字检查范围扩到根目录文档（`README` / `AGENTS` / `CONTRIBUTING` / `SECURITY` / `CODE_OF_CONDUCT` / `THIRD_PARTY_NOTICES` / `aip/aip.mbt.md`）与 `docs/licenses/`；CHANGELOG 只受 DG11 约束。
+- ✅ 五条新规则各做了负例验证（写坏即红、复原即绿），口径 37 份文档 / 27 份活文档。
 ## 0.2.0 — 立项级增强（2026-11-24，已完成）
 
 - ✅ API 扩充 11 项：身份状态谓词、能力 `count/covers_any/missing`、`AgentNode::matches`、
@@ -125,7 +134,7 @@ GAP-29 的残留是「变异只打在 25 个源文件上」。本版把矩阵扩
 - ✅ 新增 M73–M82：wire 整值性 / 必需数组 / 可选对象严格性；会话授权门禁 / 撤销 / 到期；表 1 输出完备性 / 表 4 `validate` / 未知 `requestType` / 表 5 输入形状；
 - ✅ 实测 **85/85 KILLED、survived=0**，10 个新点全部由既有用例杀死（当时计数：native 374 / portable 329）。 <!-- metrics:history 0.9.1 -->
 
-## 0.9.4 — 拒绝臂补测与变异扩到 90 点（2026-12-15，已完成）
+## 0.9.5 — 拒绝臂补测与变异扩到 90 点（2026-12-15，已完成）
 
 覆盖率高不等于拒绝路径被测过。这一轮按 `-f caret` 逐行清点 registry 的未覆盖行，专挑「只在该拒绝时执行」的臂：未注册主体、已吊销主体、验签失败、审计链截尾。
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG8）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG12）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -20,6 +20,15 @@
  *   DG7 状态标注：docs/ 下每份文档前 8 行必须有「> 状态：【现行|快照 · 版本】」与责任行
  *   DG8 索引覆盖：docs/README.md 必须列出 docs/ 下每一份文档（含归档）
  *   DG9 豁免纪律：带 metrics:history 标记的行不得同时自述「当前有效/现行/最新」
+ *   DG10 版本声称：任何「> 状态：【现行 · X】」的 X、README 的安装指令 @X、
+ *        活文档里的 latest_version=X 都必须等于 metrics.version（旧版本串不得冒充现状）
+ *   DG11 变更日志顶部：CHANGELOG.md 第一个版本小节 == metrics.version（发版必须留条目）
+ *   DG12 变异点数散文：X 个变异点 / 变异矩阵（X 点）等写法 == metrics.mutation.total
+ *
+ * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档
+ * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
+ * + aip/aip.mbt.md。CHANGELOG.md 是逐版本的发布历史，不参与现行数字校验，
+ * 只由 DG11 校验其顶部条目与版本号一致。
  *
  * 豁免机制：活文档中需要记录历史数字的行，必须在行内写
  *   <!-- metrics:history 0.7.3 -->
@@ -59,11 +68,24 @@ function walk(dir, out = []) {
 }
 
 const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
-const DOC_FILES = [...walk(path.join(ROOT, 'docs')), path.join(ROOT, 'README.md')]
+/** 根目录也要进数字校验的文档（读者会当「现状」读的）。CHANGELOG 例外：见 DG11。 */
+const ROOT_DOCS = [
+  'README.md',
+  'AGENTS.md',
+  'CONTRIBUTING.md',
+  'SECURITY.md',
+  'CODE_OF_CONDUCT.md',
+  'THIRD_PARTY_NOTICES.md',
+  'aip/aip.mbt.md',
+].map((f) => path.join(ROOT, f));
+
+const DOC_FILES = [...walk(path.join(ROOT, 'docs')), ...ROOT_DOCS]
   .filter((p) => fs.existsSync(p))
   // docs/licenses/ 是站点分发的字节镜像（LIC4 保证与根文件一致），不受 DG7/DG8 注释约束
   .filter((p) => !rel(p).startsWith('docs/licenses/'))
   .sort();
+/** 数字口径作用的文件集合（DG2–DG5、DG12） = 上面这些，去掉整份快照。 */
+const NUM_FILES = [...DOC_FILES, path.join(ROOT, 'docs/licenses/README.md')].filter((p) => fs.existsSync(p));
 
 /** 状态行解析：「> 状态：【现行 · 0.8.0】...」/「> 状态：【快照 · 0.7.3】...」 */
 const STATUS_RE = /^>\s*状态：\s*【(现行|快照)(?:\s*·\s*([0-9][\w.\-]*))?】/;
@@ -77,11 +99,11 @@ function statusOf(text) {
 }
 
 const isSnapshot = new Map(); // path -> bool
-for (const p of DOC_FILES) {
+for (const p of NUM_FILES) {
   const st = statusOf(fs.readFileSync(p, 'utf8'));
   isSnapshot.set(p, st?.kind === '快照');
 }
-const liveFiles = DOC_FILES.filter((p) => !isSnapshot.get(p) && rel(p) !== 'docs/metrics.json');
+const liveFiles = NUM_FILES.filter((p) => !isSnapshot.get(p) && rel(p) !== 'docs/metrics.json');
 
 /* ---------- DG1 版本一致 ---------- */
 {
@@ -124,6 +146,11 @@ const RULES = [
   ['DG2', /(\d+)\s*\/\s*(\d+)\s*（(?:黑盒|js)/g, (a, b) => +a === T.portable && +b === T.portable, `便携目标应为 ${T.portable}`],
   ['DG3', /(\d+)\s*\/\s*(\d+)\s*KILLED/g, (a, b) => +a === M.killed && +b === M.total, `应为 ${M.killed}/${M.total}`],
   ['DG3', /mutation-(\d+)%2F(\d+)%20KILLED/g, (a, b) => +a === M.killed && +b === M.total, `应为 ${M.killed}/${M.total}`],
+  // DG12：变异点数常以散文形式出现（「85 个变异点」「变异矩阵（65 点）」），历史版本号最易在这里漏改
+  ['DG12', /(\d+)\s*个变异点/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
+  ['DG12', /变异点\s*(\d+)\s*个/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
+  ['DG12', /变异矩阵[^\d\n]{0,8}(\d+)\s*点/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
+  ['DG12', /(\d+)\s*点变异矩阵/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
 ];
 
 const RETIRED = [
@@ -177,10 +204,45 @@ for (const p of liveFiles) {
     for (const [needle, why] of RETIRED) {
       if (line.includes(needle)) fail('DG5', at, `${needle} → ${why}`);
     }
+    // DG10 版本声称：latest_version= 是「当前发布」的强断言，必须等于 metrics.version
+    for (const m of line.matchAll(/latest_version=(\d+\.\d+\.\d+)/g)) {
+      if (m[1] !== METRICS.version) fail('DG10', at, `latest_version=${m[1]}，metrics.version=${METRICS.version}`);
+    }
   });
 }
-if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5'].includes(r.id) && !r.ok)) {
-  pass('DG2/DG3/DG4/DG5', `${liveFiles.length} 份活文档`, '数字口径与 metrics.json 一致');
+if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && !r.ok)) {
+  pass('DG2/DG3/DG4/DG5/DG12', `${liveFiles.length} 份活文档`, '数字口径与 metrics.json 一致');
+}
+
+/* ---------- DG10 状态抬头与安装指令的版本 ---------- */
+{
+  // 抬头「> 状态：【现行 · X】」是最容易被忽略的版本副本：docs/licenses/ 曾停在 0.8.0
+  let checked = 0;
+  for (const p of walk(path.join(ROOT, 'docs'))) {
+    const st = statusOf(fs.readFileSync(p, 'utf8'));
+    if (!st || st.kind !== '现行') continue;
+    checked++;
+    if (st.version && st.version !== METRICS.version) {
+      fail('DG10', `${rel(p)}`, `状态抬头【现行 · ${st.version}】，metrics.version=${METRICS.version}`);
+    }
+  }
+  // README 的安装指令是给读者的第一条命令，版本写旧就等于教人装旧版
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  for (const m of readme.matchAll(/walkzzz\/gbz185\.mbt@(\d+\.\d+\.\d+)/g)) {
+    checked++;
+    if (m[1] !== METRICS.version) fail('DG10', 'README.md', `安装指令 @${m[1]}，metrics.version=${METRICS.version}`);
+  }
+  if (!results.some((r) => r.id === 'DG10' && !r.ok)) pass('DG10', `${checked} 处版本声称`, `全部指向 ${METRICS.version}`);
+}
+
+/* ---------- DG11 变更日志顶部 ---------- */
+{
+  const cl = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const top = cl.match(/^##\s*\[?(\d+\.\d+\.\d+)\]?/m);
+  const v = top ? top[1] : '(缺失)';
+  v === METRICS.version
+    ? pass('DG11', 'CHANGELOG.md', `顶部小节 ${v}`)
+    : fail('DG11', 'CHANGELOG.md', `顶部小节=${v}，metrics.version=${METRICS.version}`);
 }
 
 /* ---------- DG6 链接可达 ---------- */

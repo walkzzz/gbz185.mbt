@@ -2,6 +2,23 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.5] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.5`），tag `v0.9.5`。
+
+### Docs
+
+- **文档门禁从 DG1–DG9 扩到 DG1–DG12**，把三类此前「写了没人查」的漂移变成可复验断言：
+  - DG10：`> 状态：【现行 · X】` 的 X、README 若写死的安装版本、活文档里的 `latest_version=X` 必须等于 `metrics.version`；
+  - DG11：`CHANGELOG.md` 顶部小节必须等于 `metrics.version`（发版必须留条目）；
+  - DG12：变异点数的散文写法（「X 个变异点」「变异矩阵（X 点）」）必须等于 `metrics.mutation.total`。
+- **数字检查范围扩到根目录文档**：`README` / `AGENTS` / `CONTRIBUTING` / `SECURITY` / `CODE_OF_CONDUCT` / `THIRD_PARTY_NOTICES` / `aip/aip.mbt.md` 与 `docs/licenses/` 一并入检（CHANGELOG 只受 DG11 约束，历史数字不被误判）。
+- 修掉四处实际漂移：`docs/licenses/README.md` 状态抬头停在 0.8.0；`AGENTS.md` 把变异点数写成 29；`docs/test-audit-20261214.md` 两处轮次数字缺历史标记；`docs/known-gaps.md` 的 `latest_version=0.8.2` 缺历史标记。
+- 五条新规则均做了负例验证（故意写坏 → 门禁报红 → 复原），不是「加规则但不生效」。
+
+### Tests
+
+- 代码与测试零变更：native 384/384、便携 339/339、变异 90/90 KILLED、核心覆盖 2370/2450 = 96.7% 与 0.9.4 一致。
 ## [0.9.4] - 2026-12-15
 
 > 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.4`），tag `v0.9.4`。
@@ -26,7 +43,7 @@
 
 ## [0.9.3] - 2026-12-15
 
-> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.4`），tag `v0.9.3`。
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.3`），tag `v0.9.3`。
 
 ### Fixed
 
