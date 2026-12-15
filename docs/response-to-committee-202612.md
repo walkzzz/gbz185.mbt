@@ -8,7 +8,7 @@
 
 1. **本轮（12-14）驳回成立。** `registry/scope.mbt` 的 `scope_subset` 把子集合里的 `"*"` 当作可忽略项跳过，于是「请求全部权限」在只授 `cap:read` 时也返回真，断言校验、会话授权、委托链三处同时越权。
 2. **已按 fail-closed 修复并发布。** 代码修复首发于 0.8.2，文档同步版为 0.8.3，随后 0.9.0 把同一方向从「范围」推进到「签名主体」；mooncakes 最新为 `walkzzz/gbz185.mbt@0.9.0`（`build_status=success`），仓库 tag `v0.9.0`。
-3. **同批消解了审计发现的 8 项同类缺陷**（F-05~F-12），门禁：native **374/374**、变异 **72/72 KILLED**、核心覆盖 **2353/2444 = 96.3%**、CI 11 job 全绿。
+3. **同批消解了审计发现的 8 项同类缺陷**（F-05~F-12），门禁：native **374/374**、变异 **72/72 KILLED**、核心覆盖 **2353/2444 = 96.3%**、CI 10 项门禁全绿（macOS 原生 job 因托管 runner 连续未分配改为按需触发，不阻断）。
 4. **0.9.0 进一步关闭「委托链每跳公钥未绑定」**：旧路径一把钥匙能验完整条链，库无法判定「这一跳是谁签的」；现提供 `DelegationKeyRing` + `verify_delegation_chain_bound`，缺钥判 `UnknownDelegator`（fail-closed），M71/M72 守护。此举针对驳回原文「委托链」半边，把「超出已授」的两个维度（范围、签名人）都堵住。
 
 ## 1. 本轮驳回：`"*"` 被跳过导致全量越权
@@ -102,7 +102,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2353/2444 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **120/130 = 92.3%** | `node scripts/coverage.mjs` |
 | 变异 | **72/72 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.8.2 修复提交 `be8cdfe` 的 11 个 job 全绿（run [49301916914](https://github.com/walkzzz/gbz185.mbt/actions/runs/49301916914)） | GitHub Actions |
+| CI | 0.9.0 提交 `3f1c8f9` 的 10 项门禁全绿（run [49427900521](https://github.com/walkzzz/gbz185.mbt/actions/runs/49427900521)：check 四目标 / js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 [test-audit §9](test-audit-20261214.md)） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG9 全绿 | `node scripts/check_docs.mjs` |

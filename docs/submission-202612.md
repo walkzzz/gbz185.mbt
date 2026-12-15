@@ -36,7 +36,7 @@
 
 **修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `response-to-committee-202612.md` §3。
 
-**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0（tag `v0.9.0`；mooncakes `latest_version=0.9.0`、`build_status=success`）；native **374/374**、变异 **72/72 KILLED**、核心覆盖 **2353/2444 = 96.3%**、CI 11 job 全绿。
+**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0（tag `v0.9.0`；mooncakes `latest_version=0.9.0`、`build_status=success`）；native **374/374**、变异 **72/72 KILLED**、核心覆盖 **2353/2444 = 96.3%**、CI 10 项门禁全绿（run 49427900521）。
 
 ### 上一轮：2026-12-11 初审驳回（0.8.1 已关闭）
 

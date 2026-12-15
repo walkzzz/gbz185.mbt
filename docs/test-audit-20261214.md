@@ -119,9 +119,11 @@ F-04 的含义值得单独记一笔：如果不修，「72/72 KILLED」会是一
 | `node scripts/coverage.mjs --run` | 核心 2353/2444 = 96.3% |
 | `moon run scripts/mutation_test.mbtx` | 72/72 KILLED，0 SURVIVED，0 NOT-APPLIED |
 | `node scripts/check_docs.mjs` | DG1–DG9 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
-| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 374/329/96.3%/70，`playground.js` 按当前源码重建） |
+| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 374/329/96.3%/72，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
-| GitHub Actions CI | 0.8.2 修复提交 `be8cdfe` 的 11 个 job 全绿（run 49301916914） |
+| GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
+
+CI 平台侧事件（2026-12-14/15，如实记录）：托管 macOS runner 连续两轮未分配——job 在 15 分钟后被 GitHub 标记 `cancelled`，`steps` 为空、`runner_id=0`，与代码无关，但 **`continue-on-error` 不能豁免 `cancelled`**，因此整条 run 被染红（#93 / #94）。处置：matrix 收缩为 `ubuntu-latest` + `windows-latest`（阻断），macOS 拆成独立 `test-native-macos`（`workflow_dispatch` 触发、非阻断观察）；语义面由 ubuntu/windows native 与 js/wasm/wasm-gc 覆盖。第一次改动用 job 级 `if` 过滤 matrix 腿，GitHub 判为非法工作流（0 job），已改结构；最终 run #96 = `success`。
 
 形式化验证未在本机重跑（Windows 有 `\\?` mkdir 缺陷，见 AGENTS.md）；本次未触碰 `verify/` 与证明签名，29 条义务维持 0.8.1 的 CI 结论。
 

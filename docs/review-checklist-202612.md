@@ -79,7 +79,7 @@
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
-| 3.10 | CI：`.github/workflows/ci.yml` 11 个 job | 0.8.2 修复提交 `be8cdfe` → run [49301916914](https://github.com/walkzzz/gbz185.mbt/actions/runs/49301916914) **11/11 success**（tag `v0.8.2`） |
+| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.9.0 提交 `3f1c8f9` → run [49427900521](https://github.com/walkzzz/gbz185.mbt/actions/runs/49427900521) **success**（10 绿 + macOS 按需 job skipped；tag `v0.9.0`） |
 
 覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
 

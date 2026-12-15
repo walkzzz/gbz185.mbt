@@ -47,6 +47,7 @@
 | GAP-31 | ~~委托链的信任耦合：`AssertionSigner` 同时含 `sign` / `verify`，校验方必须持有能验**每一跳**的签名器，库不区分「这一跳是谁签的」~~ | 跨信任域委托 | **0.9.0 已关**：新增 `DelegationKeyRing`（按 `delegator` URN 取该跳验签器，`Bool?` 三态）与 `verify_delegation_chain_bound`——`None`（无该主体密钥）判 `UnknownDelegator`，fail-closed；M71/M72 守护。0.8.2 的 `root_scope~`（首跳必须是根范围子集）保留。**剩余边界**：根的信任锚（root 真实持有什么、其公钥是否可信）仍由调用方给定——库是 sans-I/O 协议层，不内含 PKI |
 | GAP-32 | ~~`epoch_floor` 是注册表级单值：任一主体 `unregister` 都会抬高它，饱和后新注册无法鉴权~~ | 长期运行、频繁注销的注册表 | **0.8.2 已改为逐 URN 墓碑**：`epoch_tombstones`（`Map[String, Int32]`），`unregister` 只写本 URN，重新注册取「墓碑 + 1」（饱和于 Int32 上限）；注销别的主体不再影响本主体的世代 |
 | GAP-33 | ~~`json_int64_field` 用 `Number.to_int64()`，JSON 小数（如 `1.9`）被静默截断为 `1`~~ | 严格的在线格式校验 | **0.8.2 已修**：`reject_fractional` 对 `|n| ≤ 2^53` 的非整值抛 `BadType(key, "integer")`（可选整型字段同判）；超出 2^53 的精度交由 `verify.in_js_safe_domain` |
+| GAP-34 | macOS 平台的 CI 覆盖：自 2026-12-14 起托管 macOS runner 连续未分配（job 15 分钟后被取消、`steps` 空、`runner_id=0`），`continue-on-error` 又不能豁免 `cancelled`，曾两次把整条 run 染红 | 「三平台全绿」的对外说法 | **0.9.0 处置**：matrix 收缩为 ubuntu + windows（阻断），macOS 拆成 `test-native-macos`（`workflow_dispatch` 触发、非阻断）；对外表述改为「10 项常规门禁全绿 + macOS 按需抽查」。native 语义由 ubuntu/windows 双平台 + js/wasm/wasm-gc 覆盖；macOS 真机结论需本地或手动 run 取得，不写进常绿承诺 |
 | GAP-20 | 侧信道与密钥托管：`sm/` 是 **`cc06b/mooncry` 的薄包装**（SM2 标量乘在 `.mooncakes/cc06b/mooncry` 的 `bigint` 位循环里），**非常量时间、无掩码防护、未过国密认证**；本仓 `sm/sm2.mbt` 仅约 130 行转接，改不动上游实现；库不保存私钥（`Sm2AssertionSigner` 由调用方注入 `sk` 与随机源） | 生产密钥安全性 | 明示边界，不在本版范围。答辩口径改为「薄包装上游实现」而非「自实现」：算法正确性以 GB/T 32918 测试向量对齐，常量时间需换上游或走 KMS/HSM + CSPRNG，见 `SECURITY.md` |
 
 ## 测试口径

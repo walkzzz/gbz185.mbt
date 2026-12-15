@@ -15,6 +15,14 @@
   `UnknownDelegator`。缺钥不放行，是 fail-closed。
 - 旧 `verify_delegation_chain` 保留为兼容路径（语义边界：单钥验全链，不做主体绑定），`security.md` 与 known-gaps GAP-31 写明。
 
+### CI
+
+- 托管 macOS runner 自 12-14 起连续两轮未分配（job 15 分钟后被取消、`steps` 空），且 `continue-on-error`
+  不能豁免 `cancelled`，两次把整条 run 染红。#95 曾用 job 级 `if` 过滤 matrix 腿，被 GitHub 判为非法工作流
+  （0 job），已改结构：matrix 收缩为 `ubuntu-latest` + `windows-latest`（阻断），macOS 拆为独立
+  `test-native-macos`（`workflow_dispatch` 按需、非阻断）。对应 run #96 `success`（10 绿 + macOS skipped），
+  边界记入 `known-gaps` GAP-34。
+
 ### Tests
 
 - `registry/delegation_test.mbt` 增补「每跳按 delegator 绑定密钥」用例：正例（root 用 A、mid 用 B）、
