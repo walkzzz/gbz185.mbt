@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG16）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG18）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -28,6 +28,9 @@
  *   DG14 门禁命令口径：文档里的 moon check ... --deny-warn 必须带 --warn-list +73（与 CI 同口径）
  *   DG15 缺陷计数：范围式「N 项缺陷（F-a~F-b）」的 N 必须等于范围长度；裸「N 项缺陷」必须等于
  *        metrics.defects.total（台账登记数，新增缺陷先登记再改数）
+ *   DG16 门禁范围自洽：「门禁 DG1–DGn」的 n 必须等于本脚本实测的最大编号（头注释同受检）
+ *   DG17 门禁条数散文：「N 条门禁」的 N 必须等于实测条数（范围与条数共用同一事实源）
+ *   DG18 规则清单完备：doc-governance §8 的门禁表与实现逐条对应（缺行、虚行都报）
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -59,6 +62,13 @@ const METRICS = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/metrics.json'),
 const results = [];
 const fail = (id, where, msg) => results.push({ id, ok: false, where, msg });
 const pass = (id, where, msg = '') => results.push({ id, ok: true, where, msg });
+
+/** 本脚本实测实现的 DG 编号（唯一事实源：fail('DGn') / pass('DGn') 的字面量）。 */
+const SELF_SRC = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
+const GATE_IDS = [...new Set([...SELF_SRC.matchAll(/['"](DG\d+)['"]/g)].map((m) => m[1]))].sort(
+  (a, b) => +a.slice(2) - +b.slice(2),
+);
+const GATE_MAX = Math.max(...GATE_IDS.map((x) => +x.slice(2)));
 
 /** 所有待检 Markdown：根目录白名单 + docs 全树。 */
 function walk(dir, out = []) {
@@ -351,11 +361,10 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
 /* ---------- DG16 门禁编号范围自洽 ---------- */
 {
   // 「门禁 DG1–DGn」是对门禁本身的断言，而它自己从来没有门禁：
-  // docs/README.md 曾把 DG1–DG16 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
+  // docs/README.md 曾把 DG1–DG18 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
   // 这里以本脚本自身实现的 DG 编号为唯一事实源，任何范围上限都必须等于实测最大编号。
-  const self = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
-  const ids = [...self.matchAll(/['"](DG\d+)['"]/g)].map((m) => +m[1].slice(2));
-  const maxId = Math.max(...ids);
+  const self = SELF_SRC;
+  const maxId = GATE_MAX;
   let checked = 0;
   for (const p of liveFiles) {
     const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
@@ -372,6 +381,42 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     if (+m[1] !== maxId) fail('DG16', 'scripts/check_docs.mjs', `头注释写作 ${m[0]}，实际实现到 DG${maxId}`);
   }
   if (!results.some((r) => r.id === 'DG16' && !r.ok)) pass('DG16', `${checked} 处门禁范围声称`, `一致到 DG${maxId}`);
+}
+
+/* ---------- DG17 门禁条数散文 ---------- */
+{
+  // DG16 只认「DG1–DGn」这种范围写法，拦不住「16 条可执行门禁」这种计数写法：
+  // 升到 16 条时它仍写 15 条，是我手动找到改掉的。条数与范围必须同一个事实源。
+  const want = GATE_IDS.length;
+  let checked = 0;
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (HISTORY_RE.test(line)) return;
+      for (const m of line.matchAll(/(\d+)\s*条(?:可执行)?门禁/g)) {
+        checked++;
+        if (+m[1] !== want) fail('DG17', `${rel(p)}:${i + 1}`, `「${m[0]}」，实际实现 ${want} 条`);
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG17' && !r.ok)) pass('DG17', `${checked} 处门禁条数`, `与实现 ${want} 条一致`);
+}
+
+/* ---------- DG18 规则清单完备 ---------- */
+{
+  // 反向缺口：脚本实现了 DG19 但 doc-governance §8 没有对应行，读者就永远查不到这条规则
+  // （DG15 正是「实现了但未入表」过一次）。表里已有的编号也必须是真实实现。
+  const govPath = path.join(ROOT, 'docs/doc-governance.md');
+  // 注意：这里不能用 \s*——它会把换行也吃掉，跨行匹配出拼接的假编号（首版即踩此坑）。
+  // 取编号也必须用捕获组，不能靠 replace 剥字符（会把 "D" 一起剥成 "G15"）。
+  const listed = new Set(
+    [...fs.readFileSync(govPath, 'utf8').matchAll(/^\|[^\S\n]*(DG\d+)[^\S\n]*\|/gm)].map((m) => m[1]),
+  );
+  const missing = GATE_IDS.filter((id) => !listed.has(id));
+  const extra = [...listed].filter((id) => !GATE_IDS.includes(id));
+  missing.forEach((id) => fail('DG18', `docs/doc-governance.md §8`, `${id} 已实现但未入门禁表`));
+  extra.forEach((id) => fail('DG18', `docs/doc-governance.md §8`, `${id} 出现在门禁表但脚本未实现`));
+  if (!results.some((r) => r.id === 'DG18' && !r.ok)) pass('DG18', `${listed.size} 行门禁表`, '与实现逐条对应');
 }
 
 /* ---------- DG7 状态标注 ---------- */
