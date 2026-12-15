@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG12）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG14）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -24,6 +24,8 @@
  *        活文档里的 latest_version=X 都必须等于 metrics.version（旧版本串不得冒充现状）
  *   DG11 变更日志顶部：CHANGELOG.md 第一个版本小节 == metrics.version（发版必须留条目）
  *   DG12 变异点数散文：X 个变异点 / 变异矩阵（X 点）等写法 == metrics.mutation.total
+ *   DG13 代码路径引用：文档写成路径的 pkg/x.mbt、scripts/x.mjs（含代码块内未加反引号的）必须存在
+ *   DG14 门禁命令口径：文档里的 moon check ... --deny-warn 必须带 --warn-list +73（与 CI 同口径）
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -259,6 +261,56 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     }
   }
   pass('DG6', `${checked} 条相对链接`, '全部可达');
+}
+
+/* ---------- DG13 代码路径引用可达 ---------- */
+{
+  // 文档里写 `registry/scope.mbt`、`scripts/coverage.mjs`、`moon run scripts/mutation_test.mbtx`
+  // 这类路径时，文件改名/删除后没人会发现——评审照着命令跑，第一步就 File not found。
+  // 校验「首段是真实存在目录 + 带扩展名」的 token（含代码块里未加反引号的），
+  // 避开模块名（walkzzz/gbz185.mbt）、构建产物（playground.wasm）与示例占位（xxx/yyy.mbt）。
+  // 长扩展名在前（mbtx 先于 mbt）：否则 `x.mbtx` 会被截成 `x.mbt` 造成误报。
+  const TOKEN_RE = /(?:^|[^`\w/.-])((?:[A-Za-z0-9_][\w-]*\/)+[\w.-]+\.(?:mbtx|mbt|mjs|json|ya?ml|html|js))(?=[^`\w]|$)/g;
+  const topDirs = new Set(
+    fs.readdirSync(ROOT, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name),
+  );
+  let checked = 0;
+  for (const p of NUM_FILES) {
+    const text = fs.readFileSync(p, 'utf8');
+    const lines = text.split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (HISTORY_RE.test(line)) return;
+      for (const m of line.matchAll(TOKEN_RE)) {
+        const tok = m[1];
+        const head = tok.split('/')[0];
+        // _build/ 是本地构建产物目录，仓库里不存在，文档引用它属正常
+        if (!topDirs.has(head) || head === '_build') continue;
+        checked++;
+        const cands = [path.join(ROOT, tok), path.join(ROOT, 'docs', tok)];
+        if (!cands.some((c) => fs.existsSync(c))) fail('DG13', `${rel(p)}:${i + 1}`, `引用的文件不存在 → ${tok}`);
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG13' && !r.ok)) pass('DG13', `${checked} 处代码路径引用`, '全部存在');
+}
+
+/* ---------- DG14 门禁命令与 CI 逐字一致 ---------- */
+{
+  // 文档教人跑 `moon check --deny-warn` 却不带 `--warn-list +73`，读者本地全绿、
+  // CI 却红在同一份代码上——0.9.2 的 run #100 就是这么掉的。命令即承诺，必须与 CI 同口径。
+  let checked = 0;
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (!/moon check/.test(line) || !/--deny-warn/.test(line)) return;
+      if (HISTORY_RE.test(line)) return;
+      checked++;
+      if (!/--warn-list\s*\+?73/.test(line)) {
+        fail('DG14', `${rel(p)}:${i + 1}`, '门禁命令缺 `--warn-list +73`（与 CI 不一致）');
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG14' && !r.ok)) pass('DG14', `${checked} 处门禁命令`, '与 CI 同口径');
 }
 
 /* ---------- DG7 状态标注 ---------- */

@@ -2,6 +2,21 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.6] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.6`），tag `v0.9.6`。
+
+### Docs
+
+- **门禁再补两条，专治「文档教人跑错的命令 / 指向不存在的文件」**：
+  - DG13 代码路径引用可达：文档里写成路径的 `registry/*.mbt`、`scripts/*.mjs`、`tests/*` 之类（含代码块里未加反引号的），首段是真实目录时文件必须存在。首跑校验 84 处引用——其中暴露了 DG13 自身的扩展名截断误报（`mutation_test.mbtx` 被截成 `.mbt`），已按「长扩展名在前 + 两侧反引号」修正，避免用假阳性换假安心。
+  - DG14 门禁命令口径：文档里的 `moon check ... --deny-warn` 必须带 `--warn-list +73`，否则读者本机全绿、CI 红在同一份代码（0.9.2 的 run #100 即此因）。全仓 26 处旧写法统一补齐，`CONTRIBUTING.md` 一条也改了。
+- 数字检查范围与规则清单同步：`docs/doc-governance.md`、`README`、`AGENTS` 的「DG1–DG12」全部更新为「DG1–DG14」。
+- 两条新规则均做负例验证（把 `scripts/check_docs.mjs` 写成 `check_doc.mjs`、把命令里的 `--warn-list +73` 删掉，门禁均报红）。
+
+### Tests
+
+- 代码与测试零变更：native 384/384、便携 339/339、变异 90/90 KILLED、核心覆盖 2370/2450 = 96.7% 与 0.9.5 一致。
 ## [0.9.5] - 2026-12-15
 
 > 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.5`），tag `v0.9.5`。

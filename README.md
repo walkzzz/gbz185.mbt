@@ -3,7 +3,7 @@
 <p align="left">
   <a href="https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="version" src="https://img.shields.io/badge/version-0.9.5-blueviolet"></a>
+  <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="version" src="https://img.shields.io/badge/version-0.9.6-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
   <img alt="Tests" src="https://img.shields.io/badge/tests-384%20native%20%C2%B7%20332%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-29%20obligations-blue">
@@ -106,7 +106,7 @@ let env = @aip.AipProtocol::dispatch(
 
 | 门禁 | 结果 |
 | --- | --- |
-| `moon check --deny-warn --target all` | 四目标零警告 |
+| `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
 | `moon test --target native` | **384/384 全绿（2026-12-11 实测）**；js / wasm / wasm-gc 各 **339/339**（差额 45 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（29 个验证函数）**：全部由 CI prove job 机器证明（Z3；`moon prove` 报 `29 goals proved` / `1 of 1 packages proved`，2026-12-11，run 48768279906），含 MQ 容量义务 `mq_publish_within_capacity` 与 0.6.0 第四档 8 条控制回路义务——防重放、钳制、预算、熔断均由证明覆盖 |
 | 覆盖率 | 核心包 **2370/2450 = 96.7%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-15，384 例插桩；逐包报告求和（`node scripts/coverage.mjs`，含 native-only 的 `sm`/`signer`；GAP-19 已由逐包口径绕开））；`registry/assertion.mbt` **124/131（93.1% 口径见 metrics）**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
@@ -289,7 +289,7 @@ let env = @aip.AipProtocol::dispatch(
 
 | Gate | Result |
 | --- | --- |
-| `moon check --deny-warn --target all` | zero warnings on 4 targets |
+| `moon check --target all --warn-list +73 --deny-warn` | zero warnings on 4 targets |
 | `moon test --target native` | **384/384 green (measured 2026-12-14)**; js / wasm / wasm-gc **339/339** each (the 45-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
 | Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (29 verified functions)**: all machine-proved by the CI prove job (Z3; `moon prove` reports `29 goals proved` / `1 of 1 packages proved`, 2026-12-11, run 48768279906) |
 | Coverage | Core packages **2370/2450 = 96.7%** (`-f full_summary` with an explicit trace list, 2026-12-11, 351 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **124/131（93.1% 口径见 metrics）**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |

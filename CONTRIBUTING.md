@@ -13,7 +13,7 @@
 ## 质量门禁（合入前必须全绿）
 
 ```bash
-moon check --deny-warn --target all   # 四目标编译零警告
+moon check --target all --warn-list +73 --deny-warn   # 四目标编译零警告（与 CI 同口径）
 moon test                             # 全部测试通过
 moon info                             # .mbti 契约更新（公开 API 变更时）
 moon fmt                              # 格式化
