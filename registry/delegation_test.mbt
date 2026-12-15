@@ -461,7 +461,7 @@ test "delegation: missing clock never means no expiry" {
     links,
     DgSigner::{ },
   )
-  assert_true(r is Err(@registry.DelegationExpired))
+  assert_true(r is Err(DelegationExpired))
   let ok = @registry.verify_delegation_chain(
     "urn:agent:root",
     "urn:agent:leaf",

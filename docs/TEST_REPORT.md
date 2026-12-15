@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告（0.8.2）
 
-> 状态：【现行 · 0.9.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）

@@ -1,6 +1,6 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.9.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
@@ -124,6 +124,14 @@ GAP-29 的残留是「变异只打在 25 个源文件上」。本版把矩阵扩
 - ✅ `scripts/mutation_test.mbtx` 纳入 `tooling/toolcall.mbt`、`wire/helpers.mbt`（`aip/auth.mbt` 原已在册），覆盖 28 个源文件；
 - ✅ 新增 M73–M82：wire 整值性 / 必需数组 / 可选对象严格性；会话授权门禁 / 撤销 / 到期；表 1 输出完备性 / 表 4 `validate` / 未知 `requestType` / 表 5 输入形状；
 - ✅ 实测 **85/85 KILLED、survived=0**，10 个新点全部由既有用例杀死（当时计数：native 374 / portable 329）。
+
+## 0.9.3 — CI `+73` 注解门禁修正（2026-12-15，已完成）
+
+0.9.2 推送后 CI run #100 的 check job 失败，暴露的是门禁口径不一致：CI 用 `moon check --target all --warn-list +73 --deny-warn`，本地只跑 `--deny-warn`，于是包内冗余类型注解（`unnecessary_annotation`）在本地永远看不见。
+
+- ✅ 去掉 `registry/delegation_test.mbt` 里的 `@registry.` 冗余限定；
+- ✅ 本地门禁命令改成与 CI 逐字一致，并写进 `AGENTS.md`；
+- ✅ 四目标零警告复跑通过；数字不变：native 377、便携 332×3、变异 85/85、核心覆盖 2359/2450 = 96.3%。
 
 ## 1.0 — 稳定化条件
 

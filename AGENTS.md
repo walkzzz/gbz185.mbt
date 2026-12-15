@@ -16,7 +16,7 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 ## Commands（门禁纪律）
 
 ```bash
-moon check --deny-warn --target all   # 四目标零警告（native/js/wasm/wasm-gc）
+moon check --target all --warn-list +73 --deny-warn   # 与 CI 逐字一致；+73 开 unnecessary_annotation（本地漏开曾致 CI run #100 红）
 moon test --target native             # 377/377（seed 固定可复现）
 moon run examples/echo_demo --target native   # 演示含 `Guarded chain: authorized=... recv=... revoked_rejects=...`
 moon test --target js                 # 332/332；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）

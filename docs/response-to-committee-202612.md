@@ -1,13 +1,13 @@
-# 对组委会两次初审驳回的回应（gbz185.mbt 0.9.1）
+# 对组委会两次初审驳回的回应（gbz185.mbt 0.9.3）
 
-> 状态：【现行 · 0.9.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11 与 2026-12-14 两次《未通过报名初审》通知。全文可直接转发。
 
 ## 0. 结论
 
 1. **本轮（12-14）驳回成立。** `registry/scope.mbt` 的 `scope_subset` 把子集合里的 `"*"` 当作可忽略项跳过，于是「请求全部权限」在只授 `cap:read` 时也返回真，断言校验、会话授权、委托链三处同时越权。
-2. **已按 fail-closed 修复并发布。** 代码修复首发于 0.8.2，文档同步版为 0.8.3，随后 0.9.0 把同一方向从「范围」推进到「签名主体」，0.9.1 把变异矩阵扩到会话授权门禁、工具表约束与 wire 严格性，0.9.2 再补「时钟缺省不得等于永不过期」；mooncakes 最新为 `walkzzz/gbz185.mbt@0.9.2`（`build_status=success`），仓库 tag `v0.9.2`。
+2. **已按 fail-closed 修复并发布。** 代码修复首发于 0.8.2，文档同步版为 0.8.3，随后 0.9.0 把同一方向从「范围」推进到「签名主体」，0.9.1 把变异矩阵扩到会话授权门禁、工具表约束与 wire 严格性，0.9.2 再补「时钟缺省不得等于永不过期」，0.9.3 修掉 CI `+73` 门禁抓出的包内冗余注解（仅测试文件，行为同 0.9.2）；mooncakes 最新为 `walkzzz/gbz185.mbt@0.9.3`（`build_status=success`），仓库 tag `v0.9.3`。
 3. **同批消解了审计发现的 9 项同类缺陷**（F-05~F-13），门禁：native **377/377**、变异 **85/85 KILLED**、核心覆盖 **2359/2450 = 96.3%**、CI 10 项门禁全绿（macOS 原生 job 因托管 runner 连续未分配改为按需触发，不阻断）。
 4. **0.9.0 进一步关闭「委托链每跳公钥未绑定」**：旧路径一把钥匙能验完整条链，库无法判定「这一跳是谁签的」；现提供 `DelegationKeyRing` + `verify_delegation_chain_bound`，缺钥判 `UnknownDelegator`（fail-closed），M71/M72 守护。此举针对驳回原文「委托链」半边，把「超出已授」的两个维度（范围、签名人）都堵住。
 
@@ -116,12 +116,12 @@ for s in sub {
 - **GAP-33**：整值性只在 2^53 内强制；超出交给 `verify.in_js_safe_domain`。
 - **GAP-19**：`moon coverage report -f summary` 整仓合并仍报 `conflicting trace metadata`，核心口径由 `coverage.mjs` 逐包求和复算。
 - **GAP-20**：`sm/` 是 `mooncry` 薄包装，不承诺常量时间，未过国密认证。
-- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 28 个源文件、82 个点（0.9.1 起含 `aip/auth.mbt`、`tooling/toolcall.mbt`、`wire/helpers.mbt`）；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
+- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 28 个源文件、85 个点（0.9.1 起含 `aip/auth.mbt`、`tooling/toolcall.mbt`、`wire/helpers.mbt`）；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
 
 ## 7. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.9.2`**（时钟缺省守卫 + 变异 85 点），上一发布点 `v0.9.1`（变异矩阵扩容）/ `v0.9.0`（委托链每跳公钥绑定），更早 `v0.8.3`（材料同步）/ `v0.8.2`（`be8cdfe`，通配越权修复首发）。
-- 制品：`moon add walkzzz/gbz185.mbt@0.9.2`（2026-12-15 发布；目录 API 实测 `latest_version=0.9.2`、`build_status=success`）。0.9.2 起含时钟缺省守卫；0.9.0 起含委托链每跳公钥绑定；0.8.2/0.8.3 已含通配越权修复但不含委托链绑定；0.8.1 及更早**不含**本轮任何修复。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.9.3`**（时钟缺省守卫 + CI `+73` 注解修正 + 变异 85 点），上一发布点 `v0.9.2`（时钟缺省守卫）/ `v0.9.1`（变异矩阵扩容）/ `v0.9.0`（委托链每跳公钥绑定），更早 `v0.8.3`（材料同步）/ `v0.8.2`（`be8cdfe`，通配越权修复首发）。
+- 制品：`moon add walkzzz/gbz185.mbt@0.9.3`（2026-12-15 发布；目录 API 实测 `latest_version=0.9.3`、`build_status=success`）。0.9.3 与 0.9.2 行为一致（仅测试注解）；0.9.2 起含时钟缺省守卫；0.9.0 起含委托链每跳公钥绑定；0.8.2/0.8.3 已含通配越权修复但不含委托链绑定；0.8.1 及更早**不含**本轮任何修复。
 - 材料：申报书 `docs/submission-202612.md` §2；证据包 `docs/mvp-credential-chain.md`；逐条自查 `docs/review-checklist-202612.md`；审计台账 `docs/test-audit-20261214.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 

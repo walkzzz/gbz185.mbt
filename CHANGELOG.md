@@ -2,6 +2,20 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.3] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.3`），tag `v0.9.3`。
+
+### Fixed
+
+- `registry/delegation_test.mbt`：测试里的 `r is Err(@registry.DelegationExpired)` 去掉包内冗余的 `@registry.` 限定。CI 的 `moon check --target all --warn-list +73 --deny-warn` 把 `unnecessary_annotation` 判为错误，而本地门禁未开 `+73`，导致 0.9.2 推送后 CI run #100 的 check job 失败（其余 10 项绿）。
+- 协议行为与 0.9.2 完全一致：仅测试文件一行注解，无 API、无语义变更；native 377/377、便携 332×3、变异 85/85、核心覆盖 2359/2450 = 96.3% 全部不变。
+
+### Docs
+
+- `AGENTS.md` 的 check 门禁命令改为与 CI 完全一致（含 `--warn-list +73`），避免同类「本地绿、CI 红」；
+- 版本、回应信、自查表、申报书同步到 0.9.3。
+
 ## [0.9.2] - 2026-12-15
 
 > 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.2`），tag `v0.9.2`。
