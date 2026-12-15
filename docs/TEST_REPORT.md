@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告（0.8.2）
 
-> 状态：【现行 · 0.9.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.4】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -54,9 +54,10 @@
 | 0.8.2 变异盲区回填（nonce 逐次前进、签发侧凭证主体绑定） | `registry/assertion_hardening_test.mbt` 增补 | 2 |
 | 0.9.0 委托链每跳公钥绑定（正例双钥 / 伪造换钥必拒 / 缺钥 `UnknownDelegator` / 绑定后仍收窄） | `registry/delegation_test.mbt` 增补 | 1 |
 | 0.9.2 时钟缺省守卫（断言无时钟必拒 / 有钟照过 / 会话到期授权无钟不放行 / 委托链无钟必拒） | `registry/assertion_hardening_test.mbt`、`registry/delegation_test.mbt`、`aip/auth_test.mbt` 增补 | 3 |
-| **合计（native，实测）** | | **377 / 377 全绿**（2026-12-15） |
+| 0.9.4 拒绝臂补测（未注册主体的断言/会话/注册表操作、委托验签失败、审计链截尾检测） | `registry/assertion_hardening_test.mbt`、`registry/registry_test.mbt`、`registry/delegation_test.mbt`、`registry/audit_test.mbt` 增补 | 7 |
+| **合计（native，实测）** | | **384 / 384 全绿**（2026-12-15） |
 
-js / wasm / wasm-gc：各 **332 / 332**（差额 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **339 / 339**（差额 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -64,7 +65,7 @@ js / wasm / wasm-gc：各 **332 / 332**（差额 45，全部来自 native-only �
 
 ## 2. 覆盖率（native 插桩点口径）
 
-**0.8.2 口径（2026-12-14，当前有效）**：核心包 **2359/2450 = 96.3%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/scope.mbt` **12/12 = 100.0%**（修前 12/13，未覆盖点即通配越权分支），`registry/assertion.mbt` **121/131（92.4% 口径见 metrics）**。
+**0.8.2 口径（2026-12-14 当时）**：核心包 **2359/2450 = 96.3%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/scope.mbt` **12/12 = 100.0%**（修前 12/13，未覆盖点即通配越权分支），`registry/assertion.mbt` **121/131（92.4% 口径见 metrics）**。 <!-- metrics:history 0.8.2 -->
 
 下列 0.7.3 整仓表仅作历史对照，数字不回写。<!-- metrics:history 0.7.3 -->
 
@@ -206,8 +207,15 @@ moon coverage report -f full_summary
 | M83 | 断言带有效期但缺时钟时放行（`now <= 0` 不再拒绝） | registry/assertion | KILLED |
 | M84 | 委托跳带有效期但缺时钟时放行 | registry/delegation | KILLED |
 | M85 | 会话带到期授权在缺时钟时放行 | aip/auth | KILLED |
+| M86 | `lock` 丢掉 Active 守卫（已吊销主体被静默重锁） | registry/registry | KILLED |
+| M87 | `unregister` 对未知 URN 不再抛 `UnknownAgent` | registry/registry | KILLED |
+| M88 | 未注册主体的会话授权退化为 `false`（不抛 `UnknownAgent`） | registry/assertion | KILLED |
+| M89 | 断言校验接受未注册主体 | registry/assertion | KILLED |
+| M90 | 审计链尾被截断后不再被发现 | registry/audit | KILLED |
 
-**结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。
+**结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
+
+**结果（0.9.4 现行）：killed=90 / survived=0（击杀率 100%）**；基线恢复后 384/384 绿（2026-12-15；M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 
@@ -271,7 +279,7 @@ moon coverage report -f full_summary
 
 ## 7. 结论
 
-- 377/377（native）、332/332（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-14）。
-- 覆盖率（0.8.2，逐包求和）：核心包 **2359/2450 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**（0.8.2 起），`registry/assertion.mbt` **121/131（92.4% 口径见 metrics）**；变异 **85/85 KILLED**；29 条证明义务全部机器证明（CI prove job，2026-12-11）。
+- 377/377（native）、332/332（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-14）。 <!-- metrics:history 0.8.2 -->
+- 覆盖率（0.8.2，逐包求和）：核心包 **2359/2450 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**（0.8.2 起），`registry/assertion.mbt` **121/131（92.4% 口径见 metrics）**；变异 **85/85 KILLED**；29 条证明义务全部机器证明（CI prove job，2026-12-11）。 <!-- metrics:history 0.8.2 -->
 - 历史口径：0.7.3 整仓 84.2%（2439/2895，含 92.4% 排除 playground）、0.6.1 分步 96.8%（2010/2076）、基线 91.8%（811/883）。<!-- metrics:history 0.7.3 -->
 - 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）；0.6.0 为控制回路增强层（`control/`，纯加法新包，**非 GB/Z 185 条文**，明确标注为受约束的工程增强层）。

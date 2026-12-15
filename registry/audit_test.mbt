@@ -51,3 +51,17 @@ test "audit: 破坏链接（改 prev/seq）同样被发现" {
   arr2[0] = { seq: 7, prev: f.prev, body: f.body, mac: f.mac, }
   assert_eq(chain.first_tampered(AuDigest::{ }), Some(0))
 }
+
+///|
+test "audit: 链尾被截断（entries 缩短但链头未回退）同样被判篡改" {
+  let chain = @registry.AuditChain::new()
+  let _ = chain.append(AuDigest::{ }, "e0")
+  let _ = chain.append(AuDigest::{ }, "e1")
+  let _ = chain.append(AuDigest::{ }, "e2")
+  let arr = chain.entries()
+  let dropped = arr.pop()
+  assert_true(dropped is Some(_))
+  // 三条记录的正文都自洽，但链头仍指向被删掉的那条：这就是「删尾不留痕」
+  assert_eq(chain.first_tampered(AuDigest::{ }), Some(2))
+  assert_false(chain.verify(AuDigest::{ }))
+}

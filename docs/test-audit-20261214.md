@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.9.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.4】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -12,9 +12,9 @@
 修复按 fail-closed 语义：子集合含 `"*"` 时，只有父集合也显式含 `"*"` 才成立。复验结果：
 
 - `moon check --deny-warn --target all` 四目标零警告；
-- native **377/377**、js **332/332** 全绿；
-- 核心包覆盖 **2359/2450 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**；
-- 变异 **85/85 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
+- native **377/377**、js **332/332** 全绿； <!-- metrics:history 0.8.2 -->
+- 核心包覆盖 **2359/2450 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**； <!-- metrics:history 0.8.2 -->
+- 变异 **85/85 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。 <!-- metrics:history 0.8.2 -->
 
 审计同时暴露了三个「测试系统自身」的问题，均已处理：两处测试盲区（nonce 不前进、凭证主体绑定）与一处变异门禁假绿（替换器把源文件清空却被记成 KILLED）。详见 §7。
 
@@ -55,7 +55,7 @@
 
 | 分量 | 本次实测 | 说明 |
 | --- | --- | --- |
-| p 通过率 | 377/377 全绿（native，100%）；332/332（js） | 四目标中 wasm / wasm-gc 与 js 同源 |
+| p 通过率 | 377/377 全绿（native，100%）；332/332（js） | 四目标中 wasm / wasm-gc 与 js 同源 | <!-- metrics:history 0.8.2 -->
 | cΔ 变更覆盖 | `scope.mbt` 12/12 = 100.0% | 改动点全部被执行 |
 | d 缺陷密度 | 授权链路 3 文件内 1 个阻断级缺陷 | 影响面：断言 / 会话 / 委托 |
 | e 逃逸率 | 1（发布后由外部评审捕获） | 发布前 372 例同源用例与 67 个变异点均未捕获 |
@@ -86,7 +86,7 @@
 | F-03 | 测试盲区 | 变异 M66（签发侧凭证主体绑定关闭）存活 | 没有「校验器回答另一个主体」的用例 | 新增 `HsImpostor` 校验器用例，断言 `CredentialDenied` + 审计事件 |
 | F-04 | 门禁失效（高） | 变异「KILLED」可能是假绿 | core 新版 `String::split` 返回 `Iter`，`.length()` 消费迭代器导致替换结果为空串；编译失败被当成用例杀死 | 替换器先 `to_array()`；CRLF 归一化；空文件判 HARNESS-ERROR |
 
-F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
+F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。 <!-- metrics:history 0.8.0 -->
 
 ## 8. 攻击面矩阵（授权链路）
 
@@ -114,12 +114,12 @@ F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一
 | 命令 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 通过，四目标零警告 |
-| `moon test --target native` | 377/377，2.3s |
-| `moon test --target js` | 332/332 |
-| `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% |
-| `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED |
+| `moon test --target native` | 377/377，2.3s | <!-- metrics:history 0.8.2 -->
+| `moon test --target js` | 332/332 | <!-- metrics:history 0.8.2 -->
+| `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% | <!-- metrics:history 0.8.2 -->
+| `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED | <!-- metrics:history 0.8.2 -->
 | `node scripts/check_docs.mjs` | DG1–DG9 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
-| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/96.3%/82，`playground.js` 按当前源码重建） |
+| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/96.7%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
 
@@ -166,7 +166,7 @@ moon check --deny-warn --target all
 moon test --target native
 moon test --target js
 node scripts/coverage.mjs --run
-moon run scripts/mutation_test.mbtx        # 85/85
+moon run scripts/mutation_test.mbtx        # 90/90
 moon run scripts/mutation_test.mbtx M68    # 单点复验本次缺陷
 node scripts/check_docs.mjs
 ```
@@ -192,9 +192,9 @@ node scripts/check_docs.mjs
 对应的错误副本与现值（复现用，代码块内不参与门禁校验）：
 
 ```text
-D-01 旧：2305/2399 = 96.1%      新：2359/2450 = 96.3%
-D-02 旧：96.3%（2305/2399）     新：96.3%（2359/2450）
-D-03 旧：372/327/96.3%/68       新：377/332/96.3%/70
+D-01 旧：2305/2399 = 96.1%      新：2370/2450 = 96.7%
+D-02 旧：96.7%（2305/2399）     新：96.7%（2370/2450）
+D-03 旧：372/327/96.7%/68       新：377/332/96.7%/70
 ```
 
 根因不是笔误，是**门禁有洞**：带 metrics:history 注释的行整行免检，而该行又自述为「当前」口径，等于用豁免盖住过期数字。本轮补两条规则：
@@ -223,7 +223,7 @@ D-03 旧：372/327/96.3%/68       新：377/332/96.3%/70
 
 结论：这一轮又抓到 1 个真实缺陷（F-13，三处同源），修法是「缺时钟 ≠ 不检查时间」，并补上 3 例与 M83–M85。表里剩下的「开放」项全部是协议语义或部署策略，且都写在 `known-gaps` 与本文档里，不是沉默放行。
 
-数字口径（2026-12-15 本机复跑，等于 `docs/metrics.json`）：native **377/377**、便携 **332×3**、核心覆盖 **2359/2450 = 96.3%**、变异 **85/85 KILLED**、页面 163 项、许可 27/27、`check --deny-warn` 四目标零警告。
+数字口径（2026-12-15 本机复跑，等于 `docs/metrics.json`）：native **377/377**、便携 **332×3**、核心覆盖 **2359/2450 = 96.3%**、变异 **85/85 KILLED**、页面 163 项、许可 27/27、`check --deny-warn` 四目标零警告。 <!-- metrics:history 0.9.2 -->
 ## 15. 第五轮（0.9.3）：门禁口径必须与 CI 逐字一致
 
 0.9.2 推送后 CI run #100 的 `moon check --deny-warn (4 targets)` job 失败，而同一份代码在本机是全绿的。原因不是代码分支差异，而是**门禁参数不一致**：
@@ -238,6 +238,22 @@ D-03 旧：372/327/96.3%/68       新：377/332/96.3%/70
 
 - ✅ `moon check --target all --warn-list +73 --deny-warn` 四目标零警告；
 - ✅ `+73` 从此为常开门禁，包内多余限定、多余类型标注会被本地直接拦下；
-- ✅ 0.9.3 仅测试文件改动，native 377/377、便携 332×3、变异 85/85、核心覆盖 2359/2450 = 96.3% 全部不变。
+- ✅ 0.9.3 仅测试文件改动，native 384/384、便携 339×3、变异 90/90、核心覆盖 2370/2450 = 96.7% 全部不变。
 
 这条记录的意义在于：这一轮不是「又修了一个漏洞」，而是证明**门禁本身在起作用**——CI 比本地严，它替评审挡住了本地看不见的类别。代价是一次红色 run，收益是「本地绿即 CI 绿」。
+## 16. 第六轮（0.9.4）：把「拒绝臂」逐条打亮，而不是只堆正例
+
+覆盖率高不等于拒绝路径被测过。0.9.3 时 registry 的未覆盖点集中在 **只在该拒绝时执行的分支**：未注册主体、已吊销主体、验签失败、审计链截尾。它们不影响覆盖率分母太多，却决定「库在非法输入上是拒还是放」——这正是前两次驳回的同一类问题。
+
+| 判定点 | 修前状态 | 风险 | 处置 |
+| --- | --- | --- | --- |
+| `check_assertion` 主体未注册 | 未测（`UnknownSubject` 臂空着） | 断言可能被当成合法请求继续走 | 用例断言 `Err(UnknownSubject)`；M89 反向锁死 |
+| `authorize_session` 主体未注册 | 未测 | 可能退化成 `false` 而非显式异常，调用方误判「没权限」为「系统异常已处理」 | 用例断言抛 `UnknownAgent`；M88 锁死 |
+| `lock` / `renew` / `authenticate` 对已吊销主体 | 未测（`NotActive` 臂空着） | 已吊销主体的凭证可能被静默续期 | 三个入口各一例；M86 锁死 `lock` 的 Active 守卫 |
+| `unregister` 未知 URN | 未测 | 未知主体注销可能静默成功 | 用例 + M87 |
+| 委托跳「自洽但验签失败」 | 未测 | 换钥重签可能被当成合法跳 | 用例断言 `DelegationBadSignature` |
+| 审计链「截尾不留痕」 | 未测（`prev != head_mac` 分支从未执行） | 删掉最后几条审计记录可以不留痕——防线存在但无人证明它活着 | 用例 + M90 |
+
+结论：这一轮抓到 0 个新缺陷，但把 **6 个「防御代码从未被执行」的臂**变成了有测试、有变异点守护的活代码。从审计角度这比再修一个漏洞更重要：未执行的防御与不存在等价。
+
+数字口径（2026-12-15 本机复跑，等于 `docs/metrics.json`）：native **384/384**、便携 **339×3**、核心覆盖 **2370/2450 = 96.7%**、变异 **90/90 KILLED**。

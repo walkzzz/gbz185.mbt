@@ -618,6 +618,41 @@ let mutations : Array[Mutation] = [
     new_sub: "} else if now < 0L {",
     desc: "session grant with expiry accepted without a clock",
   },
+  {
+    id: "M86",
+    file: "registry/registry.mbt",
+    old_sub: "      if e.state is Active {\n        e.state = Locked",
+    new_sub: "      if true {\n        e.state = Locked",
+    desc: "lock drops the Active guard (revoked agent silently re-locked instead of NotActive)",
+  },
+  {
+    id: "M87",
+    file: "registry/registry.mbt",
+    old_sub: "  let last_epoch = match self.entries.get(urn) {\n    Some(e) => e.auth_epoch\n    None => raise UnknownAgent(urn)\n  }",
+    new_sub: "  let last_epoch = match self.entries.get(urn) {\n    Some(e) => e.auth_epoch\n    None => 0\n  }",
+    desc: "unregister on an unknown URN stops raising UnknownAgent",
+  },
+  {
+    id: "M88",
+    file: "registry/assertion.mbt",
+    old_sub: "  if self.entries.get(assertion.subject_urn) is None {\n    raise UnknownAgent(assertion.subject_urn)\n  }",
+    new_sub: "  if false {\n    raise UnknownAgent(assertion.subject_urn)\n  }",
+    desc: "authorize_session for an unregistered subject degrades to false instead of UnknownAgent",
+  },
+  {
+    id: "M89",
+    file: "registry/assertion.mbt",
+    old_sub: "    None => Err(UnknownSubject)",
+    new_sub: "    None => Ok(())",
+    desc: "check_assertion accepts an assertion whose subject is not registered",
+  },
+  {
+    id: "M90",
+    file: "registry/audit.mbt",
+    old_sub: "  if prev != self.head_mac {",
+    new_sub: "  if false {",
+    desc: "audit chain tail truncation no longer detected (head/prev mismatch ignored)",
+  },
 ]
 
 ///|

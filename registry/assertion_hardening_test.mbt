@@ -569,3 +569,73 @@ test "assertion: missing clock never means no expiry" {
     ),
   )
 }
+
+///|
+test "assertion: 未注册主体判 UnknownSubject（不是放行）" {
+  let urn = "urn:agent:h-unknown-subject"
+  let reg = hs_registry(urn)
+  let a = hs_issue(reg, urn, ttl=90L)
+  let _ = @registry.TokenRegistry::unregister(reg, urn) catch { _ => panic() }
+  let r = @registry.TokenRegistry::check_assertion(
+    reg,
+    a,
+    HsSigner::{ },
+    now=2L,
+  )
+  assert_true(r is Err(UnknownSubject))
+}
+
+///|
+test "authorize_session: 未注册主体直接拒（UnknownAgent，不退化为静默 false）" {
+  let urn = "urn:agent:h-gone"
+  let reg = hs_registry(urn)
+  let a = hs_issue(reg, urn, ttl=90L)
+  let _ = @registry.TokenRegistry::unregister(reg, urn) catch { _ => panic() }
+  let raised = try {
+    let _ = @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-h",
+      now=2L,
+    )
+    false
+  } catch {
+    UnknownAgent(_) => true
+    _ => false
+  }
+  assert_true(raised)
+}
+
+///|
+test "diagnose: 有效断言返回 Ok 且不消耗 nonce，随后仍可正式授权" {
+  let urn = "urn:agent:h-diag"
+  let reg = hs_registry(urn)
+  let a = hs_issue(reg, urn, ttl=90L)
+  let d1 = @registry.TokenRegistry::diagnose_assertion(
+    reg,
+    a,
+    HsSigner::{ },
+    "sess-h",
+    now=2L,
+  )
+  assert_true(d1 is Ok(_))
+  assert_eq(@registry.TokenRegistry::nonce_count(reg), 0)
+  let d2 = @registry.TokenRegistry::diagnose_assertion(
+    reg,
+    a,
+    HsSigner::{ },
+    "sess-h",
+    now=2L,
+  )
+  assert_true(d2 is Ok(_))
+  assert_true(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-h",
+      now=2L,
+    ),
+  )
+}

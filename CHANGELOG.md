@@ -2,9 +2,31 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.4] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.4`），tag `v0.9.4`。
+
+### Tests
+
+- **补测「拒绝臂」而不是只补正例**：按覆盖率逐行清点，把 registry 里长期只在纸面上存在的拒绝分支逐个打到，新增 7 例：
+  - `check_assertion` 对未注册主体判 `UnknownSubject`（M89）；
+  - `authorize_session` 对未注册主体直接抛 `UnknownAgent`，不退化为 `false`（M88）；
+  - `lock` / `renew` / `authenticate` 对已吊销主体判 `NotActive`，对未知主体判 `UnknownAgent`（M86/M87）；
+  - 委托跳「字段与 claims 自洽但验签失败」判 `DelegationBadSignature`；
+  - 审计链「截尾不留痕」（entries 被删、链头未回退）必须被 `first_tampered` 发现（M90）。
+- native 377 → **384**，便携 332 → **339**（js / wasm / wasm-gc 同值）。
+
+### Security
+
+- 审计链截尾检测（`AuditChain::first_tampered` 的 head/prev 对比）此前从未被测试触发——这类「防御代码存在但没人证明它活着」的臂，与没有代码等价。现已由用例与 M90 双向锁死。
+
+### Docs
+
+- 变异矩阵 85 → **90** 点（新增 M86–M90，全 KILLED）；核心覆盖 2359/2450 = 96.3% → **2370/2450 = 96.7%**（`registry/registry.mbt` 471/495 = 95.2%）。
+
 ## [0.9.3] - 2026-12-15
 
-> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.3`），tag `v0.9.3`。
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.4`），tag `v0.9.3`。
 
 ### Fixed
 

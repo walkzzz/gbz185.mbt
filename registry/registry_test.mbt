@@ -396,3 +396,105 @@ test "list_active and find_by_capability return deterministic urn order" {
     "urn:agent:a", "urn:agent:b", "urn:agent:c",
   ])
 }
+
+///|
+/// 把「抛了什么错」收敛成一个可断言值：错误类型必须精确匹配，不许「抛了就对」。
+fn rg_is_unknown(f : () -> Unit raise @registry.RegistryError) -> Bool {
+  try {
+    f()
+    false
+  } catch {
+    UnknownAgent(_) => true
+    _ => false
+  }
+}
+
+///|
+fn rg_is_not_active(f : () -> Unit raise @registry.RegistryError) -> Bool {
+  try {
+    f()
+    false
+  } catch {
+    NotActive(_) => true
+    _ => false
+  }
+}
+
+///|
+test "registry: 未注册主体在 lock/unlock/revoke/unregister/renew/authenticate 一律 UnknownAgent" {
+  let reg = @registry.TokenRegistry::new()
+  let absent = "urn:agent:absent"
+  assert_true(
+    rg_is_unknown(fn() raise @registry.RegistryError {
+      @registry.TokenRegistry::lock(reg, absent)
+    }),
+  )
+  assert_true(
+    rg_is_unknown(fn() raise @registry.RegistryError {
+      @registry.TokenRegistry::unlock(reg, absent)
+    }),
+  )
+  assert_true(
+    rg_is_unknown(fn() raise @registry.RegistryError {
+      @registry.TokenRegistry::revoke(reg, absent)
+    }),
+  )
+  assert_true(
+    rg_is_unknown(fn() raise @registry.RegistryError {
+      @registry.TokenRegistry::unregister(reg, absent)
+    }),
+  )
+  assert_true(
+    rg_is_unknown(fn() raise @registry.RegistryError {
+      let _ = @registry.TokenRegistry::renew(
+        reg,
+        absent,
+        AcceptAll::{ },
+        now=5L,
+      )
+    }),
+  )
+  assert_true(
+    rg_is_unknown(fn() raise @registry.RegistryError {
+      let _ = @registry.TokenRegistry::authenticate(
+        reg,
+        absent,
+        "cai:x",
+        AcceptAll::{ },
+        now=5L,
+      )
+    }),
+  )
+}
+
+///|
+test "registry: 已吊销主体的 lock/renew/authenticate 判 NotActive（不是静默成功）" {
+  let reg = @registry.TokenRegistry::new()
+  let urn = "urn:agent:revoked-arm"
+  let _ = @registry.TokenRegistry::register(reg, sample_node(urn), AcceptAll::{
+  }) catch {
+    _ => panic()
+  }
+  let _ = @registry.TokenRegistry::revoke(reg, urn) catch { _ => panic() }
+  assert_true(
+    rg_is_not_active(fn() raise @registry.RegistryError {
+      @registry.TokenRegistry::lock(reg, urn)
+    }),
+  )
+  assert_true(
+    rg_is_not_active(fn() raise @registry.RegistryError {
+      let _ = @registry.TokenRegistry::renew(reg, urn, AcceptAll::{ }, now=5L)
+    }),
+  )
+  assert_true(
+    rg_is_not_active(fn() raise @registry.RegistryError {
+      let _ = @registry.TokenRegistry::authenticate(
+        reg,
+        urn,
+        "cai:x",
+        AcceptAll::{ },
+        now=5L,
+      )
+    }),
+  )
+}

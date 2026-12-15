@@ -471,3 +471,41 @@ test "delegation: missing clock never means no expiry" {
   )
   assert_true(ok is Ok(_))
 }
+
+///|
+/// 验签器拿不到该跳可信密钥时的替身：`sign` 照签，`verify` 一律判假。
+struct DgNoVerify {}
+
+///|
+impl @registry.AssertionSigner for DgNoVerify with fn sign(_self, claims) {
+  "mac:" + claims
+}
+
+///|
+impl @registry.AssertionSigner for DgNoVerify with fn verify(
+  _self,
+  _claims,
+  _mac,
+) {
+  false
+}
+
+///|
+test "delegation: 字段与 claims 自洽但验签失败（换密钥重签）判 DelegationBadSignature" {
+  let l = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=0L,
+    ttl=100L,
+  )
+  let r = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgNoVerify::{ },
+    now=10L,
+  )
+  assert_true(r is Err(DelegationBadSignature))
+}
