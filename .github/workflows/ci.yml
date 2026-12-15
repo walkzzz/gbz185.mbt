@@ -81,13 +81,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    # 三平台都跑（macos 也跑，接受排队等待）；macos 队列取消不染红整条 run，见下方 continue-on-error。
+        os: [ubuntu-latest, windows-latest, macos-14]
+    # 三平台都跑；其中 macOS 托管 runner 自 2026-12-14 起连续未分配（15 分钟后被 GitHub 取消，
+    # steps 为空、runner_id=0，与代码无关），且 `continue-on-error` 无法豁免 cancelled 状态，
+    # 会把整条 run 染红。因此：ubuntu + windows 为常规阻断平台；macOS 改为按需触发
+    # （workflow_dispatch 时排入，或手动 Re-run）。语义面由 ubuntu/windows native + js/wasm/wasm-gc 覆盖。
+    if: matrix.os != 'macos-14' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
-    # macOS 宿主队列不稳定：runner 长时间未分配时 GitHub 会在 ~15 分钟后把 job 标记为 cancelled
-    # （steps 为空、runner_id=0），与代码无关，却会把整条 run 染红。因此 macos 作为观察性平台：
-    # 失败/取消不阻断主门禁；ubuntu + windows 仍为阻断平台。
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    continue-on-error: ${{ matrix.os == 'macos-14' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MoonBit + update registry (unix, retry)
