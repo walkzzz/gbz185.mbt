@@ -93,7 +93,7 @@ for s in sub {
 | 委托首跳声明超出 `root_scope` | `ScopeEscalation` |
 | `json_int64_field` 收到 `1.9` | `BadType(_, "integer")` |
 
-## 5. 工程证据（2026-12-14 本机复跑）
+## 5. 工程证据（2026-12-15 本机复跑）
 
 | 门禁 | 结果 | 命令 |
 | - | - | - |
@@ -102,7 +102,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2353/2444 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **120/130 = 92.3%** | `node scripts/coverage.mjs` |
 | 变异 | **82/82 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.9.0 提交 `3f1c8f9` 的 10 项门禁全绿（run [49427900521](https://github.com/walkzzz/gbz185.mbt/actions/runs/49427900521)：check 四目标 / js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 [test-audit §9](test-audit-20261214.md)） | GitHub Actions |
+| CI | 0.9.2 提交的 10 项门禁全绿（run [49435760361](https://github.com/walkzzz/gbz185.mbt/actions/runs/49435760361)：check 四目标 / js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；上一绿点 0.9.0 的 `3f1c8f9` → run 49427900521；macOS 原生 job 改为 `workflow_dispatch` 按需（见 [test-audit §9](test-audit-20261214.md)） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG9 全绿 | `node scripts/check_docs.mjs` |
@@ -115,7 +115,7 @@ for s in sub {
 - **GAP-33**：整值性只在 2^53 内强制；超出交给 `verify.in_js_safe_domain`。
 - **GAP-19**：`moon coverage report -f summary` 整仓合并仍报 `conflicting trace metadata`，核心口径由 `coverage.mjs` 逐包求和复算。
 - **GAP-20**：`sm/` 是 `mooncry` 薄包装，不承诺常量时间，未过国密认证。
-- **GAP-29**：变异矩阵覆盖 25 个源文件，不覆盖 `aip/auth.mbt`、`tooling/*`、`wire/*` 全量。
+- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 28 个源文件、82 个点（0.9.1 起含 `aip/auth.mbt`、`tooling/toolcall.mbt`、`wire/helpers.mbt`）；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
 
 ## 7. 复审入口
 
