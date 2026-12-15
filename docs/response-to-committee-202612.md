@@ -107,7 +107,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2387/2460 = 97.0%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）** | `node scripts/coverage.mjs` |
 | 变异 | **100/100 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.11.0 提交 `8b402ac`（CI #119）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
+| CI | 0.11.0 提交 `ccf75cd`（CI #122）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG19 全绿 | `node scripts/check_docs.mjs` |
@@ -173,10 +173,10 @@ node scripts/check_licensing.mjs          # 期望 27/27
 0.10.0 补的是另一个方向的同一句话：委托签发侧原先没有有界性守卫，ttl<=0 或 now+ttl==0 会落到「expires_at=0」——而 0 在校验侧正好是「永不过期」哨兵，等于签出一张永久委托；现改为「算不出正的有效期即按已过期签发」，与断言侧 ttl<=0 直接拒绝同向。0.9.4 专门补了 6 类「只在拒绝时执行」的分支测试，0.9.5–0.9.9 把这类「写了没人查」的盲区从代码搬到文档门禁（DG10–DG19：版本声称、日志顶部、点数散文、路径可达、命令口径、缺陷计数、门禁范围自洽、条数散文、规则清单逐条对应、CI 必须调用本地门禁）——未注册主体、已吊销主体、验签失败、审计链截尾等，保证防线不是纸面上的。 0.11.0 继续补两处：**时间窗口只实现了一向**——`iat` 进了签名规范串却不进判定，于是「签发时刻在未来」的令牌被当作已生效（`exp` 管过期，没人管未生效），现按 `iat - skew > now` 拒绝（`NotYetValid` / `DelegationNotYetValid`）；**委托链跳数没有上界**——逐跳验签且重算覆盖串，构造长链不需要任何权限，现加 `max_hops~`（缺省 32）并在验签之前判 `ChainTooLong`。 0.12.0 再回头自查一处：0.10.0 在委托签发侧补的「算不出正的有效期不签无界」，断言签发侧当时只挡了 `ttl`、没挡 `now + ttl == 0`——而校验侧正把 `expires_at == 0` 读作「不限时」，且「无时钟即拒」的守卫在哨兵命中时整段跳过，两个缺口会叠加；现改为算不出正的有效期一律 `CredentialDenied`，并把签名适配层的失败路径（hex 大小写/奇长度/非法字符/空串、私钥非法退化为空串）全部钉成用例。
 
 四、工程证据（本机与 CI 实跑，2026-12-15）
-native 测试 395/395；便携目标（js/wasm/wasm-gc）347/347；变异矩阵 100/100 KILLED（survived=0）；核心覆盖率 2387/2460 = 97.0%；CI 10 项门禁全绿（提交 8b402ac，CI #119）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
+native 测试 395/395；便携目标（js/wasm/wasm-gc）347/347；变异矩阵 100/100 KILLED（survived=0）；核心覆盖率 2387/2460 = 97.0%；CI 10 项门禁全绿（提交 ccf75cd，CI #122）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.12.0（build_status=success），仓库 tag v0.11.0；代码提交 `8b402ac`（CI #119 success），其后仅文档钉号提交。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.12.0（build_status=success），仓库 tag v0.11.0；代码提交 `ccf75cd`（CI #122 success），其后仅文档钉号提交。
 复验：moon add walkzzz/gbz185.mbt@0.12.0；git clone 后 moon test --target native 期望 395/395，moon run scripts/mutation_test.mbtx 期望 100/100 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
