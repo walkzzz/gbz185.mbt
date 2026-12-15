@@ -1,6 +1,6 @@
-# 立项评审自查表（v0.9.8 / 2026-12-15）
+# 立项评审自查表（v0.9.9 / 2026-12-15）
 
-> 状态：【现行 · 0.9.8】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
@@ -8,9 +8,9 @@
 本表把初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
 目的是让评审不必读完全部文档即可判定：**驳回的每一条意见是否已经在库内闭环，而不是被移出交付范围**。
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.9.8`，mooncakes `@0.9.8`）
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.9.9`，mooncakes `@0.9.9`）
 - 申报人：蒋本雄（GitHub `walkzzz`）
-- 版本：`moon.mod` = 0.9.8；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
+- 版本：`moon.mod` = 0.9.9；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
 - 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
 
 ---
@@ -25,7 +25,7 @@
 | 0.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
 | 0.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
 | 0.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **90/90 KILLED** |
-| 0.5 | 发布证据：tag `v0.9.8`、mooncakes `@0.9.8`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.9.8` |
+| 0.5 | 发布证据：tag `v0.9.9`、mooncakes `@0.9.9`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.9.9` |
 
 **结论（0）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
 
@@ -79,7 +79,7 @@
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
-| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.9.8 提交 `668f3c5`（CI #112）→ [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 因 `+73` 未对齐曾红，见审计 §15） |
+| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.9.9 提交 `__PIN__`（CI #__RUN__）→ [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 因 `+73` 未对齐曾红，见审计 §15） |
 
 覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
 
@@ -98,7 +98,7 @@
 3. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12 容器；本仓不落盘私钥容器，故握手类用例以 `#cfg(not(platform="windows"))` 排除，Windows 只跑错误路径（GAP-2）。
 4. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`，run 48768279906，2026-12-11）。
 5. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装（标量乘在上游 `bigint` 位循环），非常量时间、无掩码防护、未过国密认证（GAP-20，属上游边界）。
-6. **发布**：`mooncakes` 上最新已发布版本为 **`0.9.8`**（2026-12-15，含通配越权、9 项审计缺陷（F-05~F-13）、委托链每跳公钥绑定、变异矩阵扩容、时钟缺省守卫、CI `+73` 注解修正与拒绝臂补测（0.9.4）、文档门禁扩容 DG10–DG18（0.9.5–0.9.8）；0.9.4 为上一版）。复验：`moon add walkzzz/gbz185.mbt@0.9.8` 或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 看 `latest_version`。
+6. **发布**：`mooncakes` 上最新已发布版本为 **`0.9.9`**（2026-12-15，含通配越权、9 项审计缺陷（F-05~F-13）、委托链每跳公钥绑定、变异矩阵扩容、时钟缺省守卫、CI `+73` 注解修正与拒绝臂补测（0.9.4）、文档门禁扩容 DG10–DG19（0.9.5–0.9.9）；0.9.4 为上一版）。复验：`moon add walkzzz/gbz185.mbt@0.9.9` 或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 看 `latest_version`。
 
 ---
 

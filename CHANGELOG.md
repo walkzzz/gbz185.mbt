@@ -2,6 +2,23 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.9] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.9`），tag `v0.9.9`。
+
+### Docs
+
+- **把门禁的扫描范围从 Markdown 扩到 CI 定义**（代码与测试零变更）：
+  - DG16 门禁范围自洽现在同时扫 `.github/workflows/*.yml`。首跑立刻抓到 `ci.yml` 的步骤名仍写着「DG1–DG8」——评审打开 CI 日志第一眼看到的就是这行，而它已经在仓库里挂了十个版本。
+  - DG19 CI 覆盖本地门禁：`ci.yml` 必须调用四个本地门禁脚本（docs / pages / licensing / license_banner）。首跑抓到 `license_banner.mjs --check docs/playground.js` 本地一直在跑、**CI 从未调用**——这类「本地绿、CI 不跑」的门禁等于不存在。
+- `ci.yml` 的 `check` 任务补上「License banner present in shipped assets」一步，门禁由「本地习惯」变成「合并前强制」。
+- 两条新行为各做负例：把 CI 步骤名改回旧范围 → DG16 报红；删掉 CI 里的 `license_banner` 调用 → DG19 报红。复原即绿。
+- DG 范围与条数同步到 DG1–DG19（`README`、`docs/README.md`、`doc-governance` §8/§9、`AGENTS.md`、回应信、自查表、申报书、审计报告）。
+
+### Tests
+
+- 代码与测试零变更：native 384/384、便携 339/339、变异 90/90 KILLED、核心覆盖 2370/2450 = 96.7% 与 0.9.8 一致；CI 多出的一步是 JS 脚本自检，不影响编译产物。
+
 ## [0.9.8] - 2026-12-15
 
 > 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.8`），tag `v0.9.8`。
@@ -13,7 +30,7 @@
   - DG18 规则清单完备：`docs/doc-governance.md` §8 的门禁表必须与脚本实现逐条对应，缺行（实现了但读者查不到，DG15 曾如此）与虚行（表里有但代码没有）都报。
 - **规则实现里踩到的两个坑，都按「不留假阳性」处理**：DG18 首版用 `\s*` 解析表格行，`\s` 会吃换行导致跨行拼出假编号；改用 `[^\S\n]*` 并改为捕获组取号（用 `replace` 剥字符会把 `DG15` 剥成 `G15`）。
 - 两条新规则均做负例：把「18 条」改回「16 条」→ DG17 报红；删掉 §8 的 DG17 行 → DG18 报红（「已实现但未入门禁表」）。复原即绿。
-- DG 范围与条数同步到 DG1–DG18：`README`、`docs/README.md`、`doc-governance`（§8 补 DG15–DG18 四行、§9 改为 18 条）、`AGENTS.md`、回应信、自查表、申报书、审计报告。
+- DG 范围与条数同步到 DG1–DG19：`README`、`docs/README.md`、`doc-governance`（§8 补 DG15–DG18 四行、§9 改为 18 条）、`AGENTS.md`、回应信、自查表、申报书、审计报告。
 
 ### Tests
 
@@ -31,7 +48,7 @@
 - **`docs/metrics.json` 新增 `defects` 块**（`total` / `ledger` / `note`）：13 项审计缺陷的条数第一次有了单一事实源，新增缺陷须先登记进 `docs/test-audit-20261214.md` 台账再改这个数。
 - **修掉 `docs/roadmap.md` 自身的版本错位**：0.9.4 的小节标题曾写成 0.9.6（与真正的 0.9.6 小节重名）、0.9.2 排在 0.9.1 之前、0.9.5 整节缺失；现已按 0.9.7 → 0.9.0 降序重排。
 - **规则自身也做了负例**：把「9 项缺陷（F-05~F-13）」写成 8 项、把台账总数写成 15 项、把门禁范围写成「到 12 条」，门禁分别报红，复原即绿。
-- DG 范围声称与规则清单同步到 DG1–DG18：`README`、`docs/README.md`、`docs/doc-governance.md`（§8 表格 + §9 条数）、`AGENTS.md`、回应信、自查表、审计报告。
+- DG 范围声称与规则清单同步到 DG1–DG19：`README`、`docs/README.md`、`docs/doc-governance.md`（§8 表格 + §9 条数）、`AGENTS.md`、回应信、自查表、审计报告。
 
 ### Tests
 

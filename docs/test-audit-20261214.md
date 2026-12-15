@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.9.8】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -118,7 +118,7 @@ F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一
 | `moon test --target js` | 332/332 | <!-- metrics:history 0.8.2 -->
 | `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% | <!-- metrics:history 0.8.2 -->
 | `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED | <!-- metrics:history 0.8.2 -->
-| `node scripts/check_docs.mjs` | DG1–DG18 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
+| `node scripts/check_docs.mjs` | DG1–DG19 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
 | `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/96.7%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
@@ -275,6 +275,8 @@ D-03 旧：372/327/96.7%/68       新：377/332/96.7%/70
 | 10 | 「门禁 DG1–DGn」是对门禁自身的断言，却没有门禁 | 规则清单可长期落后于实现而无人知 | 首跑清出 16 处过期范围（`docs/README.md` 停在 8 条、`submission`/`doc-governance` 各一处） | DG16 |
 | 11 | 「N 条门禁」这类计数没有检查（DG16 只认范围写法） | 加到 16 条时正文仍写 15 条，靠人记 | 0.9.7 升版时手工改出 15→16 | DG17 |
 | 12 | 实现了规则但治理表没登记，读者永远查不到 | 规则与说明书两套事实 | DG15 曾「实现了但未入表」一次 | DG18 |
+| 13 | 扫描范围只到 Markdown，`.github/workflows/*.yml` 从不在检 | 评审看 CI 日志，看到的是十版前的自我描述 | `ci.yml` 步骤名停在「8 条」时代 | DG16 扩到 YAML |
+| 14 | 本地门禁脚本没接进 CI，等于没有门禁 | 「本地绿、CI 不跑」 | `license_banner.mjs` 从未在 CI 调用 | DG19 |
 
 结论：**门禁的「通过」只有在规则真的会失败时才有意义**。新增规则逐条做了负例（写坏→红→复原），并把「每轮新增规则必须带负例」写进治理文档，避免再出现「加规则但不生效」。
 

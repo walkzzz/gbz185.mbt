@@ -33,8 +33,10 @@ jobs:
         run: node scripts/check_pages.mjs
       - name: License & distribution gate (Apache-2.0 §4(a)/(d), upstream MIT, CC BY 4.0)
         run: node scripts/check_licensing.mjs
-      - name: Docs governance gate (DG1–DG8 — numbers / links / status / index)
+      - name: Docs governance gate (DG1–DG19 — numbers / links / status / index / version / paths / counts)
         run: node scripts/check_docs.mjs
+      - name: License banner present in shipped assets
+        run: node scripts/license_banner.mjs --check docs/playground.js
 
   contract:
     name: .mbti contract drift check

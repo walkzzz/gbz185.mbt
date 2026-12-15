@@ -1,6 +1,6 @@
 # 文档索引（docs/）
 
-> 状态：【现行 · 0.9.8】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本目录是 gbz185.mbt 的全部工程文档入口。**唯一的数字来源是 [`metrics.json`](metrics.json)**；任何文档里出现的测试数、覆盖率、变异数都应与它一致，由 `node scripts/check_docs.mjs` 在提交前校验。治理规则见 [`doc-governance.md`](doc-governance.md)。
 
@@ -16,7 +16,7 @@
 
 | 文档 | 作用 | 何时读 |
 | --- | --- | --- |
-| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG18、豁免机制 | 改文档前 |
+| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG19、豁免机制 | 改文档前 |
 | [metrics.json](metrics.json) | 单一事实源：版本、测试、覆盖、变异、命令 | 写任何数字时 |
 | [architecture.md](architecture.md) | 包结构、依赖方向、sans-I/O 边界 | 接入前 |
 | [standard-conformance.md](standard-conformance.md) | GB/Z 185-2026 七分部逐条对照与缺口 | 对标标准时 |

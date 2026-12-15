@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG18）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG19）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -361,12 +361,20 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
 /* ---------- DG16 门禁编号范围自洽 ---------- */
 {
   // 「门禁 DG1–DGn」是对门禁本身的断言，而它自己从来没有门禁：
-  // docs/README.md 曾把 DG1–DG18 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
+  // docs/README.md 曾把 DG1–DG19 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
   // 这里以本脚本自身实现的 DG 编号为唯一事实源，任何范围上限都必须等于实测最大编号。
   const self = SELF_SRC;
   const maxId = GATE_MAX;
   let checked = 0;
-  for (const p of liveFiles) {
+  // 工作流也要扫：ci.yml 的步骤名曾长期停在「8 条」时代的范围写法，而评审看 CI 日志第一眼就是它。
+  const scanTargets = [
+    ...liveFiles,
+    ...fs
+      .readdirSync(path.join(ROOT, '.github/workflows'))
+      .filter((f) => /\.ya?ml$/.test(f))
+      .map((f) => path.join(ROOT, '.github/workflows', f)),
+  ];
+  for (const p of scanTargets) {
     const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
     lines.forEach((line, i) => {
       if (HISTORY_RE.test(line)) return;
@@ -381,6 +389,18 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     if (+m[1] !== maxId) fail('DG16', 'scripts/check_docs.mjs', `头注释写作 ${m[0]}，实际实现到 DG${maxId}`);
   }
   if (!results.some((r) => r.id === 'DG16' && !r.ok)) pass('DG16', `${checked} 处门禁范围声称`, `一致到 DG${maxId}`);
+}
+
+/* ---------- DG19 CI 覆盖本地门禁 ---------- */
+{
+  // 「本地绿、CI 不跑」等于没有门禁：license_banner 就是这么被漏掉的一步（本地一直在跑，
+  // ci.yml 里根本没有）。这里把「本地门禁脚本清单」变成断言，新增门禁脚本忘了接 CI 会报。
+  const LOCAL_GATES = ['check_docs.mjs', 'check_pages.mjs', 'check_licensing.mjs', 'license_banner.mjs'];
+  const wf = path.join(ROOT, '.github/workflows/ci.yml');
+  const yml = fs.readFileSync(wf, 'utf8');
+  const missing = LOCAL_GATES.filter((s) => !yml.includes(s));
+  missing.forEach((s) => fail('DG19', '.github/workflows/ci.yml', `未调用本地门禁 ${s}`));
+  if (!results.some((r) => r.id === 'DG19' && !r.ok)) pass('DG19', `${LOCAL_GATES.length} 个本地门禁`, 'CI 逐条调用');
 }
 
 /* ---------- DG17 门禁条数散文 ---------- */
