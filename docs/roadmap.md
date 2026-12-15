@@ -1,10 +1,17 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.10.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
+## 0.10.0 — 协议语义：委托签发侧的边界（2026-12-15）
+
+前九轮扫的都是「门禁能不能拦住文档漂移」，这一轮回到**协议语义**：签发侧与校验侧对同一个字段的读法不一致，就是失效开放的入口。
+
+- ✅ F-14：`issue_delegation` 无有界性守卫，`expires_at = now + ttl` 落到 0 即成「永久委托」（`now=0,ttl=0`、`now=5,ttl=-5`、`now=-5,ttl=5` 三例），而断言侧早有 `ttl <= 0 → CredentialDenied`。
+- ✅ 修法不改签名：算不出正的有效期 ⇒ 按已过期签发（`now - 1`），失败方向恒为 fail-closed。
+- ✅ 4 例黑盒用例 + M91–M94；DG12 补「变异测试（N 点）」写法，首跑抓到 `TEST_REPORT` §3 标题停在「85 点」。
 ## 0.9.9 — 门禁自检：CI 定义也入检（2026-12-15）
 
 第五轮「审门禁本身」：前几轮扫的都是 Markdown，这一轮把 `.github/workflows/` 也拉进扫描范围。
@@ -49,7 +56,7 @@
 - ✅ DG11 变更日志顶部：`CHANGELOG.md` 顶部小节必须等于 `metrics.version`。
 - ✅ DG12 变异点数散文：「X 个变异点」「变异矩阵（X 点）」必须等于 `metrics.mutation.total`。首跑即抓到 `AGENTS.md` 仍写 29。
 - ✅ 数字检查范围扩到根目录文档（`README` / `AGENTS` / `CONTRIBUTING` / `SECURITY` / `CODE_OF_CONDUCT` / `THIRD_PARTY_NOTICES` / `aip/aip.mbt.md`）与 `docs/licenses/`；CHANGELOG 只受 DG11 约束。
-- ✅ 五条新规则各做了负例验证（写坏即红、复原即绿），口径 37 份文档 / 27 份活文档。
+- ✅ 五条新规则各做了负例验证（写坏即红、复原即绿），口径 37 份文档 / 27 份活文档（0.10.0 起加入 `docs/index.html`，为 28 份）。
 
 ## 0.2.0 — 立项级增强（2026-11-24，已完成）
 
@@ -150,7 +157,7 @@
 
 - ✅ 7 例新测试：`check_assertion` 未知主体 / `authorize_session` 未知主体抛错 / `lock`·`renew`·`authenticate` 的 `NotActive` 与 `UnknownAgent` / 委托验签失败 / 审计链截尾；
 - ✅ 变异 85 → **90**：M86–M90 全部 KILLED（含「审计链尾被截断不再被发现」）；
-- ✅ native **384/384**、便携 **339×3**；核心覆盖 **2370/2450 = 96.7%**（`registry/registry.mbt` 471/495）；
+- ✅ native **388/388**、便携 **339×3**；核心覆盖 **2375/2454 = 96.8%**（`registry/registry.mbt` 471/495）；
 - ✅ `registry/audit.mbt` 22/22（截尾臂补上后满覆盖），`registry/registry.mbt` 236/247。
 
 ## 0.9.3 — CI `+73` 注解门禁修正（2026-12-15，已完成）

@@ -653,6 +653,34 @@ let mutations : Array[Mutation] = [
     new_sub: "  if false {",
     desc: "audit chain tail truncation no longer detected (head/prev mismatch ignored)",
   },
+  {
+    id: "M91",
+    file: "registry/delegation.mbt",
+    old_sub: "  let expires_at = if ttl <= 0L {",
+    new_sub: "  let expires_at = if false {",
+    desc: "delegation issued with ttl<=0 keeps the raw sum (immortal when it lands on 0)",
+  },
+  {
+    id: "M92",
+    file: "registry/delegation.mbt",
+    old_sub: "    if candidate == 0L {",
+    new_sub: "    if candidate < 0L {",
+    desc: "zero-sentinel collision no longer corrected (now + ttl == 0 means never expires)",
+  },
+  {
+    id: "M93",
+    file: "registry/delegation.mbt",
+    old_sub: "  let expires_at = if ttl <= 0L {",
+    new_sub: "  let expires_at = if ttl < 0L {",
+    desc: "ttl=0 slips through the guard boundary (now + 0 == 0 is immortal)",
+  },
+  {
+    id: "M94",
+    file: "registry/delegation.mbt",
+    old_sub: "    if candidate == 0L {\n      now - 1L",
+    new_sub: "    if candidate == 0L {\n      now",
+    desc: "zero-lifetime delegation keeps expires_at == now (valid at the very instant it is issued)",
+  },
 ]
 
 ///|

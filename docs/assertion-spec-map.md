@@ -1,6 +1,6 @@
 # GB/Z 185.3 §9 身份鉴别断言：要素 → 字段 → 实现 → 测试 对照表
 
-> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.10.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 本表用于回答「断言的字段与编码是否对得上条文」这一质询：把 GB/Z 185.3 §9
@@ -99,6 +99,7 @@ result=success
 | 一次性标识 | `nonce` | `assertion_seq` 生成 `<urn>#<n>` | 命中 `used_nonces` 即拒 | `Replayed` |
 | 签发时刻 | `iat` | `AuthAssertion.issued_at` | 与 `exp` 构成有效期窗口 | —（窗口由 `exp` 裁决） |
 | 失效时刻 | `exp` | `iat + ttl` | `now > exp` 即拒；签发时 `ttl <= 0` 直接拒绝 | `Expired`；ttl 非法时 `CredentialDenied` |
+| 委托失效时刻 | `exp`（每跳） | `iat + ttl`，`0` 表示不限 | 校验侧：`exp != 0` 且 `now` 缺失或 `now - skew > exp` 即拒；签发侧（0.10.0）：算不出正的有效期（`ttl <= 0` 或 `iat + ttl == 0`）一律按**已过期**签发（`iat - 1`），不得借哨兵 0 得到永久委托 | `DelegationExpired` |
 | 授权世代 | `epoch` | `AuthAssertion.auth_epoch` ← `Entry.auth_epoch` | 与当前 `Entry.auth_epoch` 不等即拒；`lock`/`unlock`/`update`/`revoke`/`renew` 递增 | `StaleEpoch` |
 | 主体活性 | （由注册表状态承载） | `Entry.status` | 非 `active`（`locked` 等）即拒 | `SubjectNotActive` |
 | 完整性保护 | `mac`（不在规范串内） | `AssertionSigner::sign(claims)` | 用同一 `AssertionSigner` 验签；编码或长度不符即拒 | `BadSignature` |
@@ -130,7 +131,7 @@ result=success
 | 世代失效 | 「epoch bump invalidates old assertions」 |
 | 锁定 / 注销后失效 | 「lock and revoke invalidate assertions」 |
 | 未注册 / 未激活 | 「unregistered or inactive subject is rejected」 |
-| 非正 ttl | 「non-positive ttl is rejected」 |
+| 非正 ttl | 「non-positive ttl is rejected」 | 断言侧 `ttl <= 0` → `CredentialDenied`；委托侧同向 fail-closed（0.10.0 起按已过期签发） |
 
 ## 5. 明确不在 §9 范围内（边界声明）
 

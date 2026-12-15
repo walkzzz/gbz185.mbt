@@ -1,6 +1,6 @@
-# GB/Z 185 协议栈测试报告（0.8.2）
+# GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.10.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -54,10 +54,11 @@
 | 0.8.2 变异盲区回填（nonce 逐次前进、签发侧凭证主体绑定） | `registry/assertion_hardening_test.mbt` 增补 | 2 |
 | 0.9.0 委托链每跳公钥绑定（正例双钥 / 伪造换钥必拒 / 缺钥 `UnknownDelegator` / 绑定后仍收窄） | `registry/delegation_test.mbt` 增补 | 1 |
 | 0.9.2 时钟缺省守卫（断言无时钟必拒 / 有钟照过 / 会话到期授权无钟不放行 / 委托链无钟必拒） | `registry/assertion_hardening_test.mbt`、`registry/delegation_test.mbt`、`aip/auth_test.mbt` 增补 | 3 |
+| 0.10.0 委托签发侧有界性（`ttl<=0` / `now+ttl==0` 一律按已过期签发：`now=0,ttl=0`、`now=100,ttl=0`（零寿命）、`now=5,ttl=-5`、`now=-5,ttl=5` 四例） | `registry/delegation_test.mbt` 增补 | 4 |
 | 0.9.4 拒绝臂补测（未注册主体的断言/会话/注册表操作、委托验签失败、审计链截尾检测） | `registry/assertion_hardening_test.mbt`、`registry/registry_test.mbt`、`registry/delegation_test.mbt`、`registry/audit_test.mbt` 增补 | 7 |
-| **合计（native，实测）** | | **384 / 384 全绿**（2026-12-15） |
+| **合计（native，实测）** | | **388 / 388 全绿**（2026-12-15） |
 
-js / wasm / wasm-gc：各 **339 / 339**（差额 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **342 / 342**（差额 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -117,7 +118,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（85 点，全部 KILLED）
+## 3. 变异测试（94 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -212,10 +213,14 @@ moon coverage report -f full_summary
 | M88 | 未注册主体的会话授权退化为 `false`（不抛 `UnknownAgent`） | registry/assertion | KILLED |
 | M89 | 断言校验接受未注册主体 | registry/assertion | KILLED |
 | M90 | 审计链尾被截断后不再被发现 | registry/audit | KILLED |
+| M91 | 委托签发 `ttl<=0` 守卫移除（落到 `expires_at=0` 即成永久委托） | registry/delegation | KILLED |
+| M92 | `now+ttl==0` 的哨兵碰撞不再修正 | registry/delegation | KILLED |
+| M93 | `ttl<=0` 边界收紧成 `ttl<0`（`ttl=0` 漏过） | registry/delegation | KILLED |
+| M94 | 哨兵分支用 `now` 代替 `now - 1`（零寿命委托在签发瞬间仍有效） | registry/delegation | KILLED |
 
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.9.6 现行）：killed=90 / survived=0（击杀率 100%）**；基线恢复后 384/384 绿（2026-12-15；M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.9.6 现行）：killed=90 / survived=0（击杀率 100%）**；基线恢复后 388/388 绿（2026-12-15；M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

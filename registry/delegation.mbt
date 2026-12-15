@@ -48,6 +48,11 @@ fn delegation_claims(
 
 ///|
 /// 签发一跳委托（ttl 为秒，调用方给 now）。
+///
+/// **签发侧必须有界**：`expires_at == 0` 在校验侧表示「永不过期」，于是任何能算出 0 的
+/// 组合都会得到一张永久委托。`ttl <= 0` 本身非法；`now + ttl` 恰好落在 0 上（如 `now=0, ttl=0`
+/// 或 `now=5, ttl=-5`）同样是退化输入。两种情况一律按「已过期」签发（`now - 1`），
+/// 与断言签发侧的 `ttl <= 0 → CredentialDenied` 同向：缺省值不得等于放行。
 pub fn issue_delegation(
   delegator : String,
   delegatee : String,
@@ -56,7 +61,16 @@ pub fn issue_delegation(
   now~ : Int64,
   ttl~ : Int64 = 300L,
 ) -> DelegationLink {
-  let expires_at = now + ttl
+  let expires_at = if ttl <= 0L {
+    now - 1L
+  } else {
+    let candidate = now + ttl
+    if candidate == 0L {
+      now - 1L
+    } else {
+      candidate
+    }
+  }
   let claims = delegation_claims(delegator, delegatee, scope, now, expires_at)
   {
     delegator,

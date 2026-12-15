@@ -23,7 +23,7 @@
  *   DG10 版本声称：任何「> 状态：【现行 · X】」的 X、README 的安装指令 @X、
  *        活文档里的 latest_version=X 都必须等于 metrics.version（旧版本串不得冒充现状）
  *   DG11 变更日志顶部：CHANGELOG.md 第一个版本小节 == metrics.version（发版必须留条目）
- *   DG12 变异点数散文：X 个变异点 / 变异矩阵（X 点）等写法 == metrics.mutation.total
+ *   DG12 变异点数散文：X 个变异点 / 变异矩阵（X 点）/ 变异测试（X 点）等写法 == metrics.mutation.total
  *   DG13 代码路径引用：文档写成路径的 pkg/x.mbt、scripts/x.mjs（含代码块内未加反引号的）必须存在
  *   DG14 门禁命令口径：文档里的 moon check ... --deny-warn 必须带 --warn-list +73（与 CI 同口径）
  *   DG15 缺陷计数：范围式「N 项缺陷（F-a~F-b）」的 N 必须等于范围长度；裸「N 项缺陷」必须等于
@@ -32,7 +32,7 @@
  *   DG17 门禁条数散文：「N 条门禁」的 N 必须等于实测条数（范围与条数共用同一事实源）
  *   DG18 规则清单完备：doc-governance §8 的门禁表与实现逐条对应（缺行、虚行都报）
  *
- * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档
+ * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
  * + aip/aip.mbt.md。CHANGELOG.md 是逐版本的发布历史，不参与现行数字校验，
  * 只由 DG11 校验其顶部条目与版本号一致。
@@ -98,8 +98,15 @@ const DOC_FILES = [...walk(path.join(ROOT, 'docs')), ...ROOT_DOCS]
   // docs/licenses/ 是站点分发的字节镜像（LIC4 保证与根文件一致），不受 DG7/DG8 注释约束
   .filter((p) => !rel(p).startsWith('docs/licenses/'))
   .sort();
-/** 数字口径作用的文件集合（DG2–DG5、DG12） = 上面这些，去掉整份快照。 */
-const NUM_FILES = [...DOC_FILES, path.join(ROOT, 'docs/licenses/README.md')].filter((p) => fs.existsSync(p));
+/** 数字口径作用的文件集合（DG2–DG5、DG12） = 上面这些，去掉整份快照。
+ *  另加 docs/licenses/README.md 与 docs/index.html：落地页上的测试/变异/覆盖率徽章
+ *  同样是对现状的断言（0.10.0 首跑发现它停在 384 / 339×3 / 90/90 / 96.7% 四个旧值，
+ *  而 docs/ 的 Markdown 门禁根本不扫 HTML，只有 check_pages 顺带比了三个数）。 */
+const NUM_FILES = [
+  ...DOC_FILES,
+  path.join(ROOT, 'docs/licenses/README.md'),
+  path.join(ROOT, 'docs/index.html'),
+].filter((p) => fs.existsSync(p));
 
 /** 状态行解析：「> 状态：【现行 · 0.8.0】...」/「> 状态：【快照 · 0.7.3】...」 */
 const STATUS_RE = /^>\s*状态：\s*【(现行|快照)(?:\s*·\s*([0-9][\w.\-]*))?】/;
@@ -164,6 +171,7 @@ const RULES = [
   ['DG12', /(\d+)\s*个变异点/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
   ['DG12', /变异点\s*(\d+)\s*个/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
   ['DG12', /变异矩阵[^\d\n]{0,8}(\d+)\s*点/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
+  ['DG12', /变异测试[^\d\n]{0,8}(\d+)\s*点/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
   ['DG12', /(\d+)\s*点变异矩阵/g, (a) => +a === M.total, `变异点数应为 ${M.total}`],
 ];
 

@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.9.9",
-  "published": "0.9.9",
+  "version": "0.10.0",
+  "published": "0.10.0",
   "date": "2026-12-15",
   "tests": {
-    "native": 384,
-    "portable": 339,
+    "native": 388,
+    "portable": 343,
     "delta": 45,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -15,19 +15,19 @@
     "proved": 29
   },
   "mutation": {
-    "total": 90,
-    "killed": 90
+    "total": 94,
+    "killed": 94
   },
   "defects": {
-    "total": 13,
+    "total": 14,
     "ledger": "docs/test-audit-20261214.md",
     "note": "审计缺陷台账 F-01~F-13。新增缺陷必须先登记进台账，再改这里的 total；文档里的「N 项缺陷」由 DG15 校验"
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 2370,
-    "total": 2450,
-    "pct": 96.7,
+    "hit": 2375,
+    "total": 2454,
+    "pct": 96.8,
     "files": [
       {
         "path": "registry/assertion.mbt",
@@ -63,18 +63,25 @@
       349
     ],
     "mutation": [
+      93,
+      90,
       85,
       82,
       65,
       39
     ],
     "coverage_pct": [
+      96.7,
       96.3,
       84.2,
       92.4,
       94.8
     ],
     "coverage_pairs": [
+      [
+        2370,
+        2450
+      ],
       [
         2359,
         2450

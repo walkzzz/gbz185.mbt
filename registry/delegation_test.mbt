@@ -509,3 +509,93 @@ test "delegation: 字段与 claims 自洽但验签失败（换密钥重签）判
   )
   assert_true(r is Err(DelegationBadSignature))
 }
+
+///|
+/// 签发侧有界性（0.10.0）：`expires_at == 0` 在校验侧是「永不过期」哨兵，因此任何能算出 0 的
+/// 平凡输入都不得签发成永久委托——`now=0, ttl=0` 曾直接落在 0 上。
+test "delegation: now=0/ttl=0 不得签发成永不过期（判已过期）" {
+  let l = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=0L,
+    ttl=0L,
+  )
+  assert_eq(l.expires_at(), -1L)
+  let r = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=100L,
+  )
+  assert_true(r is Err(DelegationExpired))
+}
+
+///|
+/// `ttl=0` 且 `now` 非 0 时不出哨兵，但**零寿命仍是已过期**：签发即 `now-1`，
+/// 否则同一时刻校验会因为 `now > expires_at` 不成立而放行一张零寿命委托。
+test "delegation: now 非 0 且 ttl=0 也必须立即过期" {
+  let l = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=100L,
+    ttl=0L,
+  )
+  assert_eq(l.expires_at(), 99L)
+  let r = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=100L,
+  )
+  assert_true(r is Err(DelegationExpired))
+}
+
+///|
+/// 负 ttl 精确抵消 now 是更隐蔽的一种：`now=5, ttl=-5` 求和同样是 0。
+test "delegation: 负 ttl 抵消 now 也不得变成永不过期" {
+  let l = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=5L,
+    ttl=-5L,
+  )
+  assert_eq(l.expires_at(), 4L)
+  let r = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=5L,
+  )
+  assert_true(r is Err(DelegationExpired))
+}
+
+///|
+/// 负 now + 正 ttl 也能凑出 0：同样按已过期签发，而不是「永不失效」。
+test "delegation: 负 now 与正 ttl 相加得 0 时按已过期签发" {
+  let l = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=-5L,
+    ttl=5L,
+  )
+  assert_eq(l.expires_at(), -6L)
+  let r = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=1L,
+  )
+  assert_true(r is Err(DelegationExpired))
+}

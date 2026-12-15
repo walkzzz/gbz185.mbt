@@ -1,6 +1,6 @@
 # 文档治理（gbz185.mbt）
 
-> 状态：【现行 · 0.9.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.10.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本文把「测试系统理论」的四层结构与反馈闭环，用到开源文档上。结论只有一句：**文档里的每个数字都必须能追到一次可复跑的命令，且同一事实只允许有一个副本。** 其余规则都是这句话的推论。
 
@@ -91,9 +91,9 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 | 编号 | 检查 | 失败示例 |
 | --- | --- | --- |
 | DG1 | `moon.mod` 版本 == `metrics.version`；README `version-` 徽章一致 | 版本 0.8.0，徽章 0.6.0 |
-| DG2 | 活文档的 native / 便携 / 插桩用例数 == `metrics.tests` | 写旧测试数，实际 351 |
+| DG2 | 活文档的 native / 便携 / 插桩用例数 == `metrics.tests`（扫描面含 `docs/index.html`） | 写旧测试数，实际 351 |
 | DG3 | `X/Y KILLED`、`mutation-X%2FY` == `metrics.mutation` | 写 65/65，实际 67/67 |
-| DG4 | `a/b = c%` 必须属于 `metrics.coverage`（整包 + 逐文件） | 写整仓旧口径，而非核心包现行口径 |
+| DG4 | `a/b = c%` 必须属于 `metrics.coverage`（整包 + 逐文件，扫描面含 `docs/index.html`） | 写整仓旧口径，而非核心包现行口径 |
 | DG5 | 不得出现 `metrics.retired` 中的退役值 | 残留已退役的测试数、覆盖率或变异值 |
 | DG6 | 相对 Markdown 链接指向的文件必须存在 | 链接指向已删除或改名的文件 |
 | DG7 | docs 每份文档前 10 行有状态行与责任行；快照必须带版本 | 缺 `> 状态：` |
@@ -109,6 +109,8 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 | DG17 | 「N 条门禁」的 N == 实测条数 | 加到 16 条时正文仍写 15 条 |
 | DG18 | `doc-governance` §8 的门禁表与脚本实现逐条对应（双向） | DG15 曾「实现了但未入表」 |
 | DG19 | CI 必须调用四个本地门禁脚本（docs / pages / licensing / license_banner） | `license_banner` 本地一直在跑、ci.yml 从未调用 |
+
+**数字扫描面**：`docs/` 全树 Markdown + 根目录文档 + `docs/index.html`。落地页的徽章（测试 / 变异 / 覆盖率）与正文里的口径是对现状的同一句断言，不能只由 `check_pages.mjs` 的三个断言兜着——0.10.0 把落地页纳入 DG2–DG5/DG12 时，首跑就抓到它停在 384 / 339×3 / 90/90 / 96.7% 四组旧值，外加一条漏 `--warn-list +73` 的门禁命令。
 
 **豁免只有一种**：行内写 `<!-- metrics:history 0.7.3 -->`，或整份文档标 `> 状态：【快照 · 0.7.3】`。两者都要求显式时点，门禁不认「看起来像历史」的行文。
 
