@@ -103,7 +103,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2370/2450 = 96.7%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **124/131（93.1% 口径见 metrics）** | `node scripts/coverage.mjs` |
 | 变异 | **90/90 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.9.4 代码提交 `63f9bde`（CI #103，0.9.5 仅改文档与门禁脚本）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
+| CI | 0.9.5 提交 `4ac3fa6`（CI #106）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG12 全绿 | `node scripts/check_docs.mjs` |
@@ -169,10 +169,10 @@ node scripts/check_licensing.mjs          # 期望 27/27
 0.9.4 专门补了 6 类「只在拒绝时执行」的分支测试，0.9.5 又把这类「写了没人查」的盲区从代码搬到文档门禁（DG10–DG12）——未注册主体、已吊销主体、验签失败、审计链截尾等，保证防线不是纸面上的。
 
 四、工程证据（本机与 CI 实跑，2026-12-15）
-native 测试 384/384；便携目标（js/wasm/wasm-gc）339/339；变异矩阵 90/90 KILLED（survived=0）；核心覆盖率 2370/2450 = 96.7%；CI 10 项门禁全绿（提交 63f9bde，CI #103）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG12 全绿。
+native 测试 384/384；便携目标（js/wasm/wasm-gc）339/339；变异矩阵 90/90 KILLED（survived=0）；核心覆盖率 2370/2450 = 96.7%；CI 10 项门禁全绿（提交 4ac3fa6，CI #106）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG12 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.9.5（build_status=success），仓库 tag v0.9.5，主分支最新提交 2b51926。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.9.5（build_status=success），仓库 tag v0.9.5，主分支最新提交 4ac3fa6。
 复验：moon add walkzzz/gbz185.mbt@0.9.5；git clone 后 moon test --target native 期望 384/384，moon run scripts/mutation_test.mbtx 期望 90/90 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
