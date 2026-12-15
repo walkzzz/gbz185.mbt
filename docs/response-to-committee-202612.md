@@ -106,7 +106,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2379/2458 = 96.8%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **124/131（93.1% 口径见 metrics）** | `node scripts/coverage.mjs` |
 | 变异 | **97/97 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.10.0 提交 `a1c89e8`（CI #116）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
+| CI | 0.11.0 提交 `8b402ac`（CI #119）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG19 全绿 | `node scripts/check_docs.mjs` |
@@ -175,7 +175,7 @@ node scripts/check_licensing.mjs          # 期望 27/27
 native 测试 391/391；便携目标（js/wasm/wasm-gc）346/346；变异矩阵 97/97 KILLED（survived=0）；核心覆盖率 2379/2458 = 96.8%；CI 10 项门禁全绿（提交 a1c89e8，CI #116）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.11.0（build_status=success），仓库 tag v0.11.0；代码提交 `a1c89e8`（CI #116 success），其后仅文档钉号提交。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.11.0（build_status=success），仓库 tag v0.11.0；代码提交 `8b402ac`（CI #119 success），其后仅文档钉号提交。
 复验：moon add walkzzz/gbz185.mbt@0.11.0；git clone 后 moon test --target native 期望 391/391，moon run scripts/mutation_test.mbtx 期望 97/97 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
