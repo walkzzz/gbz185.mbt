@@ -639,3 +639,43 @@ test "diagnose: 有效断言返回 Ok 且不消耗 nonce，随后仍可正式授
     ),
   )
 }
+
+///|
+/// 未来签发（0.11.0）：`iat` 晚于「现在 + skew」的断言是**还没生效**的断言。
+/// 不判这一条，等于允许「把 iat 往后拨」来延长实际可用窗口。
+test "assertion: iat 在未来判 NotYetValid，给足 skew 才放行" {
+  let reg = hs_registry("urn:agent:future")
+  let a = @registry.TokenRegistry::issue_assertion(
+    reg,
+    "urn:agent:future",
+    "cai:ok",
+    HsAccept::{ },
+    HsSigner::{ },
+    session_id="sess-h",
+    now=1000L,
+    ttl=300L,
+  ) catch {
+    _ => panic()
+  }
+  // 现在只有 100，断言却在 1000 签发 → 还没生效
+  assert_true(
+    @registry.TokenRegistry::check_assertion(reg, a, HsSigner::{ }, now=100L)
+    is Err(NotYetValid),
+  )
+  // 时钟容忍足够（skew=900）时，1000-900=100 <= 100 放行
+  assert_true(
+    @registry.TokenRegistry::check_assertion(
+      reg,
+      a,
+      HsSigner::{ },
+      now=100L,
+      skew=900L,
+    )
+    is Ok(_),
+  )
+  // 到达签发时刻即生效
+  assert_true(
+    @registry.TokenRegistry::check_assertion(reg, a, HsSigner::{ }, now=1000L)
+    is Ok(_),
+  )
+}

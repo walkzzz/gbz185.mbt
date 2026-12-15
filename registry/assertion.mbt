@@ -44,6 +44,8 @@ pub(all) enum AssertionRejection {
   ChallengeMismatch
   // 断言绑定的过程凭证指纹与本次出示的凭证不一致（凭证未接入签发，或凭证被换）
   CredentialMismatch
+  // 断言签发时刻在未来（iat > now + skew）：还没生效的断言不得当生效用
+  NotYetValid
 }
 
 ///|
@@ -395,6 +397,12 @@ pub fn TokenRegistry::check_assertion(
   }
   if now - skew > assertion.expires_at {
     return Err(Expired)
+  }
+  // 未来签发（`iat` 晚于「现在 + skew」）：签的是**还没生效**的断言。不判它，
+  // 等于承认「把 iat 往后拨」可以延长实际可用窗口（过期由 exp 管，但 exp 也可以跟着往后拨）。
+  // 只在调用方给出非零时钟时判定——无时钟路径已由上一条守卫整段拒绝。
+  if now > 0L && assertion.issued_at - skew > now {
+    return Err(NotYetValid)
   }
   match self.entries.get(assertion.subject_urn) {
     None => Err(UnknownSubject)

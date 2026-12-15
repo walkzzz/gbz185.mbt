@@ -17,9 +17,9 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --target all --warn-list +73 --deny-warn   # 与 CI 逐字一致；+73 开 unnecessary_annotation（本地漏开曾致 CI run #100 红）
-moon test --target native             # 388/388（seed 固定可复现）
+moon test --target native             # 391/391（seed 固定可复现）
 moon run examples/echo_demo --target native   # 演示含 `Guarded chain: authorized=... recv=... revoked_rejects=...`
-moon test --target js                 # 343/343；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
+moon test --target js                 # 346/346；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
 moon run examples/echo_demo --target native  # 端到端演示（§9 走 SM2 真签名）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
@@ -37,7 +37,7 @@ node scripts/coverage.mjs                 # 核心 12 包（含 native-only 的 
 node scripts/coverage.mjs --all           # 连演示与传输扩展一起看，并列出无可用 trace 的包
 node scripts/coverage.mjs --run           # 先 moon coverage clean + 插桩测试再汇总（约 3 分钟）
 node scripts/coverage.mjs --write-metrics # 把核心合计写回 docs/metrics.json
-# 目标：>= 95%（当前核心 2375/2454 = 96.8%，2026-12-15 复算）
+# 目标：>= 95%（当前核心 2379/2458 = 96.8%，2026-12-15 复算）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：
@@ -64,4 +64,4 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/gbz185.mbt && ~/.moon/bin/moon pr
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（ull_summary），排除 transport_async/playground/examples；数字只改 docs/metrics.json，其余文档引用它，由 check_docs.mjs 校验（DG2–DG5）。
 - 文档状态：docs/ 每份文档前 10 行必须有 > 状态：【现行|快照 · 版本】｜责任：…；历史数字行加 <!-- metrics:history 版本 -->；新增文档须登记进 docs/README.md（DG7/DG8）。
-- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 94 个变异点全部有对应断言）。
+- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 97 个变异点全部有对应断言）。

@@ -1,3 +1,23 @@
+## [0.11.0] - 2026-12-15
+
+> 待发布：**时间窗口补上「还没生效」这一向**，并给链式校验加资源上界（含两处行为变更：新增拒绝变体、新增可选参数）。
+
+### Fixed
+
+- **未来签发的令牌被当作已生效（F-15 / GAP-36）**：`iat` 一直只进签名规范串、不参与判定，`exp` 只管「不得过期」，没有人管「还没到生效时刻」。于是把 `iat` 往后拨、`exp` 跟着拨，就能延长实际可用窗口。现在断言侧判 `NotYetValid`、委托侧判 `DelegationNotYetValid`，判据统一为 `iat - skew > now`。
+- 判据只在调用方给出**非零时钟**时生效：无时钟路径已由 0.9.2 的守卫整段拒绝，不再叠一层同向判断。
+- **委托链跳数无上界（F-16 / GAP-37）**：`walk_chain` 逐跳验签并重算覆盖串，链越长越慢，而构造长链不需要任何权限——这是 DoS 面，不是能力。两个校验入口新增 `max_hops~`（缺省 32，调用方可收紧），超限在**验签之前**判 `ChainTooLong`。
+
+### API
+
+- 新增拒绝变体：`AssertionRejection::NotYetValid`、`DelegationRejection::DelegationNotYetValid`、`DelegationRejection::ChainTooLong`。对下游是「新增分支」，穷举 `match` 的实现需要补臂（0.x 内的已知变更）。
+- 新增可选参数 `max_hops~`：`verify_delegation_chain` / `verify_delegation_chain_bound`，缺省 32，不传即保持旧行为。
+
+### Tests
+
+- 3 例黑盒用例：断言 `iat` 在未来（`now=100` vs `iat=1000`）判 `NotYetValid`、给足 skew 放行、到点生效；委托同型；三跳链在 `max_hops=2` 判 `ChainTooLong`、`max_hops=3` 放行。native **391/391**、便携 **346/346**。
+- 变异矩阵 94 → **97 点**（M95 断言 iat 判定移除 / M96 委托 iat 判定移除 / M97 跳数上限移除），**97/97 KILLED、survived 0**。
+
 # Changelog
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
@@ -15,12 +35,12 @@
 
 - **数字口径的扫描面补上落地页**：`docs/index.html` 此前不在 DG2–DG5/DG12 的扫描范围内，只有 `check_pages.mjs` 顺带比了三个数。纳入后首跑抓到落地页停在 `384` / `339 × 3` / `90 / 90` / `96.7%` 四组旧值，覆盖率段落里的 `registry/assertion.mbt` 还写着 92.4%（现口径 93.1%），门禁命令示例漏了 `--warn-list +73`。
 - DG12 补「变异测试（N 点）」写法：首跑抓到 `docs/TEST_REPORT.md` 的 §3 标题仍写「85 点」——比当时实际少 5 个，已挂五个版本。
-- 两条新检查各做负例（写坏 `388 例插桩` → DG2 报红；CI 步骤名/脚本调用回退 → DG16/DG19 报红），复原即绿。
+- 两条新检查各做负例（写坏 `391 例插桩` → DG2 报红；CI 步骤名/脚本调用回退 → DG16/DG19 报红），复原即绿。
 
 ### Tests
 
-- 新增 4 例黑盒用例：`now=0, ttl=0`（哨兵碰撞）、`now=100, ttl=0`（零寿命，**不落在哨兵上也要立即过期**）、`now=5, ttl=-5`（负 ttl 抵消 now）、`now=-5, ttl=5`（负 now 凑 0）。每例同时断言 `expires_at` 取值与链校验判 `DelegationExpired`。native **388/388**、便携 **343/343**。
-- 变异矩阵 90 → **94 点**（M91 守卫移除 / M92 哨兵碰撞不修正 / M93 边界收紧成 `ttl < 0` / M94 哨兵分支取 `now` 而非 `now - 1`），**94/94 KILLED、survived 0**。
+- 新增 4 例黑盒用例：`now=0, ttl=0`（哨兵碰撞）、`now=100, ttl=0`（零寿命，**不落在哨兵上也要立即过期**）、`now=5, ttl=-5`（负 ttl 抵消 now）、`now=-5, ttl=5`（负 now 凑 0）。每例同时断言 `expires_at` 取值与链校验判 `DelegationExpired`。native **391/391**、便携 **346/346**。
+- 变异矩阵 90 → **94 点**（M91 守卫移除 / M92 哨兵碰撞不修正 / M93 边界收紧成 `ttl < 0` / M94 哨兵分支取 `now` 而非 `now - 1`），**97/97 KILLED、survived 0**。
 - 这里有个值得记的坑：初版 M91/M93 是**等价变异**（内层哨兵修正已覆盖 `ttl = 0`），矩阵报 SURVIVED 才发现用例漏了 `now ≠ 0, ttl = 0` 这一支——由「变异存活」反推出「用例缺口」正是变异测试该干的事，补例后四条全部被杀死。
 
 ## [0.9.9] - 2026-12-15

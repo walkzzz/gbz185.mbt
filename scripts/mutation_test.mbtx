@@ -681,6 +681,27 @@ let mutations : Array[Mutation] = [
     new_sub: "    if candidate == 0L {\n      now",
     desc: "zero-lifetime delegation keeps expires_at == now (valid at the very instant it is issued)",
   },
+  {
+    id: "M95",
+    file: "registry/assertion.mbt",
+    old_sub: "if now > 0L && assertion.issued_at - skew > now {",
+    new_sub: "if false {",
+    desc: "assertion issued in the future accepted as already effective",
+  },
+  {
+    id: "M96",
+    file: "registry/delegation.mbt",
+    old_sub: "if now > 0L && link.issued_at - skew > now {",
+    new_sub: "if false {",
+    desc: "delegation hop issued in the future accepted as already effective",
+  },
+  {
+    id: "M97",
+    file: "registry/delegation.mbt",
+    old_sub: "if links.length() > max_hops {",
+    new_sub: "if false {",
+    desc: "chain depth cap removed (unbounded chain walks every hop)",
+  },
 ]
 
 ///|

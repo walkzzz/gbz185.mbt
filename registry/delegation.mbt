@@ -21,6 +21,10 @@ pub(all) enum DelegationRejection {
   ScopeEscalation
   /// 调用方没有给出该跳 delegator 的可信密钥（每跳公钥绑定失败）
   UnknownDelegator
+  /// 某跳签发时刻在未来（`iat > now + skew`）：还没生效的委托不得当生效用
+  DelegationNotYetValid
+  /// 链路跳数超过调用方的上限（缺省 32）：无上限的链是 DoS 面，不是能力
+  ChainTooLong
 }
 
 ///|
@@ -153,6 +157,11 @@ fn check_link_body(
   if now - skew > link.expires_at {
     return Err(DelegationExpired)
   }
+  // 未来签发：某跳的 iat 晚于「现在 + skew」= 这一跳还没生效。与断言侧同向 fail-closed，
+  // 且只在调用方给出非零时钟时判定（无时钟的「不限时」委托已由已知边界登记，见 known-gaps）。
+  if now > 0L && link.issued_at - skew > now {
+    return Err(DelegationNotYetValid)
+  }
   Ok(())
 }
 
@@ -183,9 +192,15 @@ fn walk_chain(
   links : Array[DelegationLink],
   verify : (DelegationLink) -> Result[Unit, DelegationRejection],
   root_scope : Array[String],
+  max_hops : Int,
 ) -> Result[Array[String], DelegationRejection] {
   if links.length() == 0 {
     return if root == subject { Ok([]) } else { Err(BrokenChain) }
+  }
+  // 跳数上限：库不替调用方决定策略，但必须给一个缺省上界——否则「链越长越慢」就是
+  // 一个不需要任何权限的 DoS 面（每跳都要验签 + 重算覆盖串）。
+  if links.length() > max_hops {
+    return Err(ChainTooLong)
   }
   let mut expected = root
   let mut effective : Array[String] = []
@@ -233,6 +248,7 @@ pub fn verify_delegation_chain(
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
   root_scope~ : Array[String] = [],
+  max_hops~ : Int = 32,
 ) -> Result[Array[String], DelegationRejection] {
   walk_chain(
     root,
@@ -240,6 +256,7 @@ pub fn verify_delegation_chain(
     links,
     fn(link) { check_link(link, signer, now, skew) },
     root_scope,
+    max_hops,
   )
 }
 
@@ -257,6 +274,7 @@ pub fn verify_delegation_chain_bound(
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
   root_scope~ : Array[String] = [],
+  max_hops~ : Int = 32,
 ) -> Result[Array[String], DelegationRejection] {
   walk_chain(
     root,
@@ -274,5 +292,6 @@ pub fn verify_delegation_chain_bound(
       }
     },
     root_scope,
+    max_hops,
   )
 }

@@ -599,3 +599,90 @@ test "delegation: 负 now 与正 ttl 相加得 0 时按已过期签发" {
   )
   assert_true(r is Err(DelegationExpired))
 }
+
+///|
+/// 未来签发（0.11.0）：某跳 `iat` 晚于「现在 + skew」时，这一跳还没生效。
+test "delegation: 某跳 iat 在未来判 DelegationNotYetValid" {
+  let l = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=1000L,
+    ttl=100L,
+  )
+  let early = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=100L,
+  )
+  assert_true(early is Err(DelegationNotYetValid))
+  // 给足时钟容忍即放行（1000-900=100 <= 100）
+  let tolerated = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=100L,
+    skew=900L,
+  )
+  assert_true(tolerated is Ok(_))
+  let at_issue = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    [l],
+    DgSigner::{ },
+    now=1000L,
+  )
+  assert_true(at_issue is Ok(_))
+}
+
+///|
+/// 跳数上限（0.11.0）：`max_hops` 缺省 32，调用方可以收紧；超限判 `ChainTooLong`。
+/// 无上限的链是 DoS 面——每跳都要验签并重算覆盖串，链越长越慢，且不需要任何权限。
+test "delegation: 超过 max_hops 判 ChainTooLong（不验签也要先挡）" {
+  let a = @registry.issue_delegation(
+    "urn:agent:a",
+    "urn:agent:b",
+    ["cap:read"],
+    DgSigner::{ },
+    now=10L,
+    ttl=100L,
+  )
+  let b = @registry.issue_delegation(
+    "urn:agent:b",
+    "urn:agent:c",
+    ["cap:read"],
+    DgSigner::{ },
+    now=10L,
+    ttl=100L,
+  )
+  let c = @registry.issue_delegation(
+    "urn:agent:c",
+    "urn:agent:d",
+    ["cap:read"],
+    DgSigner::{ },
+    now=10L,
+    ttl=100L,
+  )
+  let too_long = @registry.verify_delegation_chain(
+    "urn:agent:a",
+    "urn:agent:d",
+    [a, b, c],
+    DgSigner::{ },
+    now=10L,
+    max_hops=2,
+  )
+  assert_true(too_long is Err(ChainTooLong))
+  let ok = @registry.verify_delegation_chain(
+    "urn:agent:a",
+    "urn:agent:d",
+    [a, b, c],
+    DgSigner::{ },
+    now=10L,
+    max_hops=3,
+  )
+  assert_true(ok is Ok(_))
+}
