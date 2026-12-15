@@ -81,14 +81,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
-    # 三平台都跑；其中 macOS 托管 runner 自 2026-12-14 起连续未分配（15 分钟后被 GitHub 取消，
-    # steps 为空、runner_id=0，与代码无关），且 `continue-on-error` 无法豁免 cancelled 状态，
-    # 会把整条 run 染红。因此：ubuntu + windows 为常规阻断平台；macOS 改为按需触发
-    # （workflow_dispatch 时排入，或手动 Re-run）。语义面由 ubuntu/windows native + js/wasm/wasm-gc 覆盖。
-    if: matrix.os != 'macos-14' || github.event_name == 'workflow_dispatch'
+        os: [ubuntu-latest, windows-latest]
+    # 常规阻断平台：ubuntu + windows（native 后端）。macOS 单列为按需 job，见下方 test-native-macos。
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'macos-14' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install MoonBit + update registry (unix, retry)
@@ -123,6 +118,30 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
             & "$env:USERPROFILE\.moon\bin\moon.exe" -C "$env:USERPROFILE\.moon\lib\core" bundle --warn-list -a --target wasm-gc --quiet
             if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: moon test --target native
+        run: moon test --target native
+
+  test-native-macos:
+    name: moon test --target native (macos-14, 按需)
+    # 2026-12-14/15 实测：托管 macOS runner 连续两轮未分配（15 分钟后被 GitHub 取消，
+    # steps 为空、runner_id=0），而 `continue-on-error` 不能豁免 cancelled 状态，会把整条 run 染红。
+    # 因此 macOS 从常规矩阵移出，改为 workflow_dispatch 手动触发 + 非阻断观察：
+    # 语义面由 ubuntu/windows native 与 js/wasm/wasm-gc 覆盖，macOS 仅作平台可用性抽查。
+    if: github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit + update registry (unix, retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: |
+            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
+            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+            "$HOME/.moon/bin/moon" update
       - name: moon test --target native
         run: moon test --target native
 
