@@ -2,6 +2,24 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.2] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.2`），tag `v0.9.2`。
+
+### Security
+
+- **时钟缺省不得等价于「永不过期」**（F-13，三处同源）：`now~` 的默认值是 0，调用方漏传时
+  `now - skew > expires_at` 恒假，带有效期的对象全部放行——过期检查被静默关闭。三处改为 fail-closed：
+  - `registry/assertion.mbt`：断言带有效期而 `now <= 0` → `Expired`；
+  - `registry/delegation.mbt`：委托跳带有效期而 `now <= 0` → `DelegationExpired`；
+  - `aip/auth.mbt`：`is_granted` 对「带到期时刻」的授权在无时钟时返回 `false`（不带到期的授权不受影响）。
+- 新增 3 例（断言 / 委托链 / 会话授权）与变异点 M83–M85；native 374 → 377，便携 329 → 332。
+
+### Docs
+
+- `test-audit` 新增 §14「失效开放面全扫」：把每个判定点在「输入缺失时判什么」摊开，区分协议语义、部署策略与真实缺陷；
+- 回应信、自查表、申报书、TEST_REPORT 同步到 377/332/2359-2450/85 与 F-13。
+
 ## [0.9.1] - 2026-12-15
 
 > 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.1`），tag `v0.9.1`。代码零改动，只扩变异矩阵与同步文档。

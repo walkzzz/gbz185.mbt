@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.9.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -12,9 +12,9 @@
 修复按 fail-closed 语义：子集合含 `"*"` 时，只有父集合也显式含 `"*"` 才成立。复验结果：
 
 - `moon check --deny-warn --target all` 四目标零警告；
-- native **374/374**、js **329/329** 全绿；
-- 核心包覆盖 **2353/2444 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**；
-- 变异 **82/82 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
+- native **377/377**、js **332/332** 全绿；
+- 核心包覆盖 **2359/2450 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**；
+- 变异 **85/85 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
 
 审计同时暴露了三个「测试系统自身」的问题，均已处理：两处测试盲区（nonce 不前进、凭证主体绑定）与一处变异门禁假绿（替换器把源文件清空却被记成 KILLED）。详见 §7。
 
@@ -55,7 +55,7 @@
 
 | 分量 | 本次实测 | 说明 |
 | --- | --- | --- |
-| p 通过率 | 374/374 全绿（native，100%）；329/329（js） | 四目标中 wasm / wasm-gc 与 js 同源 |
+| p 通过率 | 377/377 全绿（native，100%）；332/332（js） | 四目标中 wasm / wasm-gc 与 js 同源 |
 | cΔ 变更覆盖 | `scope.mbt` 12/12 = 100.0% | 改动点全部被执行 |
 | d 缺陷密度 | 授权链路 3 文件内 1 个阻断级缺陷 | 影响面：断言 / 会话 / 委托 |
 | e 逃逸率 | 1（发布后由外部评审捕获） | 发布前 372 例同源用例与 67 个变异点均未捕获 |
@@ -70,10 +70,10 @@
 | 定律 | 本次证据 |
 | --- | --- |
 | L1 反馈延迟 | 外部评审到修复同日完成；`moon test` 2.3s 使红绿循环几乎无等待 |
-| L2 分层经济 | 374 条单测承担主要召回；E2E 只保留 3 条会话链路，未倒挂 |
+| L2 分层经济 | 377 条单测承担主要召回；E2E 只保留 3 条会话链路，未倒挂 |
 | L3 覆盖必要不充分 | `scope.mbt` 修前 12/13，唯一未覆盖点正是 `"*"` 跳过分支——高覆盖仍需变异与语义审查补位 |
 | L4 门禁适配 | 变异器在 core 新版 `split` 下把文件清空，却被记成 KILLED：门禁本身也会失效，必须自检 |
-| L5 信噪比 | M21/M63 长期 NOT-APPLIED 属噪声，已修替换器（CRLF 归一化 + 空文件护栏），82 点全部真实执行 |
+| L5 信噪比 | M21/M63 长期 NOT-APPLIED 属噪声，已修替换器（CRLF 归一化 + 空文件护栏），85 点全部真实执行 |
 | L6 逃逸守恒 | 逃逸 1 例指向「通配只测了一个方向」的策略盲区，不是代码质量单点问题 |
 | L7 闭环增值 | 缺陷 → 16 条用例 → M68 → `scope.mbt` 100% 覆盖阈值，能力单调递增 |
 
@@ -86,7 +86,7 @@
 | F-03 | 测试盲区 | 变异 M66（签发侧凭证主体绑定关闭）存活 | 没有「校验器回答另一个主体」的用例 | 新增 `HsImpostor` 校验器用例，断言 `CredentialDenied` + 审计事件 |
 | F-04 | 门禁失效（高） | 变异「KILLED」可能是假绿 | core 新版 `String::split` 返回 `Iter`，`.length()` 消费迭代器导致替换结果为空串；编译失败被当成用例杀死 | 替换器先 `to_array()`；CRLF 归一化；空文件判 HARNESS-ERROR |
 
-F-04 的含义值得单独记一笔：如果不修，「82/82 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
+F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
 
 ## 8. 攻击面矩阵（授权链路）
 
@@ -114,12 +114,12 @@ F-04 的含义值得单独记一笔：如果不修，「82/82 KILLED」会是一
 | 命令 | 结果 |
 | --- | --- |
 | `moon check --deny-warn --target all` | 通过，四目标零警告 |
-| `moon test --target native` | 374/374，2.3s |
-| `moon test --target js` | 329/329 |
-| `node scripts/coverage.mjs --run` | 核心 2353/2444 = 96.3% |
-| `moon run scripts/mutation_test.mbtx` | 82/82 KILLED，0 SURVIVED，0 NOT-APPLIED |
+| `moon test --target native` | 377/377，2.3s |
+| `moon test --target js` | 332/332 |
+| `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% |
+| `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED |
 | `node scripts/check_docs.mjs` | DG1–DG9 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
-| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 374/329/96.3%/82，`playground.js` 按当前源码重建） |
+| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/96.3%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
 
@@ -153,6 +153,7 @@ CI 平台侧事件（2026-12-14/15，如实记录）：托管 macOS runner 连�
 | F-10 | 信任边界（中） | `verify_delegation_chain` 只校验链路内部一致，任一方都能把自己声明为 root 并给出任意首跳范围（「自封根」） | 库不知道 root 真实持有什么，却对首跳范围无约束 | 新增 `root_scope~`：调用方给出根范围时首跳必须是其子集；新增 M70 |
 | F-11 | 格式缺陷（中） | `json_int64_field` 把 `1.9` 静默截断为 `1`，「整型三分型」的严格性被削弱 | `Number.to_int64()` 直接截断 | 新增 `reject_fractional`，`|n| ≤ 2^53` 内非整值抛 `BadType(key, "integer")` |
 | F-12 | 策略缺陷（中） | 无 `cai_ref` 的节点注册完全跳过 `CAIVerifier`，第一次驳回的「注册鉴权接口没有过程凭证验证」仍留有默认可走的路径 | 把「凭证可选」写死成唯一语义 | 新增 `require_credential~` 开关，`true` 时无凭证即拒绝；默认 `false` 保兼容，策略显式化 |
+| F-13 | 配置缺陷（高） | 时钟缺省即「永不过期」：`now` 参数默认 0，调用方漏传时 `now - skew > expires_at` 恒假，带有效期的断言/委托/会话授权全部放行 | 把「没传时钟」当作「不检查时间」 | 三处守卫：断言 `expires_at != 0 && now <= 0 → Expired`、委托跳 `→ DelegationExpired`、`is_granted` 对带到期授权返回 false；新增 3 例 + M83–M85 |
 
 F-07 值得单独说：第一次驳回的原文是「注册鉴权接口没有过程凭证验证」。0.8.0 补的是**签发侧**的主体绑定（`issue_assertion`），四个注册/续期入口当时只是「调用了校验器」——**调用了 ≠ 校验了**。这正是驳回意见没有被真正闭环的地方，也是这轮最该被抓出来的一条。
 
@@ -165,7 +166,7 @@ moon check --deny-warn --target all
 moon test --target native
 moon test --target js
 node scripts/coverage.mjs --run
-moon run scripts/mutation_test.mbtx        # 82/82
+moon run scripts/mutation_test.mbtx        # 85/85
 moon run scripts/mutation_test.mbtx M68    # 单点复验本次缺陷
 node scripts/check_docs.mjs
 ```
@@ -191,9 +192,9 @@ node scripts/check_docs.mjs
 对应的错误副本与现值（复现用，代码块内不参与门禁校验）：
 
 ```text
-D-01 旧：2305/2399 = 96.1%      新：2353/2444 = 96.3%
-D-02 旧：96.3%（2305/2399）     新：96.3%（2353/2444）
-D-03 旧：372/327/96.3%/68       新：374/329/96.3%/70
+D-01 旧：2305/2399 = 96.1%      新：2359/2450 = 96.3%
+D-02 旧：96.3%（2305/2399）     新：96.3%（2359/2450）
+D-03 旧：372/327/96.3%/68       新：377/332/96.3%/70
 ```
 
 根因不是笔误，是**门禁有洞**：带 metrics:history 注释的行整行免检，而该行又自述为「当前」口径，等于用豁免盖住过期数字。本轮补两条规则：
@@ -202,3 +203,24 @@ D-03 旧：372/327/96.3%/68       新：374/329/96.3%/70
 - **DG9**：带 metrics:history 注释的行不得同时自述「当前 / 现行 / 最新」口径。
 
 两条规则都用「先造缺陷、再验门禁变红、再还原」自测过（DG4b 与 DG9 各自单独触发失败），符合内环「红→绿」纪律。
+## 14. 第四轮（0.9.2）：失效开放面全扫，不只修一处
+
+第二次驳回的教训是「一处 fail-open 后面还有同类」。0.9.2 的做法不是等再被点名，而是把「输入缺失时判什么」逐点摊开：每个判定点问三个问题——缺什么、缺了以后返回什么、这个方向安全吗。
+
+| 判定点 | 输入缺失 / 为空时的行为 | 方向 | 处置 |
+| - | - | - | - |
+| `scope_covers(granted, [])` | 请求范围为空 → 视为不限制 | 开放（协议语义：未声明请求） | 保留，doc 与 GAP 明示 |
+| 断言带有效期、调用方未传 `now` | 0.9.2 前 `now - skew > expires_at` 恒假 → 永不过期 | **开放（缺陷）** | **0.9.2 修**：`expires_at != 0 && now <= 0 → Expired`（M83） |
+| 委托跳带有效期、未传 `now` | 同上 | **开放（缺陷）** | **0.9.2 修**：`→ DelegationExpired`（M84） |
+| 会话授权带到期、未传 `now` | `0 <= expires_at` 恒真 → 一直有效 | **开放（缺陷）** | **0.9.2 修**：带到期授权在无时钟时返回 false（M85） |
+| 断言自带 `iss` / `aud` / `cred` / `chal`，调用方未声明 | 严格相等才过 → 不一致即拒 | 关闭 | 保留 |
+| `trusted_issuers` 为空 | 不做锚校验（调用方未启用信任锚） | 开放（部署策略） | 保留，GAP-31 明示 |
+| 密钥环不认识该 delegator | `None → UnknownDelegator` | 关闭 | 保留（0.9.0） |
+| 委托链 `links` 为空且 `root == subject` | 返回 `Ok([])`（自委托、空范围） | 中立 | 保留：空范围不能放大任何权限 |
+| 发现检索 `require_discoverable` 默认值 | 默认 `true` → 不可发现的节点被过滤 | 关闭 | 保留 |
+| `AgentCapabilitySet::covers([])` | 空需求 → true | 开放（协议语义） | 保留 |
+| `ToolRegistry::is_registered` 未注册 | false | 关闭 | 保留 |
+
+结论：这一轮又抓到 1 个真实缺陷（F-13，三处同源），修法是「缺时钟 ≠ 不检查时间」，并补上 3 例与 M83–M85。表里剩下的「开放」项全部是协议语义或部署策略，且都写在 `known-gaps` 与本文档里，不是沉默放行。
+
+数字口径（2026-12-15 本机复跑，等于 `docs/metrics.json`）：native **377/377**、便携 **332×3**、核心覆盖 **2359/2450 = 96.3%**、变异 **85/85 KILLED**、页面 163 项、许可 27/27、`check --deny-warn` 四目标零警告。

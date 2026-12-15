@@ -362,8 +362,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M49",
     file: "aip/auth.mbt",
-    old_sub: "Some(expires_at) => expires_at == 0L || now <= expires_at",
-    new_sub: "Some(expires_at) => expires_at == 0L || now < expires_at",
+    old_sub: "      } else {\n        now <= expires_at\n      }",
+    new_sub: "      } else {\n        now < expires_at\n      }",
     desc: "session grant boundary shrunk by one tick",
   },
   {
@@ -565,8 +565,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M78",
     file: "aip/auth.mbt",
-    old_sub: "Some(expires_at) => expires_at == 0L || now <= expires_at",
-    new_sub: "Some(_) => true",
+    old_sub: "      } else {\n        now <= expires_at\n      }",
+    new_sub: "      } else {\n        true\n      }",
     desc: "session grant expiry ignored (expired authorization still accepted)",
   },
   {
@@ -596,6 +596,27 @@ let mutations : Array[Mutation] = [
     old_sub: "tool_input_param: @wire.json_object_field_strict(j, \"toolInputParam\"),",
     new_sub: "tool_input_param: Json::empty_object(),",
     desc: "Table 5 input param shape check removed (scalar accepted as empty object)",
+  },
+  {
+    id: "M83",
+    file: "registry/assertion.mbt",
+    old_sub: "if assertion.expires_at != 0L && now <= 0L {",
+    new_sub: "if assertion.expires_at != 0L && now < 0L {",
+    desc: "missing clock accepted as live (assertion with expiry never expires)",
+  },
+  {
+    id: "M84",
+    file: "registry/delegation.mbt",
+    old_sub: "if link.expires_at != 0L && now <= 0L {",
+    new_sub: "if link.expires_at != 0L && now < 0L {",
+    desc: "missing clock accepted as live (delegation hop with expiry never expires)",
+  },
+  {
+    id: "M85",
+    file: "aip/auth.mbt",
+    old_sub: "} else if now <= 0L {",
+    new_sub: "} else if now < 0L {",
+    desc: "session grant with expiry accepted without a clock",
   },
 ]
 
@@ -706,5 +727,3 @@ async fn main {
     )
   }
 }
-
-

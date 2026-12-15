@@ -132,6 +132,10 @@ fn check_link_body(
   if recomputed != link.claims {
     return Err(DelegationBadSignature)
   }
+  // 时钟缺省不得等于「永不过期」：带有效期的委托必须由调用方给出非零时钟。
+  if link.expires_at != 0L && now <= 0L {
+    return Err(DelegationExpired)
+  }
   if now - skew > link.expires_at {
     return Err(DelegationExpired)
   }

@@ -90,7 +90,7 @@ test "assertion: nonce advances per issuance so two live assertions never collid
       a,
       HsSigner::{ },
       "sess-h",
-      now=0L,
+      now=2L,
     ),
   )
   assert_true(
@@ -99,7 +99,7 @@ test "assertion: nonce advances per issuance so two live assertions never collid
       b,
       HsSigner::{ },
       "sess-h",
-      now=0L,
+      now=2L,
     ),
   )
   assert_eq(@registry.TokenRegistry::nonce_count(reg), 2)
@@ -297,7 +297,7 @@ test "assertion: nonce table purges expired entries without weakening replay gua
       a,
       HsSigner::{ },
       "sess-h",
-      now=0L,
+      now=2L,
     ),
   )
   assert_eq(@registry.TokenRegistry::nonce_count(reg), 1)
@@ -339,14 +339,14 @@ test "assertion: nonce table purges expired entries without weakening replay gua
     Err(Expired),
   )
   // 授权时的自动清理：第二枚断言的授权会把第一枚的过期 nonce 带走
-  let b = hs_issue(reg, urn)
+  let b = hs_issue(reg, urn, ttl=90L)
   assert_true(
     @registry.TokenRegistry::authorize_session(
       reg,
       b,
       HsSigner::{ },
       "sess-h",
-      now=0L,
+      now=11L,
     ),
   )
   assert_eq(@registry.TokenRegistry::nonce_count(reg), 1)
@@ -536,7 +536,36 @@ test "assertion: unbound assertions keep byte-identical @1 claims" {
       a,
       HsSigner::{ },
       "sess-h",
-      now=0L,
+      now=2L,
+    ),
+  )
+}
+
+///|
+/// 无时钟（`now` 取默认 0）不得等于「永不过期」：带有效期的断言在没有时钟时一律判 `Expired`，
+/// 给出时钟后同一断言照常通过。
+test "assertion: missing clock never means no expiry" {
+  let urn = "urn:agent:no-clock"
+  let reg = hs_registry(urn)
+  let a = hs_issue(reg, urn, ttl=10L)
+  assert_eq(
+    @registry.TokenRegistry::check_assertion(reg, a, HsSigner::{ }),
+    Err(Expired),
+  )
+  assert_false(
+    @registry.TokenRegistry::authorize_session(reg, a, HsSigner::{ }, "sess-h"),
+  )
+  assert_eq(
+    @registry.TokenRegistry::check_assertion(reg, a, HsSigner::{ }, now=2L),
+    Ok(()),
+  )
+  assert_true(
+    @registry.TokenRegistry::authorize_session(
+      reg,
+      a,
+      HsSigner::{ },
+      "sess-h",
+      now=2L,
     ),
   )
 }

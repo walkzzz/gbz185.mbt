@@ -449,3 +449,25 @@ test "delegation: 篡改覆盖串（改范围不改签名）被自洽校验拦�
     Ok(["cap:read"]),
   )
 }
+
+///|
+/// 无时钟不得等于「永不过期」：带有效期的委托链在没有时钟时判 `DelegationExpired`，
+/// 给出时钟后照常通过。
+test "delegation: missing clock never means no expiry" {
+  let links = dg_chain(["cap:read"])
+  let r = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    links,
+    DgSigner::{ },
+  )
+  assert_true(r is Err(@registry.DelegationExpired))
+  let ok = @registry.verify_delegation_chain(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    links,
+    DgSigner::{ },
+    now=1L,
+  )
+  assert_true(ok is Ok(_))
+}

@@ -388,6 +388,11 @@ pub fn TokenRegistry::check_assertion(
   if !scope_covers(assertion.scope, scope) {
     return Err(ScopeDenied)
   }
+  // 时钟缺省（`now` 未传，取默认 0）不得等价于「永不过期」：带有效期的断言必须由
+  // 调用方给出非零时钟，否则拒绝——忘记传时钟是配置错误，不是放行理由。
+  if assertion.expires_at != 0L && now <= 0L {
+    return Err(Expired)
+  }
   if now - skew > assertion.expires_at {
     return Err(Expired)
   }

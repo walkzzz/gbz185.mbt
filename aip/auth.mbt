@@ -62,7 +62,15 @@ pub fn AuthorizedSessions::is_granted(
 ) -> Bool {
   match self.granted.get(session_id) {
     None => false
-    Some(expires_at) => expires_at == 0L || now <= expires_at
+    Some(expires_at) =>
+      if expires_at == 0L {
+        true
+      } else if now <= 0L {
+        // 无时钟不放行「带到期时刻」的授权：忘记传 now 是配置错误，不是永久有效。
+        false
+      } else {
+        now <= expires_at
+      }
   }
 }
 

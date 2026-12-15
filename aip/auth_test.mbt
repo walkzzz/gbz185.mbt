@@ -24,6 +24,20 @@ test "authorized sessions: grant, revoke and expiry" {
 }
 
 ///|
+/// 无时钟（`now` 取默认 0）不得等于「永不过期」：带到期时刻的授权在没有时钟时一律拒绝，
+/// 不带到期的授权不受影响。
+test "authorized sessions: expiring grant requires a clock" {
+  let auth = @aip.AuthorizedSessions::new()
+  auth.grant("s1", expires_at=100L)
+  assert_false(auth.is_granted("s1"))
+  assert_true(auth.is_granted("s1", now=1L))
+  assert_true(auth.is_granted("s1", now=100L))
+  assert_false(auth.is_granted("s1", now=101L))
+  auth.grant("s2")
+  assert_true(auth.is_granted("s2"))
+}
+
+///|
 test "recv_authorized rejects before watermark advance, then accepts" {
   let session = @aip.AipSession::open("sess-auth", "urn:agent:a", "urn:agent:b")
   let out = session.send(Event, Json::empty_object()) catch { _ => panic() }
