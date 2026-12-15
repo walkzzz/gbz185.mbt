@@ -172,7 +172,7 @@ node scripts/check_licensing.mjs          # 期望 27/27
 native 测试 388/388；便携目标（js/wasm/wasm-gc）343/343；变异矩阵 94/94 KILLED（survived=0）；核心覆盖率 2375/2454 = 96.8%；CI 10 项门禁全绿（提交 a1c89e8，CI #116）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.10.0（build_status=success），仓库 tag v0.10.0，主分支最新提交 a1c89e8（CI #116 success）。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.10.0（build_status=success），仓库 tag v0.10.0；代码提交 `a1c89e8`（CI #116 success），其后仅文档钉号提交。
 复验：moon add walkzzz/gbz185.mbt@0.10.0；git clone 后 moon test --target native 期望 388/388，moon run scripts/mutation_test.mbtx 期望 94/94 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
