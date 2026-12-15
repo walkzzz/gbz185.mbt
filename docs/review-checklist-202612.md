@@ -79,7 +79,7 @@
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
-| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.9.6 提交 `eac8469`（CI #108）→ [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 因 `+73` 未对齐曾红，见审计 §15） |
+| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.9.7 提交 `66b76bd`（CI #110）→ [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 因 `+73` 未对齐曾红，见审计 §15） |
 
 覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
 
