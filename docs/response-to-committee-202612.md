@@ -145,3 +145,38 @@ node scripts/check_licensing.mjs          # 期望 27/27
 ```
 
 如仍有不满足之处，请指出具体条目，我按条整改并在同一仓库留痕。
+
+## 10. 可直接发送的回复正文（复制即用）
+
+> 若通过微信群或 MoonBit 小助手（moonbit_helper）回复，直接粘贴下面这段；若走邮件，主题用「gbz185.mbt 报名初审整改说明（0.9.4）」。
+
+```text
+老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
+
+两次初审意见都已修复并上线，逐条对应如下：
+
+一、2026-12-14 驳回：会话授权与委托链放行超出已授范围
+驳回点：registry/scope.mbt 在计算子范围时跳过“*”，只有 cap:read 的授权也能通过全部权限校验。
+处置：已改为 fail-closed——子集出现“*”时父集必须同样显式含“*”，否则判越权；断言校验、会话授权、委托链校验三个入口共用这一判定，不再有绕过口。
+证据：registry/scope.mbt 的 scope_subset 与三处调用点，配套回归测试（scope 12/12）+ 变异点守护。
+
+二、2026-12-11 驳回：凭证验证占位实现
+处置：占位路径已删除，未实现的校验一律拒绝（不再「通过」）；验签、过期、吊销均走真实判定。
+证据：registry/assertion.mbt 的 check_assertion 与 AuthorizedSessions::is_granted 的拒绝分支均有负例测试。
+
+三、同批自查消解的 13 项缺陷（F-01~F-13）
+含：委托链每跳公钥未绑定（新增 DelegationKeyRing / verify_delegation_chain_bound，缺钥判 UnknownDelegator）、时钟缺省被当成永不过期、注销后重注册使旧断言复活、审计链被截尾无人察觉等。
+本版（0.9.4）专门补了 6 类「只在拒绝时执行」的分支测试——未注册主体、已吊销主体、验签失败、审计链截尾等，保证防线不是纸面上的。
+
+四、工程证据（本机与 CI 实跑，2026-12-15）
+native 测试 384/384；便携目标（js/wasm/wasm-gc）339/339；变异矩阵 90/90 KILLED（survived=0）；核心覆盖率 2370/2450 = 96.7%；CI 10 项门禁全绿（提交 63f9bde，CI #103）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG9 全绿。
+
+五、发布与复现
+mooncakes 已发布 walkzzz/gbz185.mbt@0.9.4（build_status=success），仓库 tag v0.9.4，主分支最新提交 2b51926。
+复验：moon add walkzzz/gbz185.mbt@0.9.4；git clone 后 moon test --target native 期望 384/384，moon run scripts/mutation_test.mbtx 期望 90/90 KILLED。
+
+六、未兑现的边界（主动登记，不掩饰）
+macOS 原生 job 因托管 runner 连续未分配改为按需触发，不纳入常绿承诺；transport_async 与 sm 为 native-only，不进便携目标；这些均记在 docs/known-gaps.md（GAP 台账），未在 README 写成已实现能力。
+
+详细整改过程见仓库 docs/response-to-committee-202612.md（本信）、docs/review-checklist-202612.md（逐条自查表）、docs/test-audit-20261214.md（按测试系统理论做的审计：缺陷台账、攻击面矩阵、门禁表、残余风险）。若仍有不满足之处，请指出具体条目，我按条整改并在同一仓库留痕，谢谢。
+```
