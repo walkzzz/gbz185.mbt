@@ -1,6 +1,6 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
@@ -107,6 +107,14 @@
 - ✅ 旧 `verify_delegation_chain` 保留为兼容路径（单钥验全链），语义边界写进 `security.md` 与 `known-gaps` GAP-31；
 - ✅ 变异 70 → 72：M71（缺钥降级为放行）、M72（每跳绑定塌缩为根钥）——全 KILLED；
 - ✅ 实测：native 374/374、portable 329/329、核心覆盖 2353/2444 = 96.3%（`registry/delegation.mbt` 26/32 → 45/52）。
+
+## 0.9.1 — 变异矩阵扩容（2026-12-15，已完成）
+
+GAP-29 的残留是「变异只打在 25 个源文件上」。本版把矩阵扩到会话授权、工具表约束与 wire 严格性三类最容易回归的地方，不新增测试、只补变异点。
+
+- ✅ `scripts/mutation_test.mbtx` 纳入 `tooling/toolcall.mbt`、`wire/helpers.mbt`（`aip/auth.mbt` 原已在册），覆盖 28 个源文件；
+- ✅ 新增 M73–M82：wire 整值性 / 必需数组 / 可选对象严格性；会话授权门禁 / 撤销 / 到期；表 1 输出完备性 / 表 4 `validate` / 未知 `requestType` / 表 5 输入形状；
+- ✅ 实测 **82/82 KILLED、survived=0**，10 个新点全部由既有用例杀死（测试计数不变：native 374 / portable 329）。
 
 ## 1.0 — 稳定化条件
 

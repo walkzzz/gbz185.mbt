@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告（0.8.2）
 
-> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -115,7 +115,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（70 点，全部 KILLED）
+## 3. 变异测试（82 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -192,7 +192,18 @@ moon coverage report -f full_summary
 | M71 | 密钥环查不到该跳 delegator 时降级为放行（`None => Ok(())`） | registry/delegation | KILLED |
 | M72 | 每跳公钥绑定塌缩为根钥（`keys.verify_hop(root, …)`，一把钥匙验全链） | registry/delegation | KILLED |
 
-**结果：killed=72 / survived=0（击杀率 100%）**；基线恢复后 374/374 绿（2026-12-14；M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。
+| M73 | `reject_fractional` 整体性守卫关掉（小数被当整数接受） | wire/helpers | KILLED |
+| M74 | 必需字符串数组缺失时返回空数组（缺字段被当空） | wire/helpers | KILLED |
+| M75 | 可选对象存在时接受非对象值 | wire/helpers | KILLED |
+| M76 | 会话授权跳过范围门禁（`authorize_session` 恒放行） | aip/auth | KILLED |
+| M77 | `revoke` 变 no-op（撤销不生效） | aip/auth | KILLED |
+| M78 | 到期判定忽略 `now`（过期凭证永不过期） | aip/auth | KILLED |
+| M79 | 表 1 输出参数完备性接受非对象 | tooling/toolcall | KILLED |
+| M80 | 表 4 `validate` 恒真 | tooling/toolcall | KILLED |
+| M81 | 未知 `requestType` 回落 RequestList | tooling/toolcall | KILLED |
+| M82 | 表 5 输入参数形状检查取消 | tooling/toolcall | KILLED |
+
+**结果：killed=82 / survived=0（击杀率 100%）**；基线恢复后 374/374 绿（2026-12-14；M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 
@@ -257,6 +268,6 @@ moon coverage report -f full_summary
 ## 7. 结论
 
 - 374/374（native）、329/329（js / wasm / wasm-gc）全绿；四目标 `--deny-warn` 零警告（2026-12-14）。
-- 覆盖率（0.8.2，逐包求和）：核心包 **2353/2444 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**（0.8.2 起），`registry/assertion.mbt` **120/130 = 92.3%**；变异 **72/72 KILLED**；29 条证明义务全部机器证明（CI prove job，2026-12-11）。
+- 覆盖率（0.8.2，逐包求和）：核心包 **2353/2444 = 96.3%**；`registry/scope.mbt` **12/12 = 100.0%**（0.8.2 起），`registry/assertion.mbt` **120/130 = 92.3%**；变异 **82/82 KILLED**；29 条证明义务全部机器证明（CI prove job，2026-12-11）。
 - 历史口径：0.7.3 整仓 84.2%（2439/2895，含 92.4% 排除 playground）、0.6.1 分步 96.8%（2010/2076）、基线 91.8%（811/883）。<!-- metrics:history 0.7.3 -->
 - 0.2.0 为纯增量版本（11 项新 API + 等价优化），无破坏性变更；0.3.0 含破坏性变更（`ToolDescriptor` 字段扩展、`RegistryEvent` 变体签名、`fanout` 发送者排除，见 CHANGELOG）；0.4.0 为全面加固版本（wire 严格性三分型、接收面校验、确定性输出、AIC 耗尽防护，均为加法或收紧，见 CHANGELOG）；0.5.0 新增 MQ 分发（`MqBroker`，含 1 处破坏性加法 `AipError::Mq`，见 [migration.md](migration.md) §8）与国密 sm 包（SM2/SM3/SM4，纯加法新包，native-only）；0.6.0 为控制回路增强层（`control/`，纯加法新包，**非 GB/Z 185 条文**，明确标注为受约束的工程增强层）。

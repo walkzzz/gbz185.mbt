@@ -2,6 +2,24 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.1] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.1`），tag `v0.9.1`。代码零改动，只扩变异矩阵与同步文档。
+
+### Changed
+
+- **变异矩阵扩容（GAP-29 收窄）**：`scripts/mutation_test.mbtx` 纳入 `tooling/toolcall.mbt`、`wire/helpers.mbt`，
+  覆盖源文件 25 → 28；新增 M73–M82 共 10 点：
+  - wire：`reject_fractional` 整值性守卫、必需字符串数组缺失即报错、可选对象非对象即报错；
+  - `aip/auth`：会话授权范围门禁、`revoke` 生效、到期判定；
+  - `tooling/toolcall`：表 1 输出参数完备性、表 4 `validate` 判定、未知 `requestType` 拒绝、表 5 输入形状。
+- 实测 **82/82 KILLED、survived=0**；10 个新点全部由既有用例杀死，测试计数不变（native 374 / portable 329）。
+
+### Docs
+
+- 全部活文档数字同步到 82 点；`TEST_REPORT` §3 补齐 M73–M82 行；`known-gaps` GAP-29 改写为「0.9.1 收窄」，
+  并列出仍未覆盖的边界（编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间、工具表其余约束）。
+
 ## [0.9.0] - 2026-12-14
 
 > 已发布：2026-12-14 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.0`），tag `v0.9.0`。驳回意见的同一方向（授权与委托链不得放行超出已授范围）从**范围代数**延伸到**签名主体**。

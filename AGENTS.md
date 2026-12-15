@@ -59,7 +59,7 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/gbz185.mbt && ~/.moon/bin/moon pr
 - 函数值字段调用必须括号：`(entry.handler)(inv)`。
 - 注释纪律：中英双语 doc 只写非自明语义，禁止零价值注释。
 - 文档即实现：任何协议语义变更先改 `docs/TEST_REPORT.md` 对应节，再动实现。
-- 变异基线：`scripts/mutation_test.mbtx` 72 变异点全 KILLED（击杀率 100%）是回归红线（判据为显式 `--target native`——本工具链裸 `moon test` 默认便携目标，不含 native-only 包）；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
+- 变异基线：`scripts/mutation_test.mbtx` 82 变异点全 KILLED（击杀率 100%）是回归红线（判据为显式 `--target native`——本工具链裸 `moon test` 默认便携目标，不含 native-only 包）；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
 - 已知边界见 `docs/known-gaps.md`（真话台账），README 只写能力不写尚未兑现的承诺。
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（ull_summary），排除 transport_async/playground/examples；数字只改 docs/metrics.json，其余文档引用它，由 check_docs.mjs 校验（DG2–DG5）。

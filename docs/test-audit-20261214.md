@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.9.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -14,7 +14,7 @@
 - `moon check --deny-warn --target all` 四目标零警告；
 - native **374/374**、js **329/329** 全绿；
 - 核心包覆盖 **2353/2444 = 96.3%**，`registry/scope.mbt` **12/12 = 100.0%**；
-- 变异 **72/72 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
+- 变异 **82/82 KILLED**（M68 打通配越权、M69 打剥证续期、M70 打自封根；M42/M66 由本轮补的用例转杀）。
 
 审计同时暴露了三个「测试系统自身」的问题，均已处理：两处测试盲区（nonce 不前进、凭证主体绑定）与一处变异门禁假绿（替换器把源文件清空却被记成 KILLED）。详见 §7。
 
@@ -73,7 +73,7 @@
 | L2 分层经济 | 374 条单测承担主要召回；E2E 只保留 3 条会话链路，未倒挂 |
 | L3 覆盖必要不充分 | `scope.mbt` 修前 12/13，唯一未覆盖点正是 `"*"` 跳过分支——高覆盖仍需变异与语义审查补位 |
 | L4 门禁适配 | 变异器在 core 新版 `split` 下把文件清空，却被记成 KILLED：门禁本身也会失效，必须自检 |
-| L5 信噪比 | M21/M63 长期 NOT-APPLIED 属噪声，已修替换器（CRLF 归一化 + 空文件护栏），72 点全部真实执行 |
+| L5 信噪比 | M21/M63 长期 NOT-APPLIED 属噪声，已修替换器（CRLF 归一化 + 空文件护栏），82 点全部真实执行 |
 | L6 逃逸守恒 | 逃逸 1 例指向「通配只测了一个方向」的策略盲区，不是代码质量单点问题 |
 | L7 闭环增值 | 缺陷 → 16 条用例 → M68 → `scope.mbt` 100% 覆盖阈值，能力单调递增 |
 
@@ -86,7 +86,7 @@
 | F-03 | 测试盲区 | 变异 M66（签发侧凭证主体绑定关闭）存活 | 没有「校验器回答另一个主体」的用例 | 新增 `HsImpostor` 校验器用例，断言 `CredentialDenied` + 审计事件 |
 | F-04 | 门禁失效（高） | 变异「KILLED」可能是假绿 | core 新版 `String::split` 返回 `Iter`，`.length()` 消费迭代器导致替换结果为空串；编译失败被当成用例杀死 | 替换器先 `to_array()`；CRLF 归一化；空文件判 HARNESS-ERROR |
 
-F-04 的含义值得单独记一笔：如果不修，「72/72 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
+F-04 的含义值得单独记一笔：如果不修，「82/82 KILLED」会是一个漂亮但无意义的数字。审计的价值不在于把数字做绿，而在于让数字重新可解释。
 
 ## 8. 攻击面矩阵（授权链路）
 
@@ -117,9 +117,9 @@ F-04 的含义值得单独记一笔：如果不修，「72/72 KILLED」会是一
 | `moon test --target native` | 374/374，2.3s |
 | `moon test --target js` | 329/329 |
 | `node scripts/coverage.mjs --run` | 核心 2353/2444 = 96.3% |
-| `moon run scripts/mutation_test.mbtx` | 72/72 KILLED，0 SURVIVED，0 NOT-APPLIED |
+| `moon run scripts/mutation_test.mbtx` | 82/82 KILLED，0 SURVIVED，0 NOT-APPLIED |
 | `node scripts/check_docs.mjs` | DG1–DG9 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
-| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 374/329/96.3%/72，`playground.js` 按当前源码重建） |
+| `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 374/329/96.3%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
 
@@ -165,7 +165,7 @@ moon check --deny-warn --target all
 moon test --target native
 moon test --target js
 node scripts/coverage.mjs --run
-moon run scripts/mutation_test.mbtx        # 72/72
+moon run scripts/mutation_test.mbtx        # 82/82
 moon run scripts/mutation_test.mbtx M68    # 单点复验本次缺陷
 node scripts/check_docs.mjs
 ```

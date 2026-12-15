@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.9.0",
-  "published": "0.9.0",
+  "version": "0.9.1",
+  "published": "0.9.1",
   "date": "2026-12-14",
   "tests": {
     "native": 374,
@@ -15,8 +15,8 @@
     "proved": 29
   },
   "mutation": {
-    "total": 72,
-    "killed": 72
+    "total": 82,
+    "killed": 82
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",

@@ -527,6 +527,76 @@ let mutations : Array[Mutation] = [
     new_sub: "match keys.verify_hop(root, link.claims, link.mac) {",
     desc: "per-hop key binding collapsed to root key (one key verifies whole chain)",
   },
+  {
+    id: "M73",
+    file: "wire/helpers.mbt",
+    old_sub: "if n >= -9007199254740992.0 && n <= 9007199254740992.0 && n != i.to_double() {",
+    new_sub: "if false {",
+    desc: "fractional integrality guard removed (1.9 silently truncated to 1)",
+  },
+  {
+    id: "M74",
+    file: "wire/helpers.mbt",
+    old_sub: "        Some(_) => raise BadType(key, \"array\")\n        None => raise MissingField(key)\n      }\n    _ => raise BadType(key, \"object\")\n  }\n}\n\n///|\n/// 整值性判定",
+    new_sub: "        Some(_) => raise BadType(key, \"array\")\n        None => []\n      }\n    _ => raise BadType(key, \"object\")\n  }\n}\n\n///|\n/// 整值性判定",
+    desc: "required string array accepts absence (missing list reads as empty)",
+  },
+  {
+    id: "M75",
+    file: "wire/helpers.mbt",
+    old_sub: "            Object(_) => Some(v)\n            Null => None\n            _ => raise BadType(key, \"object\")",
+    new_sub: "            Object(_) => Some(v)\n            Null => None\n            _ => Some(v)",
+    desc: "optional object field accepts non-object values when present",
+  },
+  {
+    id: "M76",
+    file: "aip/auth.mbt",
+    old_sub: "if !authorizer.authorize(self.session_id, now) {",
+    new_sub: "if false {",
+    desc: "session authorization gate removed (unauthorized recv accepted)",
+  },
+  {
+    id: "M77",
+    file: "aip/auth.mbt",
+    old_sub: ") -> Unit {\n  let _ = self.granted.remove(session_id)\n}",
+    new_sub: ") -> Unit {\n  let _ = session_id\n}",
+    desc: "revoke becomes a no-op (authorization survives revocation)",
+  },
+  {
+    id: "M78",
+    file: "aip/auth.mbt",
+    old_sub: "Some(expires_at) => expires_at == 0L || now <= expires_at",
+    new_sub: "Some(_) => true",
+    desc: "session grant expiry ignored (expired authorization still accepted)",
+  },
+  {
+    id: "M79",
+    file: "tooling/toolcall.mbt",
+    old_sub: "Some(Object(_)) => true",
+    new_sub: "Some(_) => true",
+    desc: "Table 1 output param completeness accepts non-object",
+  },
+  {
+    id: "M80",
+    file: "tooling/toolcall.mbt",
+    old_sub: "self.sync_type is UpdateList",
+    new_sub: "true",
+    desc: "Table 4 constraint dropped (update payload with syncType 1 accepted)",
+  },
+  {
+    id: "M81",
+    file: "tooling/toolcall.mbt",
+    old_sub: "1L => Some(RequestList)\n    2L => Some(UpdateList)\n    _ => None",
+    new_sub: "1L => Some(RequestList)\n    2L => Some(UpdateList)\n    _ => Some(RequestList)",
+    desc: "unknown requestType falls back to RequestList instead of rejection",
+  },
+  {
+    id: "M82",
+    file: "tooling/toolcall.mbt",
+    old_sub: "tool_input_param: @wire.json_object_field_strict(j, \"toolInputParam\"),",
+    new_sub: "tool_input_param: Json::empty_object(),",
+    desc: "Table 5 input param shape check removed (scalar accepted as empty object)",
+  },
 ]
 
 ///|
@@ -572,7 +642,7 @@ async fn main {
     "tooling/tooling.mbt", "control/card.mbt", "control/budget.mbt", "control/retry.mbt",
     "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
     "sm/errors.mbt", "registry/audit.mbt", "registry/delegation.mbt", "registry/scope.mbt",
-    "registry/challenge.mbt",
+    "registry/challenge.mbt", "tooling/toolcall.mbt", "wire/helpers.mbt",
   ]
   let sources : Map[String, String] = Map([])
   for f in files {
