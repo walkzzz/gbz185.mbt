@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.9.6】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.7】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -118,7 +118,7 @@ F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一
 | `moon test --target js` | 332/332 | <!-- metrics:history 0.8.2 -->
 | `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% | <!-- metrics:history 0.8.2 -->
 | `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED | <!-- metrics:history 0.8.2 -->
-| `node scripts/check_docs.mjs` | DG1–DG14 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
+| `node scripts/check_docs.mjs` | DG1–DG16 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
 | `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/96.7%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
@@ -271,6 +271,7 @@ D-03 旧：372/327/96.7%/68       新：377/332/96.7%/70
 | 6 | 根目录文档（AGENTS/CONTRIBUTING/SECURITY…）完全不在数字检查范围 | 范围漏洞：最常被读的文档反而免检 | 探针列出 8 份未入检 | 范围扩到 37 份 |
 | 7 | 文档引用的代码路径（`scripts/x.mjs`、`pkg/x.mbt`）改名后无人发现 | 评审照命令跑第一步就 File not found | 84 处引用被校验；顺带暴露规则自身的 `.mbtx` 截断误报 | DG13 |
 | 8 | 文档教的 `moon check --deny-warn` 与 CI 参数不一致 | 读者本机绿、CI 同码红（run #100 真因） | 全仓 26 处缺 `--warn-list +73` | DG14 |
+| 9 | 缺陷计数散落在正文，没人核对台账 | 数字可算而不可验 | `review-checklist` 里有一处计数未标范围，语义悬空 | DG15 |
 
 结论：**门禁的「通过」只有在规则真的会失败时才有意义**。新增规则逐条做了负例（写坏→红→复原），并把「每轮新增规则必须带负例」写进治理文档，避免再出现「加规则但不生效」。
 

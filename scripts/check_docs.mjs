@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG14）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG16）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -26,6 +26,8 @@
  *   DG12 变异点数散文：X 个变异点 / 变异矩阵（X 点）等写法 == metrics.mutation.total
  *   DG13 代码路径引用：文档写成路径的 pkg/x.mbt、scripts/x.mjs（含代码块内未加反引号的）必须存在
  *   DG14 门禁命令口径：文档里的 moon check ... --deny-warn 必须带 --warn-list +73（与 CI 同口径）
+ *   DG15 缺陷计数：范围式「N 项缺陷（F-a~F-b）」的 N 必须等于范围长度；裸「N 项缺陷」必须等于
+ *        metrics.defects.total（台账登记数，新增缺陷先登记再改数）
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -311,6 +313,65 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     });
   }
   if (!results.some((r) => r.id === 'DG14' && !r.ok)) pass('DG14', `${checked} 处门禁命令`, '与 CI 同口径');
+}
+
+/* ---------- DG15 缺陷计数与台账一致 ---------- */
+{
+  // 「9 项缺陷（F-05~F-13）」这类句子里的 9 是算出来的，不是记出来的：
+  // 范围长度必须自洽，且不带范围的「N 项缺陷」必须等于 metrics.defects.total。
+  const D = METRICS.defects;
+  let checked = 0;
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (!/项(?:审计)?缺陷|F-\d\d\s*[~～]\s*F-\d\d/.test(line)) return;
+      if (HISTORY_RE.test(line)) return;
+      const at = `${rel(p)}:${i + 1}`;
+      // R1：范围 + 数量 → 数量必须等于范围长度（F-a ~ F-b 共 b-a+1 条）
+      const range = line.match(/F-(\d\d)\s*[~～]\s*F-(\d\d)/);
+      if (range) {
+        const span = Math.abs(+range[2] - +range[1]) + 1;
+        const cnt = line.match(/(\d+)\s*项/);
+        if (cnt) {
+          checked++;
+          if (+cnt[1] !== span) fail('DG15', at, `「${cnt[1]} 项」与范围 ${range[0]}（${span} 条）不符`);
+        }
+        return;
+      }
+      // R2：不带范围的「N 项缺陷」= 台账总数
+      for (const m of line.matchAll(/(\d+)\s*项(?:审计)?缺陷/g)) {
+        checked++;
+        if (+m[1] !== D.total) fail('DG15', at, `${m[0]}，台账 metrics.defects.total=${D.total}`);
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG15' && !r.ok)) pass('DG15', `${checked} 处缺陷计数`, `与台账 ${D.total} 条一致`);
+}
+
+/* ---------- DG16 门禁编号范围自洽 ---------- */
+{
+  // 「门禁 DG1–DGn」是对门禁本身的断言，而它自己从来没有门禁：
+  // docs/README.md 曾把 DG1–DG16 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
+  // 这里以本脚本自身实现的 DG 编号为唯一事实源，任何范围上限都必须等于实测最大编号。
+  const self = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  const ids = [...self.matchAll(/['"](DG\d+)['"]/g)].map((m) => +m[1].slice(2));
+  const maxId = Math.max(...ids);
+  let checked = 0;
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (HISTORY_RE.test(line)) return;
+      for (const m of line.matchAll(/DG1\s*[–~—-]\s*DG(\d+)/g)) {
+        checked++;
+        if (+m[1] !== maxId) fail('DG16', `${rel(p)}:${i + 1}`, `写作 ${m[0]}，实际实现到 DG${maxId}`);
+      }
+    });
+  }
+  // 自检：脚本自己若声明了范围，也必须与实测一致（防止头注释再次落后于实现）
+  for (const m of self.matchAll(/DG1\s*[–~—-]\s*DG(\d+)/g)) {
+    if (+m[1] !== maxId) fail('DG16', 'scripts/check_docs.mjs', `头注释写作 ${m[0]}，实际实现到 DG${maxId}`);
+  }
+  if (!results.some((r) => r.id === 'DG16' && !r.ok)) pass('DG16', `${checked} 处门禁范围声称`, `一致到 DG${maxId}`);
 }
 
 /* ---------- DG7 状态标注 ---------- */

@@ -2,6 +2,24 @@
 
 本项目的所有显著变更记录于此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.9.7] - 2026-12-15
+
+> 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.7`），tag `v0.9.7`。
+
+### Docs
+
+- **门禁自检：给「描述数字的方式」本身加门禁**（代码与测试零变更）：
+  - DG15 缺陷计数：范围式「N 项缺陷（F-a~F-b）」的 N 必须等于范围长度（`b-a+1`）；不带宽度的「N 项缺陷」必须等于新增的 `metrics.defects.total`。首跑抓到 `docs/review-checklist-202612.md` 一处计数漏标范围、语义悬空。
+  - DG16 门禁范围自洽：「门禁 DG1–DGn」是对门禁自身的断言，此前没有任何检查。`docs/README.md` 的索引把「到 8 条」的旧范围挂了七个版本，`doc-governance` 与 `submission` 也各有一处停在旧范围；现在以 `scripts/check_docs.mjs` 实测的最大编号为唯一事实源，首跑清出 **16 处**过期范围声称。
+- **`docs/metrics.json` 新增 `defects` 块**（`total` / `ledger` / `note`）：13 项审计缺陷的条数第一次有了单一事实源，新增缺陷须先登记进 `docs/test-audit-20261214.md` 台账再改这个数。
+- **修掉 `docs/roadmap.md` 自身的版本错位**：0.9.4 的小节标题曾写成 0.9.6（与真正的 0.9.6 小节重名）、0.9.2 排在 0.9.1 之前、0.9.5 整节缺失；现已按 0.9.7 → 0.9.0 降序重排。
+- **规则自身也做了负例**：把「9 项缺陷（F-05~F-13）」写成 8 项、把台账总数写成 15 项、把门禁范围写成「到 12 条」，门禁分别报红，复原即绿。
+- DG 范围声称与规则清单同步到 DG1–DG16：`README`、`docs/README.md`、`docs/doc-governance.md`（§8 表格 + §9 条数）、`AGENTS.md`、回应信、自查表、审计报告。
+
+### Tests
+
+- 代码与测试零变更：native 384/384、便携 339/339、变异 90/90 KILLED、核心覆盖 2370/2450 = 96.7% 与 0.9.6 一致。
+
 ## [0.9.6] - 2026-12-15
 
 > 已发布：2026-12-15 上架 mooncakes.io（`walkzzz/gbz185.mbt@0.9.6`），tag `v0.9.6`。

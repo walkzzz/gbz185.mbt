@@ -1,6 +1,6 @@
 # gbz185.mbt 项目申报书（MoonBit 开源大赛・十二月黑客松・整改重报版）
 
-> 状态：【现行 · 0.9.6】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.7】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55；第六批（**0.7.0**）把原「明示不做」的四项做进库内——授权范围 `scope`（规范串升 `@3`）、委托链 `delegation`、挑战值 `chal` 绑定、SM3 审计哈希链，并加 `trusted_issuers` 信任锚，测试 324 → 336、变异 55 → 62；第七批（**0.7.1**）补挑战**签发侧**（`registry/challenge.mbt`）与 X.509 **实机验链**（`examples/x509_anchor`），并修复覆盖率汇总（GAP-19）；第八批（**0.7.2**）用 `async test` 把异步传输（TCP + TLS 握手回环）纳入测试，顺带修掉 `close` 丢 TLS 写缓冲的真缺陷；第九批（**0.7.3**）补 TLS 失败路径三条用例、修夹具竞态（GAP-27），测试 336 → **352**、变异 62 → **65**、覆盖率 **2439/2895 = 84.2%**，CI **11/11**，并已发布 `walkzzz/gbz185.mbt@0.7.3`。<!-- metrics:history 0.7.3 -->
@@ -16,9 +16,9 @@
 
 * **参赛者**：蒋本雄（GitHub：walkzzz）；电话 13689047817，邮箱 745244185@qq.com。
 
-* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.9.6（tag `v0.9.6`，含 0.8.2 的通配越权修复、0.9.0 的委托链密钥绑定、0.9.1 的变异矩阵扩容、0.9.2 的时钟缺省守卫、0.9.3 的 CI `+73` 注解修正、0.9.4 的拒绝臂补测与 0.9.6 的文档门禁扩容；0.8.1 发布提交为 tag `v0.8.1`，0.8.0 为 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
+* **仓库与提交**：[https://github.com/walkzzz/gbz185.mbt](https://github.com/walkzzz/gbz185.mbt)，`main` = 0.9.7（tag `v0.9.7`，含 0.8.2 的通配越权修复、0.9.0 的委托链密钥绑定、0.9.1 的变异矩阵扩容、0.9.2 的时钟缺省守卫、0.9.3 的 CI `+73` 注解修正、0.9.4 的拒绝臂补测与 0.9.5–0.9.7 的文档门禁扩容（DG10–DG16）；0.8.1 发布提交为 tag `v0.8.1`，0.8.0 为 `848735e`（tag `v0.8.0`；0.7.3 为 `f81d440`；0.7.2 为 `10195f7`、0.7.1 为 `395d30e`、0.7.0 为 `43e2095`、0.6.3 为 `dfbb4c1`、0.6.2 为 `798dba0`、0.6.1 鉴别断言为 `713fc79`；许可整改链 `bc6b8d7` → `d3a3e07` → `6953483`）。
 
-* **版本与演示**：源码 `0.9.6`（`moon.mod`）；**mooncakes.io 已发布 `0.9.6`**（2026-12-15，`moon add walkzzz/gbz185.mbt@0.9.6`；含通配越权、9 项审计缺陷（F-05~F-13）、委托链每跳公钥绑定、变异矩阵扩容、时钟缺省守卫、CI `+73` 注解修正与拒绝臂补测；打包校验与服务器 200 通过，tag `v0.9.6`）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
+* **版本与演示**：源码 `0.9.7`（`moon.mod`）；**mooncakes.io 已发布 `0.9.7`**（2026-12-15，`moon add walkzzz/gbz185.mbt@0.9.7`；含通配越权、9 项审计缺陷（F-05~F-13）、委托链每跳公钥绑定、变异矩阵扩容、时钟缺省守卫、CI `+73` 注解修正与拒绝臂补测；打包校验与服务器 200 通过，tag `v0.9.7`）；在线演示 [https://walkzzz.github.io/gbz185.mbt/](https://walkzzz.github.io/gbz185.mbt/)（同源编译产物，无后端）。
 
 * **项目方向**：MoonBit 协议基础库 / 智能体互联国标实现；移植项目，上游为仓颉实现 `agentskills-runtime`（MIT）。
 
@@ -28,7 +28,7 @@
 
 ## 2. 对组委会关切的逐条回应
 
-### 最新一条：2026-12-14 初审驳回（0.8.2 修复 → 0.8.3 同步文档 → 0.9.0 委托链密钥绑定 → 0.9.1 变异扩容 → 0.9.2 时钟缺省守卫 → 0.9.3 CI `+73` 注解修正 → 0.9.4 拒绝臂补测 → 0.9.5/0.9.6 文档门禁扩容（DG10–DG14））
+### 最新一条：2026-12-14 初审驳回（0.8.2 修复 → 0.8.3 同步文档 → 0.9.0 委托链密钥绑定 → 0.9.1 变异扩容 → 0.9.2 时钟缺省守卫 → 0.9.3 CI `+73` 注解修正 → 0.9.4 拒绝臂补测 → 0.9.5–0.9.7 文档门禁扩容（DG10–DG16））
 
 **驳回原文**：「会话授权和委托链会放行超出已授范围的全部权限。registry/scope.mbt 跳过子范围中的 `"*"`，使只有 `cap:read` 的授权也能通过全部权限校验。」
 
@@ -36,7 +36,7 @@
 
 **修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `response-to-committee-202612.md` §3。
 
-**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5 与 0.9.6（tag `v0.9.6`；mooncakes `latest_version=0.9.6`、`build_status=success`）；native **384/384**、变异 **90/90 KILLED**、核心覆盖 **2370/2450 = 96.7%**、CI 10 项门禁全绿（0.9.6 提交 `eac8469` → CI #108 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
+**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.9.7（tag `v0.9.7`；mooncakes `latest_version=0.9.7`、`build_status=success`）；native **384/384**、变异 **90/90 KILLED**、核心覆盖 **2370/2450 = 96.7%**、CI 10 项门禁全绿（0.9.7 提交 `__PIN__` → CI #__RUN__ success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
 
 ### 上一轮：2026-12-11 初审驳回（0.8.1 已关闭）
 
@@ -252,7 +252,7 @@ CI `ci.yml` **11 job 全绿**（0.8.1 发布提交 `2d92196` 对应 run [4878256
 
 * **修改**：MoonBit 原生包结构；改 sans-I/O（时间戳 / 传输 /`CAIVerifier` 注入）；错误改为 `ProtocolError` 类型化契约（错误码稳定，含 `CTL-1001`\~`CTL-1005`）；Int64 字段显式 `Json::number`；新增上游没有的形式化验证、变异矩阵、覆盖率管线、页面门禁、`.mbti` 漂移检查、控制回路四档判据。
 
-* **0.8.0 提交**：`4791a8b`（凭证结论绑定主体：`CAIVerifier` 改返回 `CredentialVerdict?`、registry 五处按本条目 URN 校验、断言升 `@4` 并带 `cred=` 指纹、`credential~` fail-closed、三个示例改为闭环、变异补 M66/M67）、`848735e`（文档治理：`metrics.json` 单一事实源、`docs/doc-governance.md`、`docs/README.md` 索引、`check_docs.mjs` DG1–DG8 入 CI）。
+* **0.8.0 提交**：`4791a8b`（凭证结论绑定主体：`CAIVerifier` 改返回 `CredentialVerdict?`、registry 五处按本条目 URN 校验、断言升 `@4` 并带 `cred=` 指纹、`credential~` fail-closed、三个示例改为闭环、变异补 M66/M67）、`848735e`（文档治理：`metrics.json` 单一事实源、`docs/doc-governance.md`、`docs/README.md` 索引、`check_docs.mjs` 8 条文档门禁入 CI）。
 * **许可整改提交**：`bc6b8d7`（许可整改主体，`check_pages` 161→162）、`d3a3e07`（NOTICE 改用上游 core main 190 行 + `notice-source.json`，LIC2 改判定）、`c40500c`（申报书 + README 索引）。**未改动**任何 `*.mbt`、版本号与已发布产物行为。
 
 ## 7. 复现

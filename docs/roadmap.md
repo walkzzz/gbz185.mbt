@@ -1,11 +1,29 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.9.6】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.9.7】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
-## 0.9.6 — 文档门禁扩到 DG1–DG12（2026-12-15）
+## 0.9.7 — 门禁自检：缺陷计数与门禁范围（2026-12-15）
+
+第三轮「审门禁本身」：前两轮补的是「数字有没有被查」，这一轮补的是「数字的描述方式本身有没有被查」。
+
+- ✅ DG15 缺陷计数：范围式「N 项缺陷（F-a~F-b）」的 N 必须等于范围长度；不带宽度的「N 项缺陷」必须等于 `metrics.defects.total`（13，台账 `docs/test-audit-20261214.md`）。首跑抓到 `review-checklist` 一处漏标范围的计数。
+- ✅ DG16 门禁范围自洽：「门禁 DG1–DGn」是对门禁自身的断言，此前无任何检查——`docs/README.md` 的索引把「实现到 8 条」的旧范围挂了七个版本、`doc-governance` 与 `submission` 也各有一处停在旧范围。现在以 `check_docs.mjs` 实测的最大编号为唯一事实源，首跑清出 **16 处**过期范围声称。
+- ✅ 新增 `metrics.defects` 块（total / ledger / note），缺陷总数第一次有了单一事实源。
+- ✅ 两条新规则均做负例：把「9 项缺陷（F-05~F-13）」写成 8 项、把台账数写成 15 项、把门禁范围写成「到 12 条」，门禁分别报红后复原。
+- ✅ 顺带修掉 `docs/roadmap.md` 自身的版本错位：0.9.4 的小节标题曾写成 0.9.6（与真正的 0.9.6 小节重名），0.9.2 排在 0.9.1 之前，0.9.5 整节缺失。
+
+## 0.9.6 — 文档门禁扩到 14 条（2026-12-15）
+
+同一套办法再补两条，专治「文档教人跑错的命令 / 指向不存在的文件」。
+
+- ✅ DG13 代码路径引用可达：文档写成路径的 `pkg/x.mbt`、`scripts/x.mjs`（含代码块内未加反引号的）必须存在，首跑校验 84 处；规则自身先踩了扩展名截断（`mutation_test.mbtx` → `.mbt`）的误报并修正——不用假阳性换假安心。
+- ✅ DG14 门禁命令口径：`moon check ... --deny-warn` 必须带 `--warn-list +73`，全仓 26 处旧写法补齐（run #100 即此因）。
+- ✅ `docs/doc-governance.md` §8 补齐 DG9–DG14 六行、§9 改为 14 条。
+
+## 0.9.5 — 文档门禁从 9 条扩到 12 条（2026-12-15）
 
 同轮做的是「审计门禁本身」，不动协议语义：把三类此前写了没人查的漂移变成可复验断言。
 
@@ -14,6 +32,7 @@
 - ✅ DG12 变异点数散文：「X 个变异点」「变异矩阵（X 点）」必须等于 `metrics.mutation.total`。首跑即抓到 `AGENTS.md` 仍写 29。
 - ✅ 数字检查范围扩到根目录文档（`README` / `AGENTS` / `CONTRIBUTING` / `SECURITY` / `CODE_OF_CONDUCT` / `THIRD_PARTY_NOTICES` / `aip/aip.mbt.md`）与 `docs/licenses/`；CHANGELOG 只受 DG11 约束。
 - ✅ 五条新规则各做了负例验证（写坏即红、复原即绿），口径 37 份文档 / 27 份活文档。
+
 ## 0.2.0 — 立项级增强（2026-11-24，已完成）
 
 - ✅ API 扩充 11 项：身份状态谓词、能力 `count/covers_any/missing`、`AgentNode::matches`、
@@ -107,15 +126,22 @@
 - ✅ 0.8.3 制品与受审材料一致性（代码同 0.8.2，仅同步 `docs/` 与门禁）；<!-- metrics:history 0.8.3 -->
 - ⬜ 默认关闭项：GAP-30 `require_credential` 默认 false（兼容旧调用方）。
 
-## 0.9.0 — 委托链每跳公钥绑定（2026-12-14，已完成）
+## 0.9.4 — 拒绝臂补测与变异扩到 90 点（2026-12-15，已完成）
 
-驳回意见指向「授权与委托链会放行超出已授范围的权限」，范围代数已 fail-closed；本版把同一方向的薄弱面从**范围**推到**签名主体**：旧路径一把钥匙能验完整条链，库无法判定「这一跳究竟是谁签的」。
+覆盖率高不等于拒绝路径被测过。这一轮按 `-f caret` 逐行清点 registry 的未覆盖行，专挑「只在该拒绝时执行」的臂：未注册主体、已吊销主体、验签失败、审计链截尾。
 
-- ✅ 新增 `DelegationKeyRing` trait：按 delegator URN 取该跳的验签器，返回值 `Bool?`——`Some(true/false)` 为验签结论，`None` 表示调用方没有该主体的可信密钥；
-- ✅ 新增 `verify_delegation_chain_bound`：逐跳问密钥环验签，缺钥即 `UnknownDelegator`（fail-closed，不退化为「用别人的钥匙也算过」）；
-- ✅ 旧 `verify_delegation_chain` 保留为兼容路径（单钥验全链），语义边界写进 `security.md` 与 `known-gaps` GAP-31；
-- ✅ 变异 70 → 72：M71（缺钥降级为放行）、M72（每跳绑定塌缩为根钥）——全 KILLED；
-- ✅ 实测：native 377/377、portable 332/332、核心覆盖 2359/2450 = 96.3%（`registry/delegation.mbt` 26/32 → 45/52）。 <!-- metrics:history 0.9.0 -->
+- ✅ 7 例新测试：`check_assertion` 未知主体 / `authorize_session` 未知主体抛错 / `lock`·`renew`·`authenticate` 的 `NotActive` 与 `UnknownAgent` / 委托验签失败 / 审计链截尾；
+- ✅ 变异 85 → **90**：M86–M90 全部 KILLED（含「审计链尾被截断不再被发现」）；
+- ✅ native **384/384**、便携 **339×3**；核心覆盖 **2370/2450 = 96.7%**（`registry/registry.mbt` 471/495）；
+- ✅ `registry/audit.mbt` 22/22（截尾臂补上后满覆盖），`registry/registry.mbt` 236/247。
+
+## 0.9.3 — CI `+73` 注解门禁修正（2026-12-15，已完成）
+
+0.9.2 推送后 CI run #100 的 check job 失败，暴露的是门禁口径不一致：CI 用 `moon check --target all --warn-list +73 --deny-warn`，本地只跑 `--deny-warn`，于是包内冗余类型注解（`unnecessary_annotation`）在本地永远看不见。
+
+- ✅ 去掉 `registry/delegation_test.mbt` 里的 `@registry.` 冗余限定；
+- ✅ 本地门禁命令改成与 CI 逐字一致，并写进 `AGENTS.md`；
+- ✅ 四目标零警告复跑通过；数字不变：native 377、便携 332×3、变异 85/85、核心覆盖 2359/2450 = 96.3%。 <!-- metrics:history 0.9.3 -->
 
 ## 0.9.2 — 时钟缺省守卫（2026-12-15，已完成）
 
@@ -134,22 +160,15 @@ GAP-29 的残留是「变异只打在 25 个源文件上」。本版把矩阵扩
 - ✅ 新增 M73–M82：wire 整值性 / 必需数组 / 可选对象严格性；会话授权门禁 / 撤销 / 到期；表 1 输出完备性 / 表 4 `validate` / 未知 `requestType` / 表 5 输入形状；
 - ✅ 实测 **85/85 KILLED、survived=0**，10 个新点全部由既有用例杀死（当时计数：native 374 / portable 329）。 <!-- metrics:history 0.9.1 -->
 
-## 0.9.6 — 拒绝臂补测与变异扩到 90 点（2026-12-15，已完成）
+## 0.9.0 — 委托链每跳公钥绑定（2026-12-14，已完成）
 
-覆盖率高不等于拒绝路径被测过。这一轮按 `-f caret` 逐行清点 registry 的未覆盖行，专挑「只在该拒绝时执行」的臂：未注册主体、已吊销主体、验签失败、审计链截尾。
+驳回意见指向「授权与委托链会放行超出已授范围的权限」，范围代数已 fail-closed；本版把同一方向的薄弱面从**范围**推到**签名主体**：旧路径一把钥匙能验完整条链，库无法判定「这一跳究竟是谁签的」。
 
-- ✅ 7 例新测试：`check_assertion` 未知主体 / `authorize_session` 未知主体抛错 / `lock`·`renew`·`authenticate` 的 `NotActive` 与 `UnknownAgent` / 委托验签失败 / 审计链截尾；
-- ✅ 变异 85 → **90**：M86–M90 全部 KILLED（含「审计链尾被截断不再被发现」）；
-- ✅ native **384/384**、便携 **339×3**；核心覆盖 **2370/2450 = 96.7%**（`registry/registry.mbt` 471/495）；
-- ✅ `registry/audit.mbt` 22/22（截尾臂补上后满覆盖），`registry/registry.mbt` 236/247。
-
-## 0.9.3 — CI `+73` 注解门禁修正（2026-12-15，已完成）
-
-0.9.2 推送后 CI run #100 的 check job 失败，暴露的是门禁口径不一致：CI 用 `moon check --target all --warn-list +73 --deny-warn`，本地只跑 `--deny-warn`，于是包内冗余类型注解（`unnecessary_annotation`）在本地永远看不见。
-
-- ✅ 去掉 `registry/delegation_test.mbt` 里的 `@registry.` 冗余限定；
-- ✅ 本地门禁命令改成与 CI 逐字一致，并写进 `AGENTS.md`；
-- ✅ 四目标零警告复跑通过；数字不变：native 377、便携 332×3、变异 85/85、核心覆盖 2359/2450 = 96.3%。 <!-- metrics:history 0.9.3 -->
+- ✅ 新增 `DelegationKeyRing` trait：按 delegator URN 取该跳的验签器，返回值 `Bool?`——`Some(true/false)` 为验签结论，`None` 表示调用方没有该主体的可信密钥；
+- ✅ 新增 `verify_delegation_chain_bound`：逐跳问密钥环验签，缺钥即 `UnknownDelegator`（fail-closed，不退化为「用别人的钥匙也算过」）；
+- ✅ 旧 `verify_delegation_chain` 保留为兼容路径（单钥验全链），语义边界写进 `security.md` 与 `known-gaps` GAP-31；
+- ✅ 变异 70 → 72：M71（缺钥降级为放行）、M72（每跳绑定塌缩为根钥）——全 KILLED；
+- ✅ 实测：native 377/377、portable 332/332、核心覆盖 2359/2450 = 96.3%（`registry/delegation.mbt` 26/32 → 45/52）。 <!-- metrics:history 0.9.0 -->
 
 ## 1.0 — 稳定化条件
 

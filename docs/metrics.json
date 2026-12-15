@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.9.6",
-  "published": "0.9.6",
+  "version": "0.9.7",
+  "published": "0.9.7",
   "date": "2026-12-15",
   "tests": {
     "native": 384,
@@ -17,6 +17,11 @@
   "mutation": {
     "total": 90,
     "killed": 90
+  },
+  "defects": {
+    "total": 13,
+    "ledger": "docs/test-audit-20261214.md",
+    "note": "审计缺陷台账 F-01~F-13。新增缺陷必须先登记进台账，再改这里的 total；文档里的「N 项缺陷」由 DG15 校验"
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
