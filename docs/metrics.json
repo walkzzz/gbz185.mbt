@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.12.0",
-  "published": "0.12.0",
+  "version": "0.13.0",
+  "published": "0.13.0",
   "date": "2026-12-15",
   "tests": {
-    "native": 395,
+    "native": 396,
     "portable": 347,
-    "delta": 48,
+    "delta": 49,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
   "prove": {
@@ -15,18 +15,18 @@
     "proved": 29
   },
   "mutation": {
-    "total": 100,
-    "killed": 100
+    "total": 103,
+    "killed": 103
   },
   "defects": {
-    "total": 17,
+    "total": 18,
     "ledger": "docs/test-audit-20261214.md",
-    "note": "审计缺陷台账 F-01~F-17。新增缺陷必须先登记进台账，再改这里的 total；文档里的「N 项缺陷」由 DG15 校验"
+    "note": "审计缺陷台账 F-01~F-18。新增缺陷必须先登记进台账，再改这里的 total；文档里的「N 项缺陷」由 DG15 校验"
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 2387,
-    "total": 2460,
+    "hit": 2395,
+    "total": 2468,
     "pct": 97,
     "files": [
       {
@@ -54,6 +54,7 @@
   },
   "retired": {
     "tests": [
+      395,
       391,
       346,
       377,
@@ -65,6 +66,7 @@
       349
     ],
     "mutation": [
+      100,
       97,
       93,
       90,
@@ -81,6 +83,10 @@
       92.4
     ],
     "coverage_pairs": [
+      [
+        2387,
+        2460
+      ],
       [
         2379,
         2458

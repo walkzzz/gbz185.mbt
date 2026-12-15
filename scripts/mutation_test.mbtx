@@ -723,6 +723,27 @@ let mutations : Array[Mutation] = [
     new_sub: "  if n % 2 != 0 {\n    return Some(Bytes::from_array([]))",
     desc: "odd-length hex silently accepted as empty signature instead of rejected",
   },
+  {
+    id: "M101",
+    file: "sm/sm2.mbt",
+    old_sub: "for _ in 0..<sm2_k_draws {",
+    new_sub: "for _ in 0..<1 {",
+    desc: "nonce redraw budget cut to one draw (a single entropy glitch aborts signing)",
+  },
+  {
+    id: "M102",
+    file: "sm/sm2.mbt",
+    old_sub: "guard k.length() == 32 else { raise InvalidKey(\"rand must return 32 bytes\") }",
+    new_sub: "guard k.length() != 0 else { raise InvalidKey(\"rand must return 32 bytes\") }",
+    desc: "nonce shape guard relaxed to non-empty (31-byte nonce reaches the primitive)",
+  },
+  {
+    id: "M103",
+    file: "sm/sm2.mbt",
+    old_sub: "if bytes_nonzero(k) && bytes_lt(k, sm2_k_max) {",
+    new_sub: "if bytes_lt(k, sm2_k_max) {",
+    desc: "zero nonce no longer redrawn (all-zero k handed to the primitive)",
+  },
 ]
 
 ///|

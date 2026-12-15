@@ -28,6 +28,9 @@
 - **凭证**：CAI 校验经 `CAIVerifier` trait 注入（核心零第三方依赖），凭证有效期与续期由 registry 生命周期管理
 - **传输**：TLS（服务器证书链验证/对端证书 SHA256 指纹钉扎）；**mTLS 双向客户端证书受 @tls API 限制**，以指纹钉扎等效实现（已知限制）
 - **密钥管理**：本栈不存储长期密钥；凭证与签名均委托 mooncry/mooncred（外部加密原语库）
+- **国密原语边界（0.13.0 明示）**：`sm/` 是 `cc06b/mooncry` 的薄包装（非常量时间、无掩码、未过国密认证，见 `docs/known-gaps.md` GAP-20）。两条使用边界：
+  - **随机源失效 = 可捕获失败**：`sm2_sign` 自己抽 nonce 并校验形状与取值（非零且 `< n`），连续 8 次退化才 `InvalidKey`——熵源故障让这一次签名失败，不会把宿主进程 abort（GAP-39）。
+  - **CBC 仅供兼容**：`sm4_cbc_decrypt` 无认证，且 `InvalidPadding` 与 `InvalidData` 对调用方**可区分**，把错误原文回给对端即构成 padding oracle 面——生产路径用 `sm4_gcm_decrypt`（先验 tag → `AuthFailed`），并保证同一密钥下 12 字节 IV 不复用（GAP-40）。
 - **已知限制**：transport_async 的 MQ 分发与国密套件（SM2/SM3/SM4）为路线图项（见 CHANGELOG Unreleased）
 
 ## 范围声明

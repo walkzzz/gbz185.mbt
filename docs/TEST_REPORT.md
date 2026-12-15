@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.12.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -58,7 +58,8 @@
 | 0.12.0 断言签发侧哨兵守卫（`now=-300, ttl=300` 必拒；`now=-299` 照签且 `expires_at == 1`、正时钟下立即 `Expired`）+ 签名适配层失败路径（hex 大小写/奇长度/非法字符/空串、自定义 id 与 65 字节公钥、私钥非法退化为空串） | `registry/assertion_hardening_test.mbt`、`signer/sm2_signer_test.mbt` 增补 | 4 |
 | 0.10.0 委托签发侧有界性（`ttl<=0` / `now+ttl==0` 一律按已过期签发：`now=0,ttl=0`、`now=100,ttl=0`（零寿命）、`now=5,ttl=-5`、`now=-5,ttl=5` 四例） | `registry/delegation_test.mbt` 增补 | 4 |
 | 0.9.4 拒绝臂补测（未注册主体的断言/会话/注册表操作、委托验签失败、审计链截尾检测） | `registry/assertion_hardening_test.mbt`、`registry/registry_test.mbt`、`registry/delegation_test.mbt`、`registry/audit_test.mbt` 增补 | 7 |
-| **合计（native，实测）** | | **395 / 395 全绿**（2026-12-15） |
+| 0.13.0 SM2 随机源失效的失败方式（全零随机源 8 次重抽后 `InvalidKey` 且恰好抽 8 次 / 31 字节随机源立即 `InvalidKey` 且只抽 1 次 / 一次退化后恢复可签可验 / 固定 `k` 时随机路径与确定性路径逐字节一致 / `k = n` 拒绝） | `sm/sm_test.mbt` 增补 | 1 |
+| **合计（native，实测）** | | **396 / 396 全绿**（2026-12-15） |
 
 js / wasm / wasm-gc：各 **347 / 347**（差额 48，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
@@ -120,7 +121,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（100 点，全部 KILLED）
+## 3. 变异测试（103 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -226,9 +227,12 @@ moon coverage report -f full_summary
 | M98 | 断言签发侧哨兵守卫移除（`now + ttl == 0` 签出「不限时」断言） | registry/assertion | KILLED |
 | M99 | 大写十六进制按 0–5 解码（`A`–`F` 被当 `0`–`5`） | signer | KILLED |
 | M100 | 奇长度 hex 当成空签名而不是整串拒绝 | signer | KILLED |
+| M101 | nonce 重抽预算砍到 1 次（一次熵源抖动即签名失败） | sm | KILLED |
+| M102 | nonce 形状守卫放宽成「非空」（31 字节 nonce 直达底层） | sm | KILLED |
+| M103 | 去掉非零 nonce 的重抽判据（全零 k 交给底层） | sm | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.9.6 现行）：killed=90 / survived=0（击杀率 100%）**；基线恢复后 395/395 绿（2026-12-15；M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.13.0 现行）：killed=103 / survived=0（击杀率 100%）**；基线恢复后 396/396 绿（2026-12-15；M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

@@ -430,3 +430,83 @@ test "sm4 cbc rejects bad shapes" {
   }
   assert_true(got)
 }
+
+///
+test "sm2 sign: broken rng fails closed instead of aborting" {
+  let sk = @mooncry.hex_to_bytes(
+    "3945208f7b2144b13f36e38ac6d39f95889393692860b51a42fb81ef4df7c5b8",
+  )
+  let pk = @sm.sm2_public_key(sk)
+  let id = b"1234567812345678"
+  let msg = b"degenerate nonce"
+  // 全零随机数：8 次重抽全退化 → InvalidKey（0.12.0 及更早：底层 panic，进程 abort）
+  let mut draws = 0
+  let zero_rand = (_n : Int32) => {
+    draws = draws + 1
+    Bytes::make(32, (0).to_byte())
+  }
+  let mut rejected = false
+  try {
+    let _ = @sm.sm2_sign(sk, msg, id, zero_rand)
+    panic()
+  } catch {
+    InvalidKey(m) => rejected = m.contains("degenerate")
+    _ => panic()
+  }
+  assert_true(rejected)
+  assert_eq(draws, 8)
+  // 形状错误：非 32 字节立即失败，不消耗重抽预算
+  let mut short_draws = 0
+  let short_rand = (_n : Int32) => {
+    short_draws = short_draws + 1
+    Bytes::make(31, (1).to_byte())
+  }
+  let mut shape_rejected = false
+  try {
+    let _ = @sm.sm2_sign(sk, msg, id, short_rand)
+    panic()
+  } catch {
+    InvalidKey(m) => shape_rejected = m.has_prefix("rand must return 32 bytes")
+    _ => panic()
+  }
+  assert_true(shape_rejected)
+  assert_eq(short_draws, 1)
+  // 一次退化后恢复：重抽语义保留，签出的签名可验
+  let mut calls = 0
+  let flaky_rand = (_n : Int32) => {
+    calls = calls + 1
+    if calls == 1 {
+      Bytes::make(32, (0).to_byte())
+    } else {
+      @mooncry.hex_to_bytes(
+        "59276e27d506861a16680f3ad9c02dccef3cc1fa3cdbe4ce6d54b80deac1bc21",
+      )
+    }
+  }
+  let recovered = @sm.sm2_sign(sk, msg, id, flaky_rand)
+  assert_eq(calls, 2)
+  assert_true(@sm.sm2_verify(pk, msg, id, recovered))
+  // 固定合法 k 时随机路径与确定性路径逐字节一致（KAT 可复现）
+  let fixed_k = @mooncry.hex_to_bytes(
+    "59276e27d506861a16680f3ad9c02dccef3cc1fa3cdbe4ce6d54b80deac1bc21",
+  )
+  let fixed_rand = (_n : Int32) => fixed_k
+  assert_eq(
+    @wire.bytes_hex(@sm.sm2_sign(sk, msg, id, fixed_rand)),
+    @wire.bytes_hex(@sm.sm2_sign_with_k(sk, msg, id, fixed_k)),
+  )
+  // 上界 k = n 亦退化（≥ n 不接受），与 sign_with_k 的判据同一条
+  let order_n = @mooncry.hex_to_bytes(
+    "fffffffeffffffffffffffffffffffff7203df6b21c6052b53bbf40939d54122",
+  )
+  let bound_rand = (_n : Int32) => order_n
+  let mut bound_rejected = false
+  try {
+    let _ = @sm.sm2_sign(sk, msg, id, bound_rand)
+    panic()
+  } catch {
+    InvalidKey(m) => bound_rejected = m.contains("degenerate")
+    _ => panic()
+  }
+  assert_true(bound_rejected)
+}

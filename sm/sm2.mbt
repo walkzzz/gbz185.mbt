@@ -18,6 +18,12 @@ let sm2_k_max : Bytes = @mooncry.hex_to_bytes(
 )
 
 ///|
+/// 随机数重抽上界：退化 k（全零或 ≥ n）概率约 2^-128，重抽 8 次仍退化视为随机源失效
+/// Redraw bound: a degenerate k (all-zero or ≥ n) has probability ≈ 2^-128; 8 draws still
+/// failing means the RNG is broken, so the call fails closed instead of looping.
+let sm2_k_draws : Int = 8
+
+///|
 /// 字节串是否非全零
 /// Whether a byte string is not all-zero.
 fn bytes_nonzero(b : Bytes) -> Bool {
@@ -75,10 +81,15 @@ pub fn sm2_public_key(sk : Bytes) -> Bytes raise SmError {
 }
 
 ///|
+///|
 /// SM2 签名（GB/T 32918：ZA = H(ENTL || ID || a || b || G || Px || Py)，e = H(ZA || M)）。
 /// rand(32) 每次调用须返回独立均匀的 32 字节随机数（nonce k）；同一密钥下 k 复用会泄露私钥。
+/// 随机源形状错误（非 32 字节）立即 InvalidKey；取值退化（全零或 ≥ n）最多重抽
+/// `sm2_k_draws` 次，仍退化则 InvalidKey —— 不交给底层触发 panic（0.13.0）。
 /// SM2 sign (GB/T 32918). rand(32) must return a fresh uniform 32-byte nonce per call;
-/// reusing k under the same key leaks the secret key.
+/// reusing k under the same key leaks the secret key. A wrong-shaped nonce is rejected at
+/// once; a degenerate value (all-zero or ≥ n) is redrawn at most `sm2_k_draws` times and
+/// then rejected, so a broken RNG yields `InvalidKey` instead of a panic (0.13.0).
 pub fn sm2_sign(
   sk : Bytes,
   msg : Bytes,
@@ -87,7 +98,14 @@ pub fn sm2_sign(
 ) -> Bytes raise SmError {
   check_sm2_sk(sk)
   check_sm2_id(id)
-  @mooncry.sm2_sign(sk, msg, id, rand)
+  for _ in 0..<sm2_k_draws {
+    let k = rand(32)
+    guard k.length() == 32 else { raise InvalidKey("rand must return 32 bytes") }
+    if bytes_nonzero(k) && bytes_lt(k, sm2_k_max) {
+      return @mooncry.sm2_sign_with_k(sk, msg, id, k)
+    }
+  }
+  raise InvalidKey("rand produced only degenerate nonces")
 }
 
 ///|
