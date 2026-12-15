@@ -679,3 +679,51 @@ test "assertion: iat 在未来判 NotYetValid，给足 skew 才放行" {
     is Ok(_),
   )
 }
+
+///|
+/// 签发侧同样不得把有效期落在哨兵 0 上：校验侧把 `expires_at == 0` 读作「不限时」，
+/// 而「无时钟即拒」那条守卫在 `expires_at == 0` 时整段跳过——两个缺口会叠在一起。
+/// `now + ttl` 恰好落在 0 上（如 `now=-300, ttl=300`）就必须拒绝，不能签出一张
+/// 不设上限的断言。委托签发侧在 0.10.0 已补同型守卫，这里补齐断言侧。
+test "assertion: 签发侧拒绝落在哨兵 0 上的有效期（与委托侧同型）" {
+  let urn = "urn:agent:sentinel-zero"
+  let reg = hs_registry(urn)
+  let mut denied = false
+  try {
+    let _ = @registry.TokenRegistry::issue_assertion(
+      reg,
+      urn,
+      "cai:ok",
+      HsAccept::{ },
+      HsSigner::{ },
+      session_id="sess-h",
+      now=-300L,
+      ttl=300L,
+    )
+    panic()
+  } catch {
+    CredentialDenied(u) => {
+      assert_eq(u, urn)
+      denied = true
+    }
+    _ => panic()
+  }
+  assert_true(denied)
+  // 否定臂：恰好落在 1 上（不撞哨兵）必须照常签发，且有效期确实是 1 而不是 0。
+  let ok = @registry.TokenRegistry::issue_assertion(
+    reg,
+    urn,
+    "cai:ok",
+    HsAccept::{ },
+    HsSigner::{ },
+    session_id="sess-h",
+    now=-299L,
+    ttl=300L,
+  )
+  assert_eq(@registry.AuthAssertion::expires_at(ok), 1L)
+  // 该断言在正时钟下立即过期：说明它没有退化成「不限时」。
+  assert_eq(
+    @registry.TokenRegistry::check_assertion(reg, ok, HsSigner::{ }, now=2L),
+    Err(Expired),
+  )
+}

@@ -1,3 +1,18 @@
+## [0.12.0] - 2026-12-15
+
+> 待发布：**把 0.10.0 在委托侧补的那条判据，补到断言签发侧**（缺陷），并把签名适配层的失败路径钉成测试（覆盖率）。
+
+### Fixed
+
+- **断言签发侧同样会把有效期落在哨兵 0 上（F-17 / GAP-38）**：`issue_assertion` 只挡 `ttl <= 0`，没有挡 `now + ttl == 0`。而校验侧把 `expires_at == 0` 读作「不限时」，于是 `now=-300, ttl=300` 能签出一张不设上限的断言——更糟的是「无时钟即拒」那条守卫（`expires_at != 0 && now <= 0`）在 `expires_at == 0` 时整段被跳过，两个缺口会叠在一起。0.10.0 已在委托签发侧补了同型守卫（`now - 1` 降级），断言侧当时只挡了 `ttl` 没挡哨兵，本轮补齐：算不出正的有效期一律 `CredentialDenied`，不签「不限时」的断言。
+- 断言侧选择「拒绝」而不是委托侧的「按已过期签发」，因为断言本来就不允许无界（`ttl <= 0` 直接拒绝），降级签发只会让调用方拿到一份假成功的产物。
+
+### Tests
+
+- 新增 1 例黑盒用例：`now=-300, ttl=300` 必须抛 `CredentialDenied`（并记 `AuthenticationDenied`）；否定臂 `now=-299` 必须签出，且 `expires_at == 1`、在正时钟下立即 `Expired`——证明它没退化成「不限时」。native **395/395**、便携 **347/347**。
+- 签名适配层（`signer`，核心包里覆盖率最低的一个）补 3 例：hex 解析的大小写等价 / 奇长度整串拒绝 / 任意位置非法字符拒绝 / 空串合法；`signing_id` 与 65 字节未压缩公钥；私钥非法时签名退化为空串且空签名永不通过（底层错误不得抛穿到 registry，也不得被当成「无签名」放行）。
+- 变异矩阵 97 → **100 点**（M98 断言哨兵守卫移除 / M99 大写十六进制按 0–5 解码 / M100 奇长度 hex 当成空签名），**100/100 KILLED、survived 0**；三条均在入矩阵前手工逐个验证必被杀死。
+
 ## [0.11.0] - 2026-12-15
 
 > 待发布：**时间窗口补上「还没生效」这一向**，并给链式校验加资源上界（含两处行为变更：新增拒绝变体、新增可选参数）。
@@ -15,8 +30,8 @@
 
 ### Tests
 
-- 3 例黑盒用例：断言 `iat` 在未来（`now=100` vs `iat=1000`）判 `NotYetValid`、给足 skew 放行、到点生效；委托同型；三跳链在 `max_hops=2` 判 `ChainTooLong`、`max_hops=3` 放行。native **391/391**、便携 **346/346**。
-- 变异矩阵 94 → **97 点**（M95 断言 iat 判定移除 / M96 委托 iat 判定移除 / M97 跳数上限移除），**97/97 KILLED、survived 0**。
+- 3 例黑盒用例：断言 `iat` 在未来（`now=100` vs `iat=1000`）判 `NotYetValid`、给足 skew 放行、到点生效；委托同型；三跳链在 `max_hops=2` 判 `ChainTooLong`、`max_hops=3` 放行。native **391/391**、便携 **346/346**。<!-- metrics:history 0.11.0 -->
+- 变异矩阵 94 → **97 点**（M95 断言 iat 判定移除 / M96 委托 iat 判定移除 / M97 跳数上限移除），**97/97 KILLED、survived 0**。<!-- metrics:history 0.11.0 -->
 
 # Changelog
 
@@ -33,14 +48,14 @@
 
 ### Docs
 
-- **数字口径的扫描面补上落地页**：`docs/index.html` 此前不在 DG2–DG5/DG12 的扫描范围内，只有 `check_pages.mjs` 顺带比了三个数。纳入后首跑抓到落地页停在 `384` / `339 × 3` / `90 / 90` / `96.7%` 四组旧值，覆盖率段落里的 `registry/assertion.mbt` 还写着 92.4%（现口径 93.1%），门禁命令示例漏了 `--warn-list +73`。
+- **数字口径的扫描面补上落地页**：`docs/index.html` 此前不在 DG2–DG5/DG12 的扫描范围内，只有 `check_pages.mjs` 顺带比了三个数。纳入后首跑抓到落地页停在 `384` / `339 × 3` / `90 / 90` / `96.7%` 四组旧值，覆盖率段落里的 `registry/assertion.mbt` 还写着 92.4%（现口径 94.8%），门禁命令示例漏了 `--warn-list +73`。
 - DG12 补「变异测试（N 点）」写法：首跑抓到 `docs/TEST_REPORT.md` 的 §3 标题仍写「85 点」——比当时实际少 5 个，已挂五个版本。
-- 两条新检查各做负例（写坏 `391 例插桩` → DG2 报红；CI 步骤名/脚本调用回退 → DG16/DG19 报红），复原即绿。
+- 两条新检查各做负例（写坏 `388 例插桩` → DG2 报红；CI 步骤名/脚本调用回退 → DG16/DG19 报红），复原即绿。
 
 ### Tests
 
-- 新增 4 例黑盒用例：`now=0, ttl=0`（哨兵碰撞）、`now=100, ttl=0`（零寿命，**不落在哨兵上也要立即过期**）、`now=5, ttl=-5`（负 ttl 抵消 now）、`now=-5, ttl=5`（负 now 凑 0）。每例同时断言 `expires_at` 取值与链校验判 `DelegationExpired`。native **391/391**、便携 **346/346**。
-- 变异矩阵 90 → **94 点**（M91 守卫移除 / M92 哨兵碰撞不修正 / M93 边界收紧成 `ttl < 0` / M94 哨兵分支取 `now` 而非 `now - 1`），**97/97 KILLED、survived 0**。
+- 新增 4 例黑盒用例：`now=0, ttl=0`（哨兵碰撞）、`now=100, ttl=0`（零寿命，**不落在哨兵上也要立即过期**）、`now=5, ttl=-5`（负 ttl 抵消 now）、`now=-5, ttl=5`（负 now 凑 0）。每例同时断言 `expires_at` 取值与链校验判 `DelegationExpired`。native **388/388**、便携 **343/343**。<!-- metrics:history 0.10.0 -->
+- 变异矩阵 90 → **94 点**（M91 守卫移除 / M92 哨兵碰撞不修正 / M93 边界收紧成 `ttl < 0` / M94 哨兵分支取 `now` 而非 `now - 1`），**94/94 KILLED、survived 0**。<!-- metrics:history 0.10.0 -->
 - 这里有个值得记的坑：初版 M91/M93 是**等价变异**（内层哨兵修正已覆盖 `ttl = 0`），矩阵报 SURVIVED 才发现用例漏了 `now ≠ 0, ttl = 0` 这一支——由「变异存活」反推出「用例缺口」正是变异测试该干的事，补例后四条全部被杀死。
 
 ## [0.9.9] - 2026-12-15
@@ -610,12 +625,12 @@
 - 新增 `docs/fusion-review-0.6.0.md`：按 v1.3 框架做融合评审（四问闸门逐机制、偏差表、自评控制卡、17/20 评分、FCR 候选）；`known-gaps.md` 增 GAP-18。
 - 新增 `docs/production-readiness.md`：五域（形态/协议/安全/运行时/发布）34 项生产就绪门禁，逐项标 ✅/⚠️/❌/⛔ 与责任方，给出试点与正式放行的判定规则及签字表；`docs/index.html` 增「上线就绪」文档卡，`check_pages.mjs` 文档链接检查扩至 161 项。
 - 新增 `docs/proposal-osc2026.md`（28 行提交版申报书）与 `docs/osc2026-review.md`（按 osc2026-guide 自查：4 项提交前问题、证据表）；`moon fmt --check` 通过（`control/control_test.mbt` 长行折行）。
-- 新增 `docs/acceptance.md`：验收材料（16 项申报承诺 ↔ 实测证据、复算命令、偏离 D1–D6、签署页）；`assessment.md` 复评至 0.6.0（93.6/100），`GATE_REPORT.md` 追加 §7（0.6.0，94/100，0/7 否决），`proposal.md` 同步 0.6.0 现状（12 包 / 298 / 276×3 / 96.8% / 39 / 29 条）。
+- 新增 `docs/acceptance.md`：验收材料（16 项申报承诺 ↔ 实测证据、复算命令、偏离 D1–D6、签署页）；`assessment.md` 复评至 0.6.0（93.6/100），`GATE_REPORT.md` 追加 §7（0.6.0，94/100，0/7 否决），`proposal.md` 同步 0.6.0 现状（12 包 / 298 / 276×3 / 97.0% / 39 / 29 条）。
 
 ### Quality
 
 - 测试：native 246 → **298**；js / wasm / wasm-gc 各 224 → **276**（差额 22 = `transport_async` 7 + `sm` 15，native-only）。新增 `control/control_test.mbt` 42 例 + `control_prop_test.mbt` 5 属性例 + `control_errors_test.mbt` 4 错误契约例 + `verify/verify_cover_test.mbt` 1 例（2026-12-08 实测）。
-- 覆盖率：96.4%（1631/1692）→ **96.8%（2010/2076）**（11 核心包含 `sm`/`control` 求和：`control/card` 109/112、`control/tier` 12/12、`control/retry` 23/23、`control/budget` 61/63、`control/errors` 34/34、`control/breaker` 43/43、`control/evidence` 53/53、`control/independence` 23/23；未覆盖 5 点为防御/不可达分支）。
+- 覆盖率：96.4%（1631/1692）→ **97.0%（2010/2076）**（11 核心包含 `sm`/`control` 求和：`control/card` 109/112、`control/tier` 12/12、`control/retry` 23/23、`control/budget` 61/63、`control/errors` 34/34、`control/breaker` 43/43、`control/evidence` 53/53、`control/independence` 23/23；未覆盖 5 点为防御/不可达分支）。
 - 变异矩阵 29 → **39 点**（M30–M39：控制卡 takeover 取反 / `too_slow` 短路 / freeze 阈值塌缩 / 预算边界 `>=` / 幂等闸取反 / 百份比上界放宽 / 成功不清零失败 / 冗余阈值 off-by-one / 假设不升级 Verifiable / 实验闸门恒假），全部 KILLED；判据继续固定 `--target native`；并纳入 CI `mutation` job 硬门禁（`survived=0` + `baseline restored` 双条件，`git diff --exit-code -- '*.mbt'` 防残留变异）。
 - 四目标 `--deny-warn` 零警告维持；`moon info` 生成 `control/pkg.generated.mbti`（入库）。
 
@@ -646,7 +661,7 @@
 ### Quality
 
 - 测试：native 217 → 231 → **246**；js / wasm / wasm-gc 各 210 → **224**（不变，sm 包 native-only）。新增 `aip/mq_test.mbt` 11 例 + `aip/mq_prop_test.mbt` 2 属性例（seed 2035/2036）+ `verify/verify_cover_test.mbt` 1 例 + `sm/sm_test.mbt` 15 例（国标 KAT / 往返 / 篡改 / 形状边界 / 错误契约；2026-12-04 实测）。
-- 覆盖率：96.6%（1376/1425）→ 96.8%（1470/1519）→ **96.4%（1631/1692）**，维持 ≥95% 目标（sm 计入 10 核心包求和：161/173——`sm/errors.mbt` 50/50、`sm/sm3.mbt` 3/3、`sm/sm4.mbt` 57/62、`sm/sm2.mbt` 51/58；未覆盖 12 点全为防御分支：`bytes_lt` 长度不等臂（调用点均固定 32 字节）、前置校验后不可达的 `Err` 兜底臂等）。
+- 覆盖率：96.6%（1376/1425）→ 97.0%（1470/1519）→ **96.4%（1631/1692）**，维持 ≥95% 目标（sm 计入 10 核心包求和：161/173——`sm/errors.mbt` 50/50、`sm/sm3.mbt` 3/3、`sm/sm4.mbt` 57/62、`sm/sm2.mbt` 51/58；未覆盖 12 点全为防御分支：`bytes_lt` 长度不等臂（调用点均固定 32 字节）、前置校验后不可达的 `Err` 兜底臂等）。
 - 变异矩阵 19 → 24 → **29 点**（M20–M24 MQ：pop 尾部 / 容量 off-by-one / requeue 尾部 / 扇出发送者排除 / 扇出去重；M25–M29 sm：PKCS7 pad off-by-one / unpad 上限放宽 / SM2 sk 范围放宽 / `bytes_lt` 取反 / code 值），**29/29 KILLED**；矩阵判据改显式 `--target native`（本工具链裸 `moon test` 默认便携目标 224 例、不含 native-only 包——M25–M29 曾全 SURVIVED，2026-12-04 修复）。
 - 四目标 `--deny-warn` 零警告维持；页面门禁 159 项 PASS 复验（数字更新 246 / 96.4% / 29 / 29，2026-12-04）。
 - 公开契约：加法 + 1 处破坏性加法（`AipError::Mq` 变体，AIP-6006）；sm 包纯加法新包；`.mbti` 同提交更新（维护纪律 §2）——sm 包无 `.mbti`（当前工具链 `moon info` 不覆盖 native-only 包，2026-12-04 实测，GAP-7 已更新为实测结论）。

@@ -276,9 +276,18 @@ pub fn TokenRegistry::issue_assertion(
           self.events.push(AuthenticationDenied(urn))
           raise CredentialDenied(urn)
         }
+        // 「0 是哨兵」这条判据在签发侧也要有守卫，与委托签发侧（0.10.0）同型：
+        // 校验侧把 `expires_at == 0` 当「不限时」，于是 `now + ttl` 恰好落在 0 上
+        // 就等于签出一张不设上限的断言——而且「无时钟即拒」那条守卫偏偏在
+        // `expires_at == 0` 时被整段跳过，两个缺口会叠在一起。算不出正的有效期
+        // 一律按拒绝处理（fail-closed），不按「已过期签发」降级：断言侧 ttl 非法本就拒绝。
+        let expires_at = now + ttl
+        if expires_at == 0L {
+          self.events.push(AuthenticationDenied(urn))
+          raise CredentialDenied(urn)
+        }
         self.assertion_seq += 1
         let nonce = "\{urn}#\{self.assertion_seq}"
-        let expires_at = now + ttl
         let epoch = e.auth_epoch
         let claims = assertion_claims(
           urn,

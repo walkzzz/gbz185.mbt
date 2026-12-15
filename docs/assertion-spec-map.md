@@ -1,6 +1,6 @@
 # GB/Z 185.3 §9 身份鉴别断言：要素 → 字段 → 实现 → 测试 对照表
 
-> 状态：【现行 · 0.11.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.12.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 本表用于回答「断言的字段与编码是否对得上条文」这一质询：把 GB/Z 185.3 §9
@@ -98,7 +98,7 @@ result=success
 | 会话绑定 | `session` | `AuthAssertion.session_id` | 必须等于调用方传入的 `session_id` | `SessionMismatch` |
 | 一次性标识 | `nonce` | `assertion_seq` 生成 `<urn>#<n>` | 命中 `used_nonces` 即拒 | `Replayed` |
 | 签发时刻 | `iat` | `AuthAssertion.issued_at` | 与 `exp` 构成**双向**有效期窗口：既不得过期，也不得未生效——`iat - skew > now` 即拒（仅非零时钟下判定，0.11.0 起） | `NotYetValid`（委托侧 `DelegationNotYetValid`） |
-| 失效时刻 | `exp` | `iat + ttl` | `now > exp` 即拒；签发时 `ttl <= 0` 直接拒绝 | `Expired`；ttl 非法时 `CredentialDenied` |
+| 失效时刻 | `exp` | `iat + ttl` | `now > exp` 即拒；签发时 `ttl <= 0` 直接拒绝，且 `iat + ttl` 落在哨兵 `0` 上（0 表示「不限时」）同样拒绝（0.12.0 起） | `Expired`；ttl 非法时 `CredentialDenied` |
 | 委托失效时刻 | `exp`（每跳） | `iat + ttl`，`0` 表示不限 | 校验侧：`exp != 0` 且 `now` 缺失或 `now - skew > exp` 即拒；链长超过 `max_hops`（缺省 32）在验签之前即拒（`ChainTooLong`，0.11.0 起）；签发侧（0.10.0）：算不出正的有效期（`ttl <= 0` 或 `iat + ttl == 0`）一律按**已过期**签发（`iat - 1`），不得借哨兵 0 得到永久委托 | `DelegationExpired` |
 | 授权世代 | `epoch` | `AuthAssertion.auth_epoch` ← `Entry.auth_epoch` | 与当前 `Entry.auth_epoch` 不等即拒；`lock`/`unlock`/`update`/`revoke`/`renew` 递增 | `StaleEpoch` |
 | 主体活性 | （由注册表状态承载） | `Entry.status` | 非 `active`（`locked` 等）即拒 | `SubjectNotActive` |

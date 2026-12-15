@@ -72,3 +72,60 @@ test "sm2 signer: wrong key and malformed signatures are rejected" {
   assert_false(@registry.AssertionSigner::verify(signer, sample_claims, "00"))
   assert_false(@registry.AssertionSigner::verify(signer, sample_claims, ""))
 }
+
+///|
+/// hex 解析与适配层的失败路径：这类分支平时不执行，一旦漏判就会变成
+/// 「非法输入被当成合法签名」或「底层错误静默穿透」。逐条钉住。
+test "sm2 signer: hex 解析的大小写、奇长度与非法字符" {
+  // 大小写必须等价：同一份材料两种写法解出同样的字节
+  let lower = @signer.signer_hex_bytes("0a1b2c").unwrap()
+  let upper = @signer.signer_hex_bytes("0A1B2C").unwrap()
+  assert_eq(lower.length(), 3)
+  assert_true(lower == upper)
+  // 混合大小写也合法
+  assert_true(@signer.signer_hex_bytes("0a1B2c").unwrap() == lower)
+  // 奇长度不是「截掉最后一个字符」，而是整串拒绝（不做部分解析）
+  assert_true(@signer.signer_hex_bytes("0a1b2") is None)
+  assert_true(@signer.signer_hex_bytes("a") is None)
+  // 任意位置出现非十六进制字符即整串拒绝
+  assert_true(@signer.signer_hex_bytes("0a1g") is None)
+  assert_true(@signer.signer_hex_bytes("zz") is None)
+  // 空串是合法的「零字节」而不是错误
+  assert_eq(@signer.signer_hex_bytes("").unwrap().length(), 0)
+}
+
+///|
+/// 构造器与暴露面：自定义 id 必须原样可见（`signing_id`），公钥必须是 65 字节
+/// 未压缩点；`new` 与 `with_default_id` 只在 id 上有差别。
+test "sm2 signer: 自定义 id 可见、公钥形状正确" {
+  let custom_id : Bytes = b"agent-id-16byte"
+  let signer = @signer.Sm2AssertionSigner::new(test_sk(), custom_id, fixed_k)
+  assert_true(@signer.Sm2AssertionSigner::signing_id(signer) == custom_id)
+  let default_signer = sm2_signer()
+  assert_true(
+    @signer.Sm2AssertionSigner::signing_id(default_signer) == @signer.sm2_default_id,
+  )
+  // 未压缩点：0x04 || X(32) || Y(32)
+  let pk = @signer.Sm2AssertionSigner::public_key(default_signer)
+  assert_eq(pk.length(), 65)
+  assert_eq(pk[0], b'\x04')
+}
+
+///|
+/// 底层错误必须退化为「空串 / false」，不得抛异常穿透到 registry：
+/// 私钥非法（全零）时签名返回空串，且空串永远验不过——签发侧拿到的是
+/// 一份不可用的产物，而不是一个被当成「无签名」放行的断言。
+test "sm2 signer: 底层错误退化为空串与 false，且空签名永不通过" {
+  let bad_signer = @signer.Sm2AssertionSigner::with_default_id(
+    @signer.signer_hex_bytes(
+      "0000000000000000000000000000000000000000000000000000000000000000",
+    ).unwrap(),
+    fixed_k,
+  )
+  let bad_mac = @registry.AssertionSigner::sign(bad_signer, sample_claims)
+  assert_eq(bad_mac, "")
+  let good = sm2_signer()
+  // 空串在两个方向上都不可用
+  assert_false(@registry.AssertionSigner::verify(good, sample_claims, bad_mac))
+  assert_false(@registry.AssertionSigner::verify(good, sample_claims, ""))
+}

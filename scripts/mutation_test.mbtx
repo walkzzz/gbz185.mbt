@@ -702,6 +702,27 @@ let mutations : Array[Mutation] = [
     new_sub: "if false {",
     desc: "chain depth cap removed (unbounded chain walks every hop)",
   },
+  {
+    id: "M98",
+    file: "registry/assertion.mbt",
+    old_sub: "if expires_at == 0L {",
+    new_sub: "if false {",
+    desc: "assertion issued with a zero-sentinel expiry (unbounded token at negative clock)",
+  },
+  {
+    id: "M99",
+    file: "signer/sm2_signer.mbt",
+    old_sub: "Some(v - ua + 10)",
+    new_sub: "Some(v - ua)",
+    desc: "uppercase hex digits decoded as 0-5 instead of 10-15",
+  },
+  {
+    id: "M100",
+    file: "signer/sm2_signer.mbt",
+    old_sub: "  if n % 2 != 0 {\n    return None",
+    new_sub: "  if n % 2 != 0 {\n    return Some(Bytes::from_array([]))",
+    desc: "odd-length hex silently accepted as empty signature instead of rejected",
+  },
 ]
 
 ///|
@@ -748,6 +769,7 @@ async fn main {
     "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
     "sm/errors.mbt", "registry/audit.mbt", "registry/delegation.mbt", "registry/scope.mbt",
     "registry/challenge.mbt", "tooling/toolcall.mbt", "wire/helpers.mbt",
+    "signer/sm2_signer.mbt",
   ]
   let sources : Map[String, String] = Map([])
   for f in files {
