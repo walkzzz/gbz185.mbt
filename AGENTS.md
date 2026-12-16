@@ -29,8 +29,8 @@ node scripts/check_licensing.mjs       # 许可与分发：LIC1–LIC9（Apache-
 node scripts/check_docs.mjs            # 文档治理：DG1–DG19（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记 / 版本声称 / CHANGELOG 顶部 / 变异点数 / 代码路径引用 / check 命令口径 / 缺陷计数）
 node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 
-# 发布纪律：\moon publish\ 打包的是工作树，不看 .gitignore —— 发布前必须清掉 \_coverage/\
-# 等报告与临时目录（0.13.2 曾把 7 个覆盖率 HTML 一起打进制品）；发布后用 \moon add\ 探针核对包里没有这些目录。
+# 发布纪律：`moon publish` 打包的是工作树，不看 .gitignore —— 发布前必须清掉 `_coverage/`
+# 等报告与临时目录（0.13.2 曾把 7 个覆盖率 HTML 一起打进制品）；发布后用 `moon add` 探针核对包里没有这些目录。
 ```
 
 覆盖率（整仓 `moon coverage report -f summary` 会报 `conflicting trace metadata`——上游合并缺陷，串行同样复现，GAP-19；`scripts/coverage.mjs` 改为逐包报告后求和）：
