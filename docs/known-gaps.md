@@ -69,4 +69,5 @@
 - 变异：**103/103 KILLED**（0.9.4 新增 M86–M90：`lock` 的 Active 守卫、未知 URN 注销、会话未知主体、断言未知主体、审计链截尾；0.9.2 新增 M83–M85：断言/委托/会话三处「缺时钟不得等于永不过期」；0.9.1 新增 M73–M82：wire 整值性/必需数组/可选对象严格性、会话授权门禁/撤销/到期、表 1/表 4/表 5 约束与未知 requestType 回落；0.8.2 新增 M68 请求侧通配跳过 / M69 剥证续期 / M70 自封根；0.8.0 新增 M66 凭证主体绑定关闭 / M67 断言凭证指纹校验关闭；0.7.0 新增 M52–M55：iss/aud 绑定关闭 / 规范串不升 @2 / 自洽校验关闭 / 鉴别结果值被改；M56–M62：范围覆盖关闭 / 挑战绑定关闭 / 信任锚关闭 / 审计链重算关闭 / 委托范围单调性关闭 / 委托链路连续性关闭 / 委托时效关闭；0.7.1 新增 M63–M65：挑战成功后不删除 / 挑战 TTL 不检 / 挑战会话绑定不检）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。
 - 证明：**29 obligations / 29 verified functions，全部机器证明**（2026-12-11 CI prove job：`29 goals proved` / `1 of 1 packages proved`，run 48768279906；GAP-1/GAP-16 关闭）。
-- 页面：`node scripts/check_pages.mjs` **162 项 PASS**；CDP 真实浏览器 E2E **30 项 PASS**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范）。
+- 页面：`node scripts/check_pages.mjs` **163 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / 许可头）。
+- 浏览器 E2E：CDP 真实浏览器 **30 条通过**（含 939px 窄屏导航、int32 越界、非法 URN、meta seq=0、扇出去重、工具名规范），不计入页面门禁项数。

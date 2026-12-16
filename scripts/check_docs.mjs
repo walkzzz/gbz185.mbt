@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG21）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG22）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -34,6 +34,9 @@
  *   DG20 展示页统计数字：docs/index.html 的 stat-grid 四项（native 测试数 / 便携目标 /
  *        核心覆盖率三元组 / 变异 KILLED）必须逐项等于 metrics.json —— 该块曾停在 372
  *        三轮无人发现，CI #128 也正因徽章失步而红。
+ *   DG22 页面自检项数：含「页面门禁」或 check_pages 的行里每个「N 项 PASS」必须等于
+ *        metrics.pages.checks —— 0.13.7 实测脚本 163 项，五份文档停在 162 无人发现
+ *        （DG19 只断言 CI 调了脚本，不断言脚本说了什么）。
  *   DG21 表格断裂：活文档里表格块被空行截断（上一行空、上上行以 `|` 开头）即报错——
  *        文字门禁查不出「渲染成两张表」这种静默降级，回应信 §3 的 F-17/F-18 就曾脱表。
  *
@@ -387,7 +390,7 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
 /* ---------- DG16 门禁编号范围自洽 ---------- */
 {
   // 「门禁 DG1–DGn」是对门禁本身的断言，而它自己从来没有门禁：
-  // docs/README.md 曾把 DG1–DG21 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
+  // docs/README.md 曾把门禁范围挂了七个版本，期间脚本一路加编号也没人发现（DG16 就是这条的产物）。
   // 这里以本脚本自身实现的 DG 编号为唯一事实源，任何范围上限都必须等于实测最大编号。
   const self = SELF_SRC;
   const maxId = GATE_MAX;
@@ -522,6 +525,28 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     }
   }
   if (!results.some((r) => r.id === 'DG21' && !r.ok)) pass('DG21', `${checked} 行表格`, '无断裂');
+}
+
+/* ---------- DG22 页面自检项数 ---------- */
+{
+  // DG19 只断言 CI 调了 check_pages.mjs，不断言它说了什么：0.13.7 实测脚本 163 项，
+  // 五份文档停在 162，中间十几轮门禁全绿。项数同样是「对现状的断言」，进 metrics 才算数。
+  const want = METRICS.pages.checks;
+  let checked = 0;
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (HISTORY_RE.test(line)) return;
+      // 只认与页面门禁同行的数字，且容忍 Markdown 转义（check\_pages.mjs）。known-gaps 里
+      // CDP E2E 的「30 项 PASS」曾与页面项数同行，已拆成独立条目，否则 30 会被当成漂移。
+      if (!/页面门禁|check\\?_pages\.mjs/.test(line)) return;
+      for (const m of line.matchAll(/(\d+)\s*项(?=\s*(?:PASS|（|\(|）|\)|$))/g)) {
+        checked++;
+        if (+m[1] !== want) fail('DG22', `${rel(p)}:${i + 1}`, `「${m[0]}」→ check_pages 实测 ${want} 项`);
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG22' && !r.ok)) pass('DG22', `${checked} 处页面项数`, `与 check_pages 实测 ${want} 项一致`);
 }
 
 /* ---------- DG7 状态标注 ---------- */

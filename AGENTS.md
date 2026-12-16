@@ -26,7 +26,7 @@ moon info                             # 更新 .mbti 契约（git 入库，diff 
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
 node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，163 项）
 node scripts/check_licensing.mjs       # 许可与分发：LIC1–LIC9（Apache-2.0 §4(a)/(d) / 上游 MIT / CC BY 4.0）
-node scripts/check_docs.mjs            # 文档治理：DG1–DG21（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记 / 版本声称 / CHANGELOG 顶部 / 变异点数 / 代码路径引用 / check 命令口径 / 缺陷计数）
+node scripts/check_docs.mjs            # 文档治理：DG1–DG22（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记 / 版本声称 / CHANGELOG 顶部 / 变异点数 / 代码路径引用 / check 命令口径 / 缺陷计数 / 页面项数）
 node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 
 # 发布纪律：`moon publish` 打包的是工作树，不看 .gitignore —— 发布前必须清掉 `_coverage/`

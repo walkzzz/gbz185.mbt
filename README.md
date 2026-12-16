@@ -110,14 +110,14 @@ let env = @aip.AipProtocol::dispatch(
 | `moon test --target native` | **433/433 全绿（2026-12-16 实测）**；js / wasm / wasm-gc 各 **379/379**（差额 54 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（29 个验证函数）**：全部由 CI prove job 机器证明（Z3；`moon prove` 报 `29 goals proved` / `1 of 1 packages proved`，2026-12-11，run 48768279906），含 MQ 容量义务 `mq_publish_within_capacity` 与 0.6.0 第四档 8 条控制回路义务——防重放、钳制、预算、熔断均由证明覆盖 |
 | 覆盖率 | 核心包 **2456/2463 = 99.7%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-16，433 例插桩；逐包报告求和（`node scripts/coverage.mjs`，含 native-only 的 `sm`/`signer`；GAP-19 已由逐包口径绕开））；`registry/assertion.mbt` **134/134（100.0%）**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
-| 变异测试 | **103/103 KILLED**（击杀率 100%；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹） |
+| 变异测试 | **103/103 KILLED**（击杀率 100%；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹；0.9.1–0.13.0 扩到 M73–M103：wire 严格性 / 会话授权门禁 / 工具表约束 / 时钟与哨兵守卫 / SM2 重抽预算） |
 | §9 断言完整性 | `signer/Sm2AssertionSigner` **SM2 真签名**（GB/T 32918，`mac` = 64 字节 `r‖s` 的 hex，native-only）；`examples/sm2_assertion` 端到端；要素对照 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) |
 | §9 → 185.6 会话门禁 | `AipSession::recv_authorized` + `AuthorizedSessions`：授权前拒收、撤销即失效、到期自动失效；`AipError::Authorization` = AIP-6007（域归 185.3） |
 | §9 时效与重放 | `authorize_session(skew=…)` 时钟偏移容忍（只放宽过期判定）；nonce 表按断言到期清理（`purge_nonces`，上界=未过期断言数）；`auth_epoch` 到上限饱和并 fail-closed（`epoch_exhausted`） |
 | §9 断言绑定与自洽 | `iss`/`aud` 进签名（规范串 `@2`）+ `result=success`；自带绑定即须显式声明并逐字相等（`IssuerMismatch`/`AudienceMismatch`，拒绝原因 9 种）；字段重算规范串与签名覆盖串逐字比对，未签名字段伪造即 `BadSignature` |
 | 基准实测 | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求，2026-12-03） |
 | 传输层错误路径 | `examples/tls_loopback` 6 条（正常往返 / 连不上 / 非法地址 / 对端非 TLS / 握手后直接关闭 / 收帧不读就硬关）；`transport_async/mtls.mbt` 覆盖 **30/33**（余为证书异常/缺失防御臂） |
-| 页面门禁 | `node scripts/check_pages.mjs` **162 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
+| 页面门禁 | `node scripts/check_pages.mjs` **163 项 PASS**（结构 / 移动端导航 / 钩子 / 12 导出 / URN·MCP 校验语义） |
 | 许可与分发 | `node scripts/check_licensing.mjs` **LIC1–LIC9 全过**（Apache-2.0 正文与 NOTICE 逐字一致、站点副本字节一致、产物许可头、上游 MIT 全文、CC BY 4.0） |
 | 产物许可头 | `node scripts/license_banner.mjs --check docs/playground.js`（复制/部署后自动注入，幂等） |
 | 统一错误契约 | `ProtocolError` 特征（part/code/message），全栈 suberror 分型 |

@@ -16,8 +16,8 @@
 
 | 文档 | 作用 | 何时读 |
 | --- | --- | --- |
-| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG21、豁免机制 | 改文档前 |
-| [metrics.json](metrics.json) | 单一事实源：版本、测试、覆盖、变异、命令 | 写任何数字时 |
+| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG22、豁免机制 | 改文档前 |
+| [metrics.json](metrics.json) | 单一事实源：版本、测试、覆盖、变异、页面、命令 | 写任何数字时 |
 | [architecture.md](architecture.md) | 包结构、依赖方向、sans-I/O 边界 | 接入前 |
 | [standard-conformance.md](standard-conformance.md) | GB/Z 185-2026 七分部逐条对照与缺口 | 对标标准时 |
 | [assertion-spec-map.md](assertion-spec-map.md) | §9 断言要素 ↔ 字段 ↔ 规范串 `@1`–`@4` | 改 §9 时 |
@@ -32,7 +32,7 @@
 | [TEST_REPORT.md](TEST_REPORT.md) | 测试矩阵、覆盖率、变异、基准 | 复验质量 |
 | [test-audit-20261214.md](test-audit-20261214.md) | 授权链路测试系统审计：四层模型、状态向量、缺陷与盲区台账 | 安全复评 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
-| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.8.1 口径） | 报名 |
+| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.13.8 口径） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |
 | [proposal-osc2026.md](proposal-osc2026.md) | OSC 2026 议题提案 | 投稿 |

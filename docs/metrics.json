@@ -18,6 +18,11 @@
     "total": 103,
     "killed": 103
   },
+  "pages": {
+    "checks": 163,
+    "script": "scripts/check_pages.mjs",
+    "note": "页面自检项数（check_pages.mjs 实测输出）；散文里的「N 项 PASS」由 DG22 校验"
+  },
   "defects": {
     "total": 18,
     "ledger": "docs/test-audit-20261214.md",
