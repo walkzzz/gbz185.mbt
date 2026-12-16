@@ -156,3 +156,13 @@ test "agent identity from_json rejects unknown status wire value" {
 test "aic_parse rejects trailing dot after the last arc" {
   assert_true(@identity.aic_parse("1.2.156.3088.1.1.34C2.478BDF.") is None)
 }
+
+///|
+/// 尾点必须拒：`split` 会丢掉尾部空段，靠「点数 == 段数」把「以 '.' 结尾」恢复出来。
+/// A trailing dot must be rejected: split drops the empty tail, so the dot count
+/// restores the "must not end with '.'" rule.
+test "aic_parse rejects a trailing dot that split would otherwise swallow" {
+  assert_true(@identity.aic_parse("1.2.156.3088.1.1.34C2.478BDF.") is None)
+  // 对照：去掉尾点的同一串是合法形态，不允许被上面的判定误伤。
+  assert_false(@identity.aic_parse("1.2.156.3088.1.1.34C2.478BDF") is None)
+}

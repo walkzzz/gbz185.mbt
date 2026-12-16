@@ -184,3 +184,22 @@ test "discovery filter: empty-string dimensions unconstrained" {
   }
   assert_true(f.matches(a))
 }
+
+///|
+/// 有描述但不含过滤词：必须判 false。子串语义是「包含」，不是「存在即通过」。
+test "discovery filter: described node lacking the term does not match" {
+  let node = node_full("urn:agent:a", "A", Some("日历与日程管理工具"), "aic-a", true)
+  let miss : @discovery.DiscoveryFilter = {
+    description: Some("结算"),
+    name: None,
+    aic: None,
+  }
+  assert_false(miss.matches(node))
+  // 对照：同一节点换一个确实出现的词则匹配。
+  let hit : @discovery.DiscoveryFilter = {
+    description: Some("日历"),
+    name: None,
+    aic: None,
+  }
+  assert_true(hit.matches(node))
+}

@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.13.6】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.7】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -72,19 +72,24 @@
 | 0.13.4 续期缺省（`cai_ref=None` + `expires_at=None` 的登记项可正常续期并落 `CredentialRenewed`） | `registry/registry_accessor_test.mbt` 新增 | 1 |
 | 0.13.4 世代墓碑饱和（墓碑为 `Int32` 上限时停在上限且 `epoch_exhausted` 恒真） | `registry/registry_wbtest.mbt` 新增 | 1 |
 | 0.13.4 世代墓碑 +1 与逐 URN 隔离（`7 → 8`；注销 A 不影响 B 的世代） | `registry/registry_wbtest.mbt` 新增 | 2 |
-| 0.13.6 断言凭证绑定（带指纹签发 → 规范串 v4、`credential_fingerprint()` 与入参一致、六个访问器读回、同指纹出示通过） | `registry/assertion_binding_test.mbt` 新增 | 1 |
-| 0.13.6 断言凭证不匹配（异指纹出示必须 `CredentialMismatch`，mac 仍对得上旧 claims 也不放行） | `registry/assertion_binding_test.mbt` 新增 | 1 |
-| 0.13.6 `assertion_epoch_of`（未知 URN → `None`，已登记 → 当前世代） | `registry/assertion_binding_test.mbt` 新增 | 1 |
-| 0.13.6 饱和世代上的断言（墓碑停在 `Int32` 上限后签出的一切断言必须 `StaleEpoch`） | `registry/registry_wbtest.mbt` 新增 | 1 |
-| 0.13.6 委托访问器（`delegator`/`delegatee`/`scope`/`expires_at`/`claims`/`mac` 与签发入参一致，缺省 `ttl` 走 300） | `registry/delegation_accessor_test.mbt` 新增 | 2 |
-| 0.13.6 委托体校验（只改 `claims` 的一跳在验签前按 `DelegationBadSignature` 拒掉 + 未篡改正向对照） | `registry/registry_wbtest.mbt` 新增 | 1 |
+| 0.13.5 断言凭证绑定（带指纹签发 → 规范串 v4、`credential_fingerprint()` 与入参一致、六个访问器读回、同指纹出示通过） | `registry/assertion_binding_test.mbt` 新增 | 1 |
+| 0.13.5 断言凭证不匹配（异指纹出示必须 `CredentialMismatch`，mac 仍对得上旧 claims 也不放行） | `registry/assertion_binding_test.mbt` 新增 | 1 |
+| 0.13.5 `assertion_epoch_of`（未知 URN → `None`，已登记 → 当前世代） | `registry/assertion_binding_test.mbt` 新增 | 1 |
+| 0.13.5 饱和世代上的断言（墓碑停在 `Int32` 上限后签出的一切断言必须 `StaleEpoch`） | `registry/registry_wbtest.mbt` 新增 | 1 |
+| 0.13.5 委托访问器（`delegator`/`delegatee`/`scope`/`expires_at`/`claims`/`mac` 与签发入参一致，缺省 `ttl` 走 300） | `registry/delegation_accessor_test.mbt` 新增 | 2 |
+| 0.13.5 委托体校验（只改 `claims` 的一跳在验签前按 `DelegationBadSignature` 拒掉 + 未篡改正向对照） | `registry/registry_wbtest.mbt` 新增 | 1 |
 | 0.13.6 信封 `kind` 类型判死（`bogus`/`Event`/空串/`task-request` 必须 `BadValue("kind")` + 合法 `event` 正向对照） | `aip/aip_codec_boundary_test.mbt` 新增 | 1 |
 | 0.13.6 `DiscoverResponse` 往返（节点与顺序保留、`nodes` 必须是数组、空响应编码成空数组） | `aip/aip_codec_boundary_test.mbt` 新增 | 1 |
 | 0.13.6 `RegisterResponse` 可空字段（接受侧 aic 有值 reason 为 null、拒绝侧相反，两者互不顶替） | `aip/aip_codec_boundary_test.mbt` 新增 | 1 |
 | 0.13.6 `AipContentMessage` 非对象负载（解字段之前按 `BadType("message")` 判死） | `aip/aip_codec_boundary_test.mbt` 新增 | 1 |
 | 0.13.6 `RouteTable::add_group` 幂等（重复注册不得清空成员表） | `aip/route_test.mbt` 增补 | 1 |
 | 0.13.6 未注册协议生成信封（必须抛 `Registry`，不得 panic） | `aip/mock_test.mbt` 增补 | 1 |
-**合计（native，实测）** | | **426 / 426 全绿**（2026-12-16） |
+| 0.13.7 零状态燃烧率（新预算未花时间未出错必须 0；出错 1s 后 200；`total=1s/window=1000s` 的整除边缘零消耗 0、有消耗 2000） | `control/control_zero_state_test.mbt` 新增 | 2 |
+| 0.13.7 学习项累积 + 回路层级取最短窗口（1 天→10 秒为 `Fast`，再追加 30 天不回落 `Delivery`） | `control/control_zero_state_test.mbt` 新增 | 2 |
+| 0.13.7 AIC 尾点（`...478BDF.` 必须拒；去掉尾点的同一串合法） | `identity/identity_test.mbt` 增补 | 1 |
+| 0.13.7 可选字符串助手对非对象（必须 `BadType(...,"object")`，对象缺键才是 `None`） | `wire/wire_errors_test.mbt` 增补 | 1 |
+| 0.13.7 发现过滤器子串语义（有描述但不含词 → `false`；换命中词 → `true`） | `discovery/discovery_filter_test.mbt` 增补 | 1 |
+**合计（native，实测）** | | **433 / 433 全绿**（2026-12-16） |
 
 js / wasm / wasm-gc：各 **366 / 366**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 

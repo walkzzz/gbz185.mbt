@@ -302,3 +302,19 @@ test "helpers reject non-object roots and mixed wrong types (strict tri-class)" 
   }
   assert_eq(opt_bool_root, "object")
 }
+
+///|
+/// 非对象输入：可选字符串助手必须报 `BadType(..., "object")`，
+/// 不能因为「取不到键」就当成字段缺失返回 None——那是把类型错误说成缺省。
+test "optional string helper on a non-object reports object, not absence" {
+  let want = try {
+    let _ = @wire.json_optional_string(Json::string("not-an-object"), "k")
+    "no-error"
+  } catch {
+    BadType(_, w) => w
+    _ => "unexpected"
+  }
+  assert_eq(want, "object")
+  // 对照：对象里确实没有这个键，才返回 None。
+  assert_true(@wire.json_optional_string(Json::empty_object(), "k") is None)
+}

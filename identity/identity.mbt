@@ -127,21 +127,15 @@ pub fn aic_parse(oid : String) -> AicComponents? {
   if !oid.has_prefix(prefix) {
     return None
   }
-  // 前缀之后的段：split + 显式空段拒绝（首/连续 '.' 产生空段；若 split 丢弃尾部空段，
-  // 以点计数恢复「不得以 '.' 结尾」的判定）
+  // 前缀之后的段：显式拒绝尾点，再 split + 显式空段拒绝（首/连续 '.' 产生空段）。
+  // 尾点单独判是因为 split 对尾部空段的处理依实现而定：不判定就不能保证「不得以 '.' 结尾」。
   let rest = oid[prefix.length():]
-  let mut dots = 0
-  for c in rest {
-    if c == '.' {
-      dots += 1
-    }
+  if rest.has_suffix(".") {
+    return None
   }
   let segs : Array[String] = []
   for part in rest.split(".") {
     segs.push(part.to_owned())
-  }
-  if segs.length() == dots {
-    return None
   }
   for s in segs {
     if s == "" {
