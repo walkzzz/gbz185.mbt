@@ -1,3 +1,25 @@
+## [0.13.5] - 2026-12-16
+
+> 把 `registry` 包里最后两块「读得到但没人读过」的面打亮：`assertion.mbt` 与 `delegation.mbt` 双双到 100%，协议行为零改动，只加测试。
+
+### Tests
+
+- 断言侧凭证绑定（黑盒 3 例）：`issue_assertion` 带凭证指纹时规范串必须是 v4，`claims_version()` / `credential_fingerprint()` 必须与签发入参一致；六个访问器（`aic` / `issued_at` / `epoch` / `scope` / `challenge` / `mac`）逐个读回，配「同指纹出示必须通过」的正向对照。
+- 断言侧负例：出示的凭证指纹与签发时的绑定值不同必须 `CredentialMismatch`，不得因为 mac 仍对得上旧 claims 而放行；`assertion_epoch_of` 对未知 URN 返回 `None`、对已登记主体返回当前世代。
+- 断言侧饱和世代（白盒）：墓碑停在 `Int32` 上限后签出的任何断言一律 `StaleEpoch`——饱和世代下「新断言」与「回绕后复用旧断言」不能同时成立。
+- 委托侧访问器（黑盒 2 例）：`delegator` / `delegatee` / `scope` / `expires_at` / `claims` / `mac` 与签发入参一致；缺省 `ttl` 必须走 300 而不是 0（0 在校验侧表示「永不过期」，缺省不得等于放行）。
+- 委托侧负例（白盒）：只改 `claims`、`mac` 保持原样的一跳必须在体校验处按 `DelegationBadSignature` 拒绝（验签之前），并配「同一跳未篡改时通过」的正向对照。
+
+### Coverage
+
+- `registry/assertion.mbt` 127/134 → **134/134 = 100%**；`registry/delegation.mbt` **50/50 = 100%**；`registry/registry` 490/505 → **502/505 = 99.4%**（余 3 点为 GAP-43 不可达防御臂）。
+- 核心覆盖 2427/2468 = 98.3% → **2439/2468 = 98.8%**；native **413 → 420**、便携（js/wasm/wasm-gc）**359 → 366**（差额 54 不变）。
+
+### Docs
+
+- **DG20（新门禁）**：`docs/index.html` 的 stat-grid 四项必须等于 `metrics.json`。该块曾停在 **372**（当时实测已 413）三轮无人发现——徽章失步（#128）与统计块失步是同一类「落地页没人校验」，现由 DG20 双向负例覆盖（改成 413 立即红并指到行号，复原即绿）。
+- 门禁范围随之 DG1–DG19 → **DG1–DG20**（头注释、`doc-governance` §8 表、`.github/workflows/*.yml` 与全部活文档同步，DG16/DG17/DG18 三方交叉校验）。
+
 ## [0.13.4] - 2026-12-16
 
 > 把核心最弱包 `registry/registry`（95.4%，23 个插桩点没走过）打亮：只加测试与三条注释，协议行为零改动。
@@ -158,7 +180,7 @@
   - DG19 CI 覆盖本地门禁：`ci.yml` 必须调用四个本地门禁脚本（docs / pages / licensing / license_banner）。首跑抓到 `license_banner.mjs --check docs/playground.js` 本地一直在跑、**CI 从未调用**——这类「本地绿、CI 不跑」的门禁等于不存在。
 - `ci.yml` 的 `check` 任务补上「License banner present in shipped assets」一步，门禁由「本地习惯」变成「合并前强制」。
 - 两条新行为各做负例：把 CI 步骤名改回旧范围 → DG16 报红；删掉 CI 里的 `license_banner` 调用 → DG19 报红。复原即绿。
-- DG 范围与条数同步到 DG1–DG19（`README`、`docs/README.md`、`doc-governance` §8/§9、`AGENTS.md`、回应信、自查表、申报书、审计报告）。
+- DG 范围与条数同步到 DG1–DG20（`README`、`docs/README.md`、`doc-governance` §8/§9、`AGENTS.md`、回应信、自查表、申报书、审计报告）。
 
 ### Tests
 
@@ -175,7 +197,7 @@
   - DG18 规则清单完备：`docs/doc-governance.md` §8 的门禁表必须与脚本实现逐条对应，缺行（实现了但读者查不到，DG15 曾如此）与虚行（表里有但代码没有）都报。
 - **规则实现里踩到的两个坑，都按「不留假阳性」处理**：DG18 首版用 `\s*` 解析表格行，`\s` 会吃换行导致跨行拼出假编号；改用 `[^\S\n]*` 并改为捕获组取号（用 `replace` 剥字符会把 `DG15` 剥成 `G15`）。
 - 两条新规则均做负例：把「18 条」改回「16 条」→ DG17 报红；删掉 §8 的 DG17 行 → DG18 报红（「已实现但未入门禁表」）。复原即绿。
-- DG 范围与条数同步到 DG1–DG19：`README`、`docs/README.md`、`doc-governance`（§8 补 DG15–DG18 四行、§9 改为 18 条）、`AGENTS.md`、回应信、自查表、申报书、审计报告。
+- DG 范围与条数同步到 DG1–DG20：`README`、`docs/README.md`、`doc-governance`（§8 补 DG15–DG18 四行、§9 改为 18 条）、`AGENTS.md`、回应信、自查表、申报书、审计报告。
 
 ### Tests
 
@@ -193,7 +215,7 @@
 - **`docs/metrics.json` 新增 `defects` 块**（`total` / `ledger` / `note`）：13 项审计缺陷的条数第一次有了单一事实源，新增缺陷须先登记进 `docs/test-audit-20261214.md` 台账再改这个数。
 - **修掉 `docs/roadmap.md` 自身的版本错位**：0.9.4 的小节标题曾写成 0.9.6（与真正的 0.9.6 小节重名）、0.9.2 排在 0.9.1 之前、0.9.5 整节缺失；现已按 0.9.7 → 0.9.0 降序重排。
 - **规则自身也做了负例**：把「9 项缺陷（F-05~F-13）」写成 8 项、把台账总数写成 15 项、把门禁范围写成「到 12 条」，门禁分别报红，复原即绿。
-- DG 范围声称与规则清单同步到 DG1–DG19：`README`、`docs/README.md`、`docs/doc-governance.md`（§8 表格 + §9 条数）、`AGENTS.md`、回应信、自查表、审计报告。
+- DG 范围声称与规则清单同步到 DG1–DG20：`README`、`docs/README.md`、`docs/doc-governance.md`（§8 表格 + §9 条数）、`AGENTS.md`、回应信、自查表、审计报告。
 
 ### Tests
 

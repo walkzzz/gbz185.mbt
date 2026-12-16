@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG19）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG20）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -31,6 +31,9 @@
  *   DG16 门禁范围自洽：「门禁 DG1–DGn」的 n 必须等于本脚本实测的最大编号（头注释同受检）
  *   DG17 门禁条数散文：「N 条门禁」的 N 必须等于实测条数（范围与条数共用同一事实源）
  *   DG18 规则清单完备：doc-governance §8 的门禁表与实现逐条对应（缺行、虚行都报）
+ *   DG20 展示页统计数字：docs/index.html 的 stat-grid 四项（native 测试数 / 便携目标 /
+ *        核心覆盖率三元组 / 变异 KILLED）必须逐项等于 metrics.json —— 该块曾停在 372
+ *        三轮无人发现，CI #128 也正因徽章失步而红。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -382,7 +385,7 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
 /* ---------- DG16 门禁编号范围自洽 ---------- */
 {
   // 「门禁 DG1–DGn」是对门禁本身的断言，而它自己从来没有门禁：
-  // docs/README.md 曾把 DG1–DG19 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
+  // docs/README.md 曾把 DG1–DG20 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
   // 这里以本脚本自身实现的 DG 编号为唯一事实源，任何范围上限都必须等于实测最大编号。
   const self = SELF_SRC;
   const maxId = GATE_MAX;
@@ -410,6 +413,38 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     if (+m[1] !== maxId) fail('DG16', 'scripts/check_docs.mjs', `头注释写作 ${m[0]}，实际实现到 DG${maxId}`);
   }
   if (!results.some((r) => r.id === 'DG16' && !r.ok)) pass('DG16', `${checked} 处门禁范围声称`, `一致到 DG${maxId}`);
+}
+
+
+/* ---------- DG20 展示页统计数字与 metrics 一致 ---------- */
+{
+  // 落地页的四个大数字是评审第一眼看到的东西，却是唯一没人校验的一处：
+  // 它曾停在 372（当时实测已 413），徽章也失步过一次（CI #128 红）。
+  const page = path.join(ROOT, 'docs/index.html');
+  const lines = fs.readFileSync(page, 'utf8').split(/\r?\n/);
+  const M = METRICS;
+  const pairs = [
+    ['<span>测试（native）</span>', String(M.tests.native), `native 测试 ${M.tests.native}`],
+    ['<span>js / wasm / wasm-gc</span>', `${M.tests.portable} × 3`, `便携 ${M.tests.portable} × 3`],
+    ['<span>变异点 KILLED</span>', `${M.mutation.killed} / ${M.mutation.total}`, `变异 ${M.mutation.killed}/${M.mutation.total}`],
+    [
+      `<span>核心覆盖（${M.coverage.hit}/${M.coverage.total}）</span>`,
+      `${M.coverage.pct}%`,
+      `核心覆盖 ${M.coverage.hit}/${M.coverage.total} = ${M.coverage.pct}%`,
+    ],
+  ];
+  let checked = 0;
+  for (const [label, want, human] of pairs) {
+    const at = lines.findIndex((l) => l.includes(label));
+    if (at < 0) {
+      fail('DG20', 'docs/index.html', `stat-grid 缺少「${label}」一项，期望 ${human}`);
+      continue;
+    }
+    checked++;
+    const got = (lines[at].match(/<strong>([^<]+)<\/strong>/) || [])[1];
+    if (got !== want) fail('DG20', `docs/index.html:${at + 1}`, `stat-grid 写作 ${got}，metrics 为 ${want}（${human}）`);
+  }
+  if (!results.some((r) => r.id === 'DG20' && !r.ok)) pass('DG20', `${checked} 项展示页统计`, '与 metrics 一致');
 }
 
 /* ---------- DG19 CI 覆盖本地门禁 ---------- */

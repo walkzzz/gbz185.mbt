@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.13.4】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.5】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -72,9 +72,15 @@
 | 0.13.4 续期缺省（`cai_ref=None` + `expires_at=None` 的登记项可正常续期并落 `CredentialRenewed`） | `registry/registry_accessor_test.mbt` 新增 | 1 |
 | 0.13.4 世代墓碑饱和（墓碑为 `Int32` 上限时停在上限且 `epoch_exhausted` 恒真） | `registry/registry_wbtest.mbt` 新增 | 1 |
 | 0.13.4 世代墓碑 +1 与逐 URN 隔离（`7 → 8`；注销 A 不影响 B 的世代） | `registry/registry_wbtest.mbt` 新增 | 2 |
-**合计（native，实测）** | | **413 / 413 全绿**（2026-12-16） |
+| 0.13.5 断言凭证绑定（带指纹签发 → 规范串 v4、`credential_fingerprint()` 与入参一致、六个访问器读回、同指纹出示通过） | `registry/assertion_binding_test.mbt` 新增 | 1 |
+| 0.13.5 断言凭证不匹配（异指纹出示必须 `CredentialMismatch`，mac 仍对得上旧 claims 也不放行） | `registry/assertion_binding_test.mbt` 新增 | 1 |
+| 0.13.5 `assertion_epoch_of`（未知 URN → `None`，已登记 → 当前世代） | `registry/assertion_binding_test.mbt` 新增 | 1 |
+| 0.13.5 饱和世代上的断言（墓碑停在 `Int32` 上限后签出的一切断言必须 `StaleEpoch`） | `registry/registry_wbtest.mbt` 新增 | 1 |
+| 0.13.5 委托访问器（`delegator`/`delegatee`/`scope`/`expires_at`/`claims`/`mac` 与签发入参一致，缺省 `ttl` 走 300） | `registry/delegation_accessor_test.mbt` 新增 | 2 |
+| 0.13.5 委托体校验（只改 `claims` 的一跳在验签前按 `DelegationBadSignature` 拒掉 + 未篡改正向对照） | `registry/registry_wbtest.mbt` 新增 | 1 |
+**合计（native，实测）** | | **420 / 420 全绿**（2026-12-16） |
 
-js / wasm / wasm-gc：各 **359 / 359**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **366 / 366**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 

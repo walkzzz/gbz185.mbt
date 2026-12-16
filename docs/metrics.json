@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.13.4",
-  "published": "0.13.4",
-  "date": "2026-12-15",
+  "version": "0.13.5",
+  "published": "0.13.5",
+  "date": "2026-12-16",
   "tests": {
-    "native": 413,
-    "portable": 359,
+    "native": 420,
+    "portable": 366,
     "delta": 54,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -25,21 +25,63 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 2427,
+    "hit": 2439,
     "total": 2468,
-    "pct": 98.3,
+    "pct": 98.8,
     "files": [
       {
         "path": "registry/assertion.mbt",
-        "hit": 127,
+        "hit": 134,
         "total": 134,
-        "pct": 94.8
+        "pct": 100
+      },
+      {
+        "path": "registry/delegation.mbt",
+        "hit": 50,
+        "total": 50,
+        "pct": 100
       },
       {
         "path": "registry/scope.mbt",
         "hit": 12,
         "total": 12,
         "pct": 100
+      },
+      {
+        "path": "registry/registry.mbt",
+        "hit": 502,
+        "total": 505,
+        "pct": 99.4
+      },
+      {
+        "path": "aip/aip",
+        "hit": 556,
+        "total": 571,
+        "pct": 97.4
+      },
+      {
+        "path": "control/control",
+        "hit": 358,
+        "total": 363,
+        "pct": 98.6
+      },
+      {
+        "path": "signer/signer",
+        "hit": 50,
+        "total": 51,
+        "pct": 98
+      },
+      {
+        "path": "identity/identity",
+        "hit": 78,
+        "total": 79,
+        "pct": 98.7
+      },
+      {
+        "path": "discovery/discovery",
+        "hit": 75,
+        "total": 76,
+        "pct": 98.7
       },
       {
         "path": "sm",
@@ -52,12 +94,6 @@
         "hit": 298,
         "total": 300,
         "pct": 99.3
-      },
-      {
-        "path": "registry/registry.mbt",
-        "hit": 490,
-        "total": 505,
-        "pct": 97
       }
     ]
   },
@@ -100,7 +136,10 @@
       96.7,
       96.3,
       84.2,
-      92.4
+      92.4,
+      98.3,
+      97,
+      94.8
     ],
     "coverage_pairs": [
       [
@@ -134,6 +173,18 @@
       [
         2439,
         2639
+      ],
+      [
+        2427,
+        2468
+      ],
+      [
+        490,
+        505
+      ],
+      [
+        127,
+        134
       ]
     ]
   }
