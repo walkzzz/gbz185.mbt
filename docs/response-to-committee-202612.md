@@ -108,7 +108,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2427/2468 = 98.3%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）** | `node scripts/coverage.mjs` |
 | 变异 | **103/103 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.13.3 tag `v0.13.4` = `551323d`（CI #135）的 10 项门禁全绿（代码提交 `f031480` 为 #134 success）（0.13.2 的 tag 提交 `ff616ea` 为 #132 success；红过的 #128/#130 是门禁与流程抓到的真实失步，成因见 CHANGELOG）（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
+| CI | 0.13.4 提交 `817b17c`（CI #137）的 10 项门禁全绿（0.13.3 的 tag 提交 `551323d` 为 #135）（0.13.2 的 tag 提交 `ff616ea` 为 #132 success；红过的 #128/#130 是门禁与流程抓到的真实失步，成因见 CHANGELOG）（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG19 全绿 | `node scripts/check_docs.mjs` |
@@ -185,10 +185,10 @@ node scripts/check_licensing.mjs          # 期望 27/27
 0.13.3 补的是「文档与制品」这一层：自查表里散文已写新版本、安装命令却仍指向旧号（当时门禁只扫 README，所以全绿），现 DG10 扫描全部活文档的 `moon add` 指令并做双向负例；同时发现 0.13.2 的制品包误带了 7 个覆盖率 HTML 报告（`_coverage/` 虽在 .gitignore 里，但 `moon publish` 打包的是工作树），已删除、把「发布前清空工作树」写进 AGENTS.md，0.13.3 制品经 `moon add` 探针核对不再含该目录。
 
 四、工程证据（本机与 CI 实跑，2026-12-16）
-native 测试 413/413；便携目标（js/wasm/wasm-gc）359/359；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2427/2468 = 98.3%；CI 10 项门禁全绿（提交 `551323d`，CI #135）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
+native 测试 413/413；便携目标（js/wasm/wasm-gc）359/359；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2427/2468 = 98.3%；CI 10 项门禁全绿（提交 `817b17c`，CI #137）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.13.4（build_status=success），仓库 tag v0.13.4；tag `v0.13.4` 指向 `551323d`（CI #135 success；其中的代码提交 `f031480` 为 #134）；0.13.2 的 tag 提交 `ff616ea` 为 #132 success，其间两次红（#128 页面徽章、#130 变异中间态）的成因与处置记在 [CHANGELOG](../CHANGELOG.md)。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.13.4（build_status=success），仓库 tag v0.13.4；tag `v0.13.4` 指向钉号提交（其 CI 可在 run 清单核对）；代码提交 `817b17c`（CI #137 success），0.13.3 的 tag 提交 `551323d` 为 #135；0.13.2 的 tag 提交 `ff616ea` 为 #132 success，其间两次红（#128 页面徽章、#130 变异中间态）的成因与处置记在 [CHANGELOG](../CHANGELOG.md)。
 复验：moon add walkzzz/gbz185.mbt@0.13.4；git clone 后 moon test --target native 期望 413/413，moon run scripts/mutation_test.mbtx 期望 103/103 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
