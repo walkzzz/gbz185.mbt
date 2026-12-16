@@ -1,6 +1,6 @@
 # 立项评审自查表（v0.13.0 / 2026-12-15）
 
-> 状态：【现行 · 0.13.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
@@ -25,7 +25,7 @@
 | 0.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
 | 0.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
 | 0.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **103/103 KILLED** |
-| 0.5 | 发布证据：tag `v0.13.0`、mooncakes `@0.13.0`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.13.0` |
+| 0.5 | 发布证据：tag `v0.13.0`、mooncakes `@0.13.0`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.13.1` |
 
 **结论（0）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
 
@@ -71,11 +71,11 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 3.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `alert_internal`） |
-| 3.2 | `moon test --target native` | **396/396 passed** |
+| 3.2 | `moon test --target native` | **401/401 passed** |
 | 3.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **347/347 passed** |
 | 3.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
 | 3.5 | `moon run scripts/mutation_test.mbtx` | **103/103 KILLED**，`survived = 0`，基线自动还原 |
-| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2395/2468 = 97.0%**（`node scripts/coverage.mjs` 逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
+| 3.6 | `moon coverage clean && moon test --target native --enable-coverage && moon coverage report -f full_summary <显式 trace>` | 核心包 **2406/2468 = 97.5%**（`node scripts/coverage.mjs` 逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19） |
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
@@ -106,7 +106,7 @@
 
 ```bash
 moon check --deny-warn --target all --warn-list +73   # 3.1 零警告
-moon test --target native                             # 3.2 396/396
+moon test --target native                             # 3.2 401/401
 moon test examples/sm2_assertion --target native      # 二、1.2/2.4 驳回意见闭环
 ```
 

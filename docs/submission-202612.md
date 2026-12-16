@@ -1,6 +1,6 @@
 # gbz185.mbt 项目申报书（MoonBit 开源大赛・十二月黑客松・整改重报版）
 
-> 状态：【现行 · 0.13.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 本版在 0.6.0 的基础上分五批整改：第一批（`bc6b8d7`、`d3a3e07`）回应许可与分发合规四项关切（§2.1–§2.4，**库代码零改动**）；第二批（**0.6.1**）回应《未通过报名初审》的驳回理由——185.3 §9 身份鉴别断言从「交付范围外」改为「已实现」，新增 `registry/assertion.mbt`（§2.5），测试 298 → 308、变异 39 → 47；第三批（**0.6.2**）把 §9 的签名从「只有注入点」补成库内真实实现——`signer/Sm2AssertionSigner` 接 `sm` 的 SM2（§2.5），并补要素/条文对照 `docs/assertion-spec-map.md`，测试 308 → 314；第四批（**0.6.3**）把 §9 结论接到 185.6 会话门禁并做时效/重放加固，测试 314 → 321（§2.5）；第五批（**0.6.4**）按标准正文核对补 `iss`/`aud` 受众绑定与断言自洽校验（规范串升 `@2`、拒绝原因 7 → 9 种），并落 `docs/standard-conformance.md` 七分部逐条对照，测试 321 → 324、变异 51 → 55；第六批（**0.7.0**）把原「明示不做」的四项做进库内——授权范围 `scope`（规范串升 `@3`）、委托链 `delegation`、挑战值 `chal` 绑定、SM3 审计哈希链，并加 `trusted_issuers` 信任锚，测试 324 → 336、变异 55 → 62；第七批（**0.7.1**）补挑战**签发侧**（`registry/challenge.mbt`）与 X.509 **实机验链**（`examples/x509_anchor`），并修复覆盖率汇总（GAP-19）；第八批（**0.7.2**）用 `async test` 把异步传输（TCP + TLS 握手回环）纳入测试，顺带修掉 `close` 丢 TLS 写缓冲的真缺陷；第九批（**0.7.3**）补 TLS 失败路径三条用例、修夹具竞态（GAP-27），测试 336 → **352**、变异 62 → **65**、覆盖率 **2439/2895 = 84.2%**，CI **11/11**，并已发布 `walkzzz/gbz185.mbt@0.7.3`。<!-- metrics:history 0.7.3 -->
@@ -36,7 +36,7 @@
 
 **修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `response-to-committee-202612.md` §3。
 
-**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0（tag `v0.13.0`；mooncakes `latest_version=0.13.0`、`build_status=success`）；native **396/396**、变异 **103/103 KILLED**、核心覆盖 **2395/2468 = 97.0%**、CI 10 项门禁全绿（0.13.0 提交 `2af3540` → CI #124 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
+**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0（tag `v0.13.0`；mooncakes `latest_version=0.13.1`、`build_status=success`）；native **401/401**、变异 **103/103 KILLED**、核心覆盖 **2406/2468 = 97.5%**、CI 10 项门禁全绿（0.13.0 提交 `2af3540` → CI #124 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
 
 ### 上一轮：2026-12-11 初审驳回（0.8.1 已关闭）
 
@@ -220,8 +220,8 @@ Authorized session: true / Replay rejected: true / Tampered claims rejected: tru
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --target all --warn-list +73 --deny-warn` |
-| 测试     | native **396/396**；js/wasm/wasm-gc 各 **347/347**（差 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`） | `moon test --target <t>`              |
-| 覆盖率    | 核心包 **2395/2468 = 97.0%**（显式 trace + `-f full_summary`，2026-12-15，396 例插桩）；`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）**。整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数 | `moon coverage report -f full_summary <trace 列表>` |
+| 测试     | native **401/401**；js/wasm/wasm-gc 各 **347/347**（差 45，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`） | `moon test --target <t>`              |
+| 覆盖率    | 核心包 **2406/2468 = 97.5%**（显式 trace + `-f full_summary`，2026-12-15，401 例插桩）；`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）**。整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数 | `moon coverage report -f full_summary <trace 列表>` |
 | 变异矩阵   | **103/103 KILLED**（103 个变异点覆盖 wire/identity/aip/registry/capability/discovery/tooling/control/sm 九类判定；0.8.2 起含通配越权 M68、剥证续期 M69、自封根 M70；0.9.0 含缺钥降级 M71、每跳绑定塌缩 M72；0.9.1 含 wire 严格性、会话授权门禁与工具表约束 M73–M82） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 个函数 / 29 条义务，**全部**已机器证明（`29 goals proved` / `1 of 1 packages proved`，run 48768279906） | `moon prove`                          |
 | 页面门禁   | **162 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |

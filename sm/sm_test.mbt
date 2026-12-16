@@ -431,7 +431,7 @@ test "sm4 cbc rejects bad shapes" {
   assert_true(got)
 }
 
-///
+///|
 test "sm2 sign: broken rng fails closed instead of aborting" {
   let sk = @mooncry.hex_to_bytes(
     "3945208f7b2144b13f36e38ac6d39f95889393692860b51a42fb81ef4df7c5b8",
@@ -509,4 +509,173 @@ test "sm2 sign: broken rng fails closed instead of aborting" {
     _ => panic()
   }
   assert_true(bound_rejected)
+}
+
+///|
+test "sm2 sign_with_k rejects out-of-range nonces and oversized ids" {
+  let sk = @mooncry.hex_to_bytes(
+    "3945208f7b2144b13f36e38ac6d39f95889393692860b51a42fb81ef4df7c5b8",
+  )
+  let id = b"1234567812345678"
+  let msg = b"nonce bounds"
+  // 形状：31 字节
+  let mut short = false
+  try {
+    let _ = @sm.sm2_sign_with_k(sk, msg, id, Bytes::make(31, (1).to_byte()))
+    panic()
+  } catch {
+    InvalidKey(m) => short = m.contains("32 bytes")
+    _ => panic()
+  }
+  assert_true(short)
+  // 取值：全零
+  let mut zero = false
+  try {
+    let _ = @sm.sm2_sign_with_k(sk, msg, id, Bytes::make(32, (0).to_byte()))
+    panic()
+  } catch {
+    InvalidKey(m) => zero = m.contains("nonzero")
+    _ => panic()
+  }
+  assert_true(zero)
+  // 取值：k = n（等于曲线阶，必须拒绝）
+  let order_n = @mooncry.hex_to_bytes(
+    "fffffffeffffffffffffffffffffffff7203df6b21c6052b53bbf40939d54122",
+  )
+  let mut at_order = false
+  try {
+    let _ = @sm.sm2_sign_with_k(sk, msg, id, order_n)
+    panic()
+  } catch {
+    InvalidKey(m) => at_order = m.contains("[1, n-1]")
+    _ => panic()
+  }
+  assert_true(at_order)
+  // 身份 ID 上界：8191 合法 / 8192 越界（ENTL 双字节编码上限）
+  let id_max = Bytes::make(8191, (0x41).to_byte())
+  let at_limit = @sm.sm2_sign_with_k(
+    sk,
+    msg,
+    id_max,
+    @mooncry.hex_to_bytes(
+      "59276e27d506861a16680f3ad9c02dccef3cc1fa3cdbe4ce6d54b80deac1bc21",
+    ),
+  )
+  assert_eq(at_limit.length(), 64)
+  let id_over = Bytes::make(8192, (0x41).to_byte())
+  let mut over = false
+  try {
+    let _ = @sm.sm2_sign_with_k(
+      sk,
+      msg,
+      id_over,
+      @mooncry.hex_to_bytes(
+        "59276e27d506861a16680f3ad9c02dccef3cc1fa3cdbe4ce6d54b80deac1bc21",
+      ),
+    )
+    panic()
+  } catch {
+    InvalidId(m) => over = m.contains("8191")
+    _ => panic()
+  }
+  assert_true(over)
+}
+
+///|
+test "sm2 verify rejects compressed and hybrid public-key encodings" {
+  let sk = @mooncry.hex_to_bytes(
+    "3945208f7b2144b13f36e38ac6d39f95889393692860b51a42fb81ef4df7c5b8",
+  )
+  let pk = @sm.sm2_public_key(sk)
+  let id = b"1234567812345678"
+  let msg = b"pk encoding"
+  let sig = @sm.sm2_sign_with_k(
+    sk,
+    msg,
+    id,
+    @mooncry.hex_to_bytes(
+      "59276e27d506861a16680f3ad9c02dccef3cc1fa3cdbe4ce6d54b80deac1bc21",
+    ),
+  )
+  assert_true(@sm.sm2_verify(pk, msg, id, sig))
+  // 压缩/混合编码虽然也是 SM2 的合法写法，但本包只接受未压缩 65 字节（0x04 前缀），
+  // 必须显式拒绝而不是「验不过就返回 false」——形状错误与签名错误要能区分。
+  for prefix in [0x02, 0x03, 0x06, 0x07, 0x00] {
+    let bad : Array[Byte] = [prefix.to_byte()]
+    for i in 1..<pk.length() {
+      bad.push(pk[i])
+    }
+    let mut rejected = false
+    try {
+      let _ = @sm.sm2_verify(Bytes::from_array(bad), msg, id, sig)
+      panic()
+    } catch {
+      InvalidPublicKey(m) => rejected = m.contains("0x04")
+      _ => panic()
+    }
+    assert_true(rejected)
+  }
+}
+
+///|
+test "sm4 decryptors reject wrong key and iv shapes before touching data" {
+  let key = Bytes::make(16, (0x11).to_byte())
+  let key15 = Bytes::make(15, (0x11).to_byte())
+  let key17 = Bytes::make(17, (0x11).to_byte())
+  let iv12 = Bytes::make(12, (0x22).to_byte())
+  let iv11 = Bytes::make(11, (0x22).to_byte())
+  let iv16 = Bytes::make(16, (0x22).to_byte())
+  let iv15 = Bytes::make(15, (0x22).to_byte())
+  let tag = Bytes::make(16, (0x33).to_byte())
+  let ct = Bytes::make(16, (0x44).to_byte())
+  // GCM：key 形状
+  let mut got = false
+  try {
+    let _ = @sm.sm4_gcm_decrypt(ct, key15, iv12, b"", tag)
+    panic()
+  } catch {
+    InvalidKey(_) => got = true
+    _ => panic()
+  }
+  assert_true(got)
+  // GCM：iv 形状
+  got = false
+  try {
+    let _ = @sm.sm4_gcm_decrypt(ct, key, iv11, b"", tag)
+    panic()
+  } catch {
+    InvalidIv(_) => got = true
+    _ => panic()
+  }
+  assert_true(got)
+  // CBC：key 形状（短/长两侧）
+  for bad_key in [key15, key17] {
+    got = false
+    try {
+      let _ = @sm.sm4_cbc_decrypt(ct, bad_key, iv16)
+      panic()
+    } catch {
+      InvalidKey(_) => got = true
+      _ => panic()
+    }
+    assert_true(got)
+  }
+  // CBC：iv 形状
+  got = false
+  try {
+    let _ = @sm.sm4_cbc_decrypt(ct, key, iv15)
+    panic()
+  } catch {
+    InvalidIv(_) => got = true
+    _ => panic()
+  }
+  assert_true(got)
+  // 正向对照：形状正确时同一组参数能走通（key/iv 校验不是「一律拒绝」）
+  let enc = @sm.sm4_gcm_encrypt(b"payload", key, iv12, b"aad")
+  assert_eq(
+    @sm.sm4_gcm_decrypt(enc.ciphertext, key, iv12, b"aad", enc.tag),
+    b"payload",
+  )
+  let cbc = @sm.sm4_cbc_encrypt(b"payload", key, iv16)
+  assert_eq(@sm.sm4_cbc_decrypt(cbc, key, iv16), b"payload")
 }

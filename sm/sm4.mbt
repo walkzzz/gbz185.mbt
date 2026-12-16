@@ -73,6 +73,10 @@ pub fn sm4_cbc_decrypt(
   }
   match @mooncry.sm4_cbc_decrypt_or(key, iv, ciphertext) {
     Ok(raw) => pkcs7_unpad(raw)
+    // 防御臂：长度已在上面守住，正常路径不会到这里；保留是为了「上游若改了错误契约，
+    // 仍然失败关闭而不是把半截明文返回」。1 个插桩点，见 known-gaps GAP-41。
+    // Defensive arm: the length guard above makes it unreachable today; kept so an upstream
+    // error-contract change fails closed instead of returning partial plaintext (GAP-41).
     Err(_) =>
       raise InvalidData("ciphertext must be a nonzero multiple of 16 bytes")
   }
