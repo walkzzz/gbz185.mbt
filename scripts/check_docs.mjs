@@ -248,11 +248,24 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
       fail('DG10', `${rel(p)}`, `状态抬头【现行 · ${st.version}】，metrics.version=${METRICS.version}`);
     }
   }
-  // README 的安装指令是给读者的第一条命令，版本写旧就等于教人装旧版
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  for (const m of readme.matchAll(/walkzzz\/gbz185\.mbt@(\d+\.\d+\.\d+)/g)) {
-    checked++;
-    if (m[1] !== METRICS.version) fail('DG10', 'README.md', `安装指令 @${m[1]}，metrics.version=${METRICS.version}`);
+  // 安装指令是给读者的第一条命令，版本写旧就等于教人装旧版。
+  // 原先只扫 README：自查表里的 `moon add walkzzz/gbz185.mbt@0.12.0` 在 0.13.2 时还挂着旧号
+  // （同段散文已写 0.13.2，命令却是 0.12.0——读者照抄就装到旧版，而门禁全绿）。
+  // 现扫全部活文档的 `moon add` 指令；CHANGELOG 与 migration.md 记录的是版本史，
+  // 它们的旧版本号是内容本身，不是「当前发布」的断言。
+  const EFFORT_HISTORY = new Set(['CHANGELOG.md', 'migration.md']);
+  for (const p of liveFiles) {
+    if (EFFORT_HISTORY.has(path.basename(p))) continue;
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (HISTORY_RE.test(line)) return;
+      for (const m of line.matchAll(/moon add walkzzz\/gbz185\.mbt@(\d+\.\d+\.\d+)/g)) {
+        checked++;
+        if (m[1] !== METRICS.version) {
+          fail('DG10', `${rel(p)}:${i + 1}`, `安装指令 @${m[1]}，metrics.version=${METRICS.version}`);
+        }
+      }
+    });
   }
   if (!results.some((r) => r.id === 'DG10' && !r.ok)) pass('DG10', `${checked} 处版本声称`, `全部指向 ${METRICS.version}`);
 }

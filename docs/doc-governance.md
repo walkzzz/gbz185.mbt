@@ -1,6 +1,6 @@
 # 文档治理（gbz185.mbt）
 
-> 状态：【现行 · 0.13.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本文把「测试系统理论」的四层结构与反馈闭环，用到开源文档上。结论只有一句：**文档里的每个数字都必须能追到一次可复跑的命令，且同一事实只允许有一个副本。** 其余规则都是这句话的推论。
 
@@ -99,7 +99,7 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 | DG7 | docs 每份文档前 10 行有状态行与责任行；快照必须带版本 | 缺 `> 状态：` |
 | DG8 | `docs/README.md` 必须列出 docs 下每一份文档 | 新增文档未登记 |
 | DG9 | 带 `metrics:history` 标记的行不得自述「当前有效/现行/最新」 | 用历史标记盖住过期数字 |
-| DG10 | 状态抬头 `【现行 · X】`、README 安装指令、`latest_version=X` == `metrics.version` | 抬头停在 0.8.0 |
+| DG10 | 状态抬头 `【现行 · X】`、全部活文档的 `moon add` 安装指令、`latest_version=X` == `metrics.version` | 抬头停在 0.8.0；自查表命令停在 0.12.0 |
 | DG11 | `CHANGELOG.md` 顶部小节 == `metrics.version` | 发版忘留条目 |
 | DG12 | 散文里的变异点数（「X 个变异点」「变异矩阵（X 点）」）== `metrics.mutation.total` | 仍写 29 点 |
 | DG13 | 文档引用的代码路径（`pkg/x.mbt`、`scripts/x.mjs`）必须存在 | 脚本改名后文档仍指旧名 |
