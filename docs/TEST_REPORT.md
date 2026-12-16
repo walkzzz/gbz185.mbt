@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.13.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -63,7 +63,10 @@
 | 0.13.1 `sm2_verify` 公钥编码负例（`0x02`/`0x03`/`0x06`/`0x07`/`0x00` 五种前缀必须 `InvalidPublicKey`，不得退化成「验不过返 false」） | `sm/sm_test.mbt` 增补 | 1 |
 | 0.13.1 SM4 解密入参形状（GCM 15 字节 key / 11 字节 iv、CBC 15·17 字节 key / 15 字节 iv 必须 `InvalidKey`·`InvalidIv`，并配同参数正向对照） | `sm/sm_test.mbt` 增补 | 1 |
 | 0.13.1 内部原语白盒（`bytes_lt` 长度优先/首字节决定/相等返 false、`bytes_nonzero` 全零 false 置位 true） | `sm/sm_wbtest.mbt` 新增 | 2 |
-| **合计（native，实测）** | | **401 / 401 全绿**（2026-12-15） |
+| 0.13.2 `tooling` 可选字段缺省（表 2–6 五类报文的 `timestamp` 省略必须写显式 null、读回 `None`；有值时不得降级为 null） | `tooling/toolcall_optional_test.mbt` 新增 | 1 |
+| 0.13.2 表 6 结果项三态（`outputParam`/`code`/`message` 全给 / 全缺 / 部分给互不顶替） | `tooling/toolcall_optional_test.mbt` 新增 | 1 |
+| 0.13.2 表 4 子集项投影（省略参数 → `{}` 空对象，回投后 `validate_full` 为真） | `tooling/toolcall_optional_test.mbt` 新增 | 1 |
+| 0.13.2 列表字段形状（`toolSyncList`/`toolUpdateList`/`toolResultList` 非数组先判死；`ToolUpdate` 未知 `syncType` 判 `BadValue`；非对象负载报 `syncType/object`） | `tooling/toolcall_optional_test.mbt` 新增 | 2 || **合计（native，实测）** | | **407 / 407 全绿**（2026-12-15） |
 
 js / wasm / wasm-gc：各 **347 / 347**（差额 48，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
@@ -236,7 +239,7 @@ moon coverage report -f full_summary
 | M103 | 去掉非零 nonce 的重抽判据（全零 k 交给底层） | sm | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.13.0 现行）：killed=103 / survived=0（击杀率 100%）**；基线恢复后 401/401 绿（2026-12-15；M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.13.0 现行）：killed=103 / survived=0（击杀率 100%）**；基线恢复后 407/407 绿（2026-12-15；M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

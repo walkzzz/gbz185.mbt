@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.13.1",
-  "published": "0.13.1",
+  "version": "0.13.2",
+  "published": "0.13.2",
   "date": "2026-12-15",
   "tests": {
-    "native": 401,
-    "portable": 347,
+    "native": 407,
+    "portable": 353,
     "delta": 54,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -25,9 +25,9 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 2406,
+    "hit": 2419,
     "total": 2468,
-    "pct": 97.5,
+    "pct": 98,
     "files": [
       {
         "path": "registry/assertion.mbt",
@@ -46,6 +46,12 @@
         "hit": 180,
         "total": 181,
         "pct": 99.4
+      },
+      {
+        "path": "tooling",
+        "hit": 298,
+        "total": 300,
+        "pct": 99.3
       }
     ]
   },
@@ -60,6 +66,7 @@
   },
   "retired": {
     "tests": [
+      401,
       396,
       395,
       391,
@@ -90,6 +97,10 @@
       92.4
     ],
     "coverage_pairs": [
+      [
+        2406,
+        2468
+      ],
       [
         2395,
         2468

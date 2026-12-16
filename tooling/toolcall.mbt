@@ -216,6 +216,11 @@ pub fn ToolSync::from_json(j : Json) -> ToolSync raise @wire.JsonWireError {
         Some(_) => raise BadType("toolSyncList", "array")
         None => raise MissingField("toolSyncList")
       }
+    // 不可达但保留（GAP-42）：`json_int64_field` 已对非对象负载先报 BadType("syncType","object")，
+    // 故本臂在有字段级守卫的现状下走不到；保留是为了「某个报文整体形状错」与「某个字段类型错」
+    // 在任何一次守卫顺序调整后仍然分得清，而不是被静默当成空列表。
+    // Unreachable but kept (GAP-42): the field-level guard rejects non-object payloads first;
+    // this arm keeps the message-level shape error distinguishable if guard order ever changes.
     _ => raise BadType("sync", "object")
   }
   {
@@ -275,6 +280,8 @@ pub fn ToolUpdate::from_json(j : Json) -> ToolUpdate raise @wire.JsonWireError {
         Some(_) => raise BadType("toolUpdateList", "array")
         None => raise MissingField("toolUpdateList")
       }
+    // 不可达但保留（GAP-42）：同 ToolSync，字段级守卫先报；保留以免守卫顺序调整后静默放行。
+    // Unreachable but kept (GAP-42): same rationale as ToolSync.
     _ => raise BadType("update", "object")
   }
   {
