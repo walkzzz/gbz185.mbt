@@ -1,3 +1,27 @@
+## [0.13.6] - 2026-12-16
+
+> 打亮 AIP 域（`aip` 包 556/571 = 97.4%，核心最弱）。这一轮有一半不是「缺测试」，而是**三处本不该存在的代码**：两处永远走不到的分支、一处库里不该出现的 `panic()`。
+
+### Tests
+
+- 信封 `kind` 的类型判死：`bogus` / `Event` / 空串 / `task-request` 四种写法必须按 `BadValue("kind")` 拒绝（枚举之外不得静默落到某个成员，否则一条伪造报文就能改变接收方分支），配合法 `event` 的正向对照。
+- `DiscoverResponse` 往返：节点与顺序保留、`nodes` 必须编码成数组（不是省略键、不是单值），空响应也必须编码成空数组。
+- `RegisterResponse` 两个可空字段按显式 `null` 编码，`aic` 与 `reason` 互不顶替（接受侧有 aic 无 reason、拒绝侧无 aic 有 reason 各一例）。
+- `AipContentMessage` 非对象负载：必须在解字段**之前**按 `BadType("message")` 判死——此前首个字段助手先抛 `BadType("artifact")`，调用方看到的是「字段类型错」，排查方向被带偏（本仓自己的用例曾把这条死臂当「覆盖率余量」记下）。
+- `RouteTable::add_group` 幂等：重复注册同一群组不得把成员表重置成空数组。
+- `generate_dispatch_envelopes` 未注册协议：必须抛 `Registry`，**不得 `panic()`**（库函数不该把可判断的前置条件变成进程中止）。
+
+### Changed
+
+- `RouteTable::join` 改为「先取后建」，删掉 `add_group` 之后那个永远走不到的 `None => ()`；
+- `AipContentMessage::from_json` 的负载形状判断提到入口，删掉外层死臂并修正错误分型；
+- `generate_dispatch_envelopes` 的返回值改为 `raise AipError`，把 panic 换成上抛（唯一调用点同步）。
+- 三处死臂删除后核心口径分母 **2468 → 2465**：这是删代码换来的，不是删测试。
+
+### Coverage
+
+- `aip` 556/571 → **568/568 = 100%**；核心覆盖 2439/2468 = 98.8% → **2450/2465 = 99.4%**；native **420 → 426**、便携（js/wasm/wasm-gc）**366 → 372**（差额 54 不变）。
+
 ## [0.13.5] - 2026-12-16
 
 > 把 `registry` 包里最后两块「读得到但没人读过」的面打亮：`assertion.mbt` 与 `delegation.mbt` 双双到 100%，协议行为零改动，只加测试。

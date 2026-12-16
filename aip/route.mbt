@@ -76,13 +76,18 @@ pub fn RouteTable::join(
   group_urn : String,
   member_urn : String,
 ) -> Unit {
-  self.add_group(group_urn)
-  match self.groups.get(group_urn) {
-    Some(members) =>
-      if !members.contains(member_urn) {
-        members.push(member_urn)
-      }
-    None => ()
+  // 先取后建：新建的空数组直接拿来 push，避免「建完再查一次」留下一个
+  // 永远走不到的 `None => ()`（add_group 刚保证过键存在）。
+  let members = match self.groups.get(group_urn) {
+    Some(existing) => existing
+    None => {
+      let fresh : Array[String] = []
+      self.groups[group_urn] = fresh
+      fresh
+    }
+  }
+  if !members.contains(member_urn) {
+    members.push(member_urn)
   }
 }
 

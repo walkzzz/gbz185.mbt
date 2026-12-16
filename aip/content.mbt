@@ -105,6 +105,9 @@ pub fn AipContentMessage::to_json(self : AipContentMessage) -> Json {
 pub fn AipContentMessage::from_json(
   j : Json,
 ) -> AipContentMessage raise @wire.JsonWireError {
+  // 先判负载是不是对象：否则第一个取字段（artifact）就会抛 BadType("artifact")，
+  // 调用方看到的是「字段类型错」而不是「整条消息形状错」，排查方向会被带偏。
+  guard j is Object(fields) else { raise BadType("message", "object") }
   let data_items : Array[AipDataItem] = []
   let artifact_raw = @wire.json_optional_string(j, "artifact")
   let artifact : MessageArtifact? = match artifact_raw {
@@ -115,17 +118,13 @@ pub fn AipContentMessage::from_json(
       }
     None => None
   }
-  match j {
-    Object(fields) =>
-      match fields.get("dataItems") {
-        Some(Array(items)) =>
-          for item in items {
-            data_items.push(AipDataItem::from_json(item))
-          }
-        Some(_) => raise BadType("dataItems", "array")
-        None => raise MissingField("dataItems")
+  match fields.get("dataItems") {
+    Some(Array(items)) =>
+      for item in items {
+        data_items.push(AipDataItem::from_json(item))
       }
-    _ => raise BadType("message", "object")
+    Some(_) => raise BadType("dataItems", "array")
+    None => raise MissingField("dataItems")
   }
   {
     sender_role: @wire.json_string_field(j, "senderRole"),

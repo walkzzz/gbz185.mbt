@@ -21,11 +21,14 @@ pub fn generate_mutated_envelope(
 
 ///|
 /// 生成 count 个合法可分发信封（seed 化；供模糊测试批量消费）
+///
+/// 未注册的协议不能签发：`dispatch` 会抛 `Registry`，这里原样上抛而不是
+/// `panic()`——库函数不该把一个可判断的前置条件变成进程中止（0.13.6 改）。
 pub fn generate_dispatch_envelopes(
   proto : AipProtocol,
   seed : Int32,
   count : Int32,
-) -> Array[AipEnvelope] {
+) -> Array[AipEnvelope] raise AipError {
   let rand = @random.Rand::chacha8(
     seed=@wire.seed32_bytes("gbz185-disp-\{seed}"),
   )
@@ -36,10 +39,7 @@ pub fn generate_dispatch_envelopes(
     let payload : Json = Json::number(
       rand.uint(limit=1000U).reinterpret_as_int().to_double(),
     )
-    let env = AipProtocol::dispatch(proto, kind, "urn:agent:group:g", payload) catch {
-      _ => panic()
-    }
-    out.push(env)
+    out.push(AipProtocol::dispatch(proto, kind, "urn:agent:group:g", payload))
   }
   out
 }

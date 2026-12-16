@@ -152,9 +152,9 @@ test "message artifact wire round trip both variants" {
 }
 
 ///|
-// 非对象根由首个字段助手（artifact）拒绝：外层 "message" BadType 臂不可达
-//（json_optional_string 先行抛出），该死臂记入 known-gaps 覆盖率余量。
-test "content message from_json rejects non-object root via first field helper" {
+// 非对象根由入口守卫拒绝（0.13.6 起）：此前首个字段助手（artifact）先行抛出，
+// 调用方看到的是「字段类型错」；现在改为先判负载形状，错误分型回到 "message"。
+test "content message from_json rejects non-object root at entry guard" {
   let mut bad = ""
   try {
     let _ = @aip.AipContentMessage::from_json("x")
@@ -163,7 +163,7 @@ test "content message from_json rejects non-object root via first field helper" 
     BadType(f, _) => bad = f
     _ => panic()
   }
-  assert_eq(bad, "artifact")
+  assert_eq(bad, "message")
 }
 
 ///|

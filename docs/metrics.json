@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.13.5",
-  "published": "0.13.5",
+  "version": "0.13.6",
+  "published": "0.13.6",
   "date": "2026-12-16",
   "tests": {
-    "native": 420,
-    "portable": 366,
+    "native": 426,
+    "portable": 372,
     "delta": 54,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -25,10 +25,16 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 2439,
-    "total": 2468,
-    "pct": 98.8,
+    "hit": 2450,
+    "total": 2465,
+    "pct": 99.4,
     "files": [
+      {
+        "path": "aip/aip",
+        "hit": 568,
+        "total": 568,
+        "pct": 100
+      },
       {
         "path": "registry/assertion.mbt",
         "hit": 134,
@@ -48,22 +54,22 @@
         "pct": 100
       },
       {
-        "path": "registry/registry.mbt",
+        "path": "registry/registry",
         "hit": 502,
         "total": 505,
         "pct": 99.4
-      },
-      {
-        "path": "aip/aip",
-        "hit": 556,
-        "total": 571,
-        "pct": 97.4
       },
       {
         "path": "control/control",
         "hit": 358,
         "total": 363,
         "pct": 98.6
+      },
+      {
+        "path": "wire/wire",
+        "hit": 188,
+        "total": 189,
+        "pct": 99.5
       },
       {
         "path": "signer/signer",
@@ -139,7 +145,9 @@
       92.4,
       98.3,
       97,
-      94.8
+      94.8,
+      97.4,
+      98.8
     ],
     "coverage_pairs": [
       [
@@ -185,6 +193,14 @@
       [
         127,
         134
+      ],
+      [
+        556,
+        571
+      ],
+      [
+        2439,
+        2468
       ]
     ]
   }

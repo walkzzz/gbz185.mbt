@@ -65,3 +65,25 @@ test "mock dispatch envelopes are all deliverable (seed 化批量)" {
     assert_eq(back, env)
   }
 }
+
+///|
+test "mock dispatch envelopes: 未注册的协议必须抛 Registry，不得 panic" {
+  let node = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:unreg",
+    "UNREG",
+    Revoked,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(node)
+  let got = try {
+    let _ = @aip.generate_dispatch_envelopes(proto, 7, 3)
+    "generated"
+  } catch {
+    Registry(_) => "registry"
+    _ => "other"
+  }
+  assert_eq(got, "registry")
+}

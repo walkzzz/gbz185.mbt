@@ -15,7 +15,7 @@ pub fn envelope_version() -> String
 
 pub fn fanout(AipEnvelope, ArrayView[String]) -> Array[AipEnvelope]
 
-pub fn generate_dispatch_envelopes(AipProtocol, Int32, Int32) -> Array[AipEnvelope]
+pub fn generate_dispatch_envelopes(AipProtocol, Int32, Int32) -> Array[AipEnvelope] raise AipError
 
 pub fn generate_mutated_envelope(AipEnvelope, Int32) -> AipEnvelope
 
