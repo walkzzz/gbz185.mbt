@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.13.7】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.8】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -227,7 +227,6 @@ moon coverage report -f full_summary
 | M70 | 委托首跳不再受调用方给定的根范围约束（自封根被接受） | registry/delegation | KILLED |
 | M71 | 密钥环查不到该跳 delegator 时降级为放行（`None => Ok(())`） | registry/delegation | KILLED |
 | M72 | 每跳公钥绑定塌缩为根钥（`keys.verify_hop(root, …)`，一把钥匙验全链） | registry/delegation | KILLED |
-
 | M73 | `reject_fractional` 整体性守卫关掉（小数被当整数接受） | wire/helpers | KILLED |
 | M74 | 必需字符串数组缺失时返回空数组（缺字段被当空） | wire/helpers | KILLED |
 | M75 | 可选对象存在时接受非对象值 | wire/helpers | KILLED |
@@ -253,7 +252,6 @@ moon coverage report -f full_summary
 | M95 | 断言 `iat` 未来判定移除（还没生效的断言被当生效） | registry/assertion | KILLED |
 | M96 | 委托 `iat` 未来判定移除 | registry/delegation | KILLED |
 | M97 | 链跳数上限移除（无界链路逐跳验签） | registry/delegation | KILLED |
-
 | M98 | 断言签发侧哨兵守卫移除（`now + ttl == 0` 签出「不限时」断言） | registry/assertion | KILLED |
 | M99 | 大写十六进制按 0–5 解码（`A`–`F` 被当 `0`–`5`） | signer | KILLED |
 | M100 | 奇长度 hex 当成空签名而不是整串拒绝 | signer | KILLED |

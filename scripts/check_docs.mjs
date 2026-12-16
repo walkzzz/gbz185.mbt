@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG20）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG21）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -34,6 +34,8 @@
  *   DG20 展示页统计数字：docs/index.html 的 stat-grid 四项（native 测试数 / 便携目标 /
  *        核心覆盖率三元组 / 变异 KILLED）必须逐项等于 metrics.json —— 该块曾停在 372
  *        三轮无人发现，CI #128 也正因徽章失步而红。
+ *   DG21 表格断裂：活文档里表格块被空行截断（上一行空、上上行以 `|` 开头）即报错——
+ *        文字门禁查不出「渲染成两张表」这种静默降级，回应信 §3 的 F-17/F-18 就曾脱表。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -385,7 +387,7 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
 /* ---------- DG16 门禁编号范围自洽 ---------- */
 {
   // 「门禁 DG1–DGn」是对门禁本身的断言，而它自己从来没有门禁：
-  // docs/README.md 曾把 DG1–DG20 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
+  // docs/README.md 曾把 DG1–DG21 挂了七个版本，期间门禁一路加到 DG15 也没人发现。
   // 这里以本脚本自身实现的 DG 编号为唯一事实源，任何范围上限都必须等于实测最大编号。
   const self = SELF_SRC;
   const maxId = GATE_MAX;
@@ -493,6 +495,33 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
   missing.forEach((id) => fail('DG18', `docs/doc-governance.md §8`, `${id} 已实现但未入门禁表`));
   extra.forEach((id) => fail('DG18', `docs/doc-governance.md §8`, `${id} 出现在门禁表但脚本未实现`));
   if (!results.some((r) => r.id === 'DG18' && !r.ok)) pass('DG18', `${listed.size} 行门禁表`, '与实现逐条对应');
+}
+
+/* ---------- DG21 表格断裂 ---------- */
+{
+  // 文字门禁只管数字，管不了排版：表格块中间被空行劈开时，Markdown 会静默渲染成两张表，
+  // 后半截丢表头。回应信 §3 的 F-17/F-18 就是这样脱表的（评审看到的是一段裸文本）。
+  // 判据：某行以 `|` 开头、其上一行为空、上上行也以 `|` 开头 —— 说明上一张表没结束就断了。
+  // 代码块（``` 围栏）内的内容不参与，避免把示例里的竖线当成表格。
+  let checked = 0;
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let inFence = false;
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^\s*(```|~~~)/.test(l)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      if (!/^\|/.test(l.trim())) continue;
+      checked++;
+      if (i >= 2 && lines[i - 1].trim() === '' && /^\|/.test(lines[i - 2].trim())) {
+        fail('DG21', `${rel(p)}:${i + 1}`, '表格被空行截断（上一张表未结束），渲染时会丢表头');
+      }
+    }
+  }
+  if (!results.some((r) => r.id === 'DG21' && !r.ok)) pass('DG21', `${checked} 行表格`, '无断裂');
 }
 
 /* ---------- DG7 状态标注 ---------- */

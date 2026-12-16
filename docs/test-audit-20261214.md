@@ -1,6 +1,6 @@
 # 授权链路测试系统审计（0.8.2）
 
-> 状态：【现行 · 0.13.7】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.8】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 > 日期：2026-12-14 · 触发：十二月黑客松初审驳回（`registry/scope.mbt` 通配越权）
 > 方法：《测试系统理论》四层模型 + 双环反馈 + 状态向量；本文件是该理论在本仓的一次完整实例化。
@@ -118,7 +118,7 @@ F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一
 | `moon test --target js` | 332/332 | <!-- metrics:history 0.8.2 -->
 | `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% | <!-- metrics:history 0.8.2 -->
 | `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED | <!-- metrics:history 0.8.2 -->
-| `node scripts/check_docs.mjs` | DG1–DG20 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
+| `node scripts/check_docs.mjs` | DG1–DG21 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
 | `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/97.0%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
@@ -286,9 +286,7 @@ D-03 旧：372/327/97.0%/68       新：377/332/97.0%/70
 | 17 | 变异矩阵只报 SURVIVED，不解释「等价变异」与「用例缺口」的差别 | 存活既可能是用例漏，也可能是变异无意义，混在一起会掩盖真实缺口 | M91/M93 存活 → 反查发现 `now ≠ 0, ttl = 0` 用例缺失 | 0.10.0：补第 2 例 + M94 |
 | 18 | 「还没生效」这一向从未被判：`iat` 只是签名串里的元数据 | 时间窗口的双向性被当成单向 | 断言 `iat=1000` 在 `now=100` 时放行 | 0.11.0：`NotYetValid` / `DelegationNotYetValid` + M95/M96 |
 | 19 | 链式校验的复杂度没有策略开关：跳数无上界 | 资源边界不在授权模型里，但同样能被无权限方触发 | `walk_chain` 对任意长度 `links` 逐跳验签 | 0.11.0：`max_hops~`（缺省 32）+ `ChainTooLong` + M97 |
-
 | 20 | 同一条判据在委托侧补了，断言侧没补：`expires_at == 0` 的哨兵语义只防了一半 | 「修一处、忘一处」——按修法自查而没按判据自查 | `now=-300, ttl=300` 签出「不限时」断言且漏过无时钟守卫 | 0.12.0：`expires_at == 0` → `CredentialDenied` + M98 |
-
 | 21 | 只按「算法正确性」审密码原语，没按「依赖失效时的行为」审：随机源是调用方注入的依赖，上游在连续抽到退化 nonce 时 `panic` | 密码学用例都在问「签名对不对」，没人问「熵源坏了会怎样」——而库里最该 fail-closed 的正是这一路 | 全零随机源调用 `sm2_sign` → `PanicError`（进程 abort，`0xc0000409`），不是 `SmError`；`signer` 走的正是这条路 | 0.13.0：`sm2_sign` 自抽并校验 nonce（形状立即失败、退化重抽 8 次后失败）+ M101–M103 |
 | 22 | 看到覆盖率 99% 就想把剩下的 1 个点「补」掉：`sm4_cbc_decrypt` 的 `Err(_) => InvalidData` 在长度守卫之后不可达，唯一「补法」是删守卫或造上游误判 | 「覆盖率数字好看」与「错误契约留一层兜底」直接冲突，且删掉的那一层在攻击面上最贵 | 保留该臂并在源码注明「不可达但保留」，登记 GAP-41；覆盖率如实记 180/181 = 99.4%，不造用例凑数 | `docs/known-gaps.md` GAP-41 + `sm/sm4.mbt` 注释 |
 | 23 | 把「同一个版本号散落在散文和命令里」只当排版问题：散文改成 0.13.2，命令仍写 `@0.12.0`，门禁只扫 README 因此全绿 | 「版本一致性」被当成一次性批量替换，而不是「每条可执行指令都是对现状的断言」；读者照抄命令就装到旧版 | 门禁扫描面从 README 扩到全部活文档的 `moon add`（`CHANGELOG`/`migration` 按版本史豁免），双向负例；并把「制品里不该有的目录」纳入发布前检查（`_coverage/` 曾随包发布） |
