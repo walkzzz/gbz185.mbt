@@ -184,13 +184,15 @@ node scripts/check_licensing.mjs          # 期望 27/27
 
 0.13.6 把同包剩下的两块「绑定值只写不读」打亮：`assertion.mbt` 的凭证指纹绑定此前没有任何用例证明校验侧真的在比对（签发侧把指纹写进 v4 规范串、校验侧却没人验证「出示的凭证是不是当初那一张」）——现补「同指纹通过 / 异指纹必拒 / 六个访问器逐个读回 / 饱和世代一律 StaleEpoch」；`delegation.mbt` 的每跳重算串一致性与三个访问器同样没有用例——现补「只改 claims、mac 原样的一跳必须在验签之前按 DelegationBadSignature 拒掉」并配未篡改正向对照。两个文件均到 100.0%，`registry/registry` 502/505 = 99.4%（余 3 点为 GAP-43），核心覆盖 2427/2468 = 98.3% → **2450/2465 = 99.4%**，native 413 → **420**、便携 359 → **366**。
 
+0.13.6 回到 AIP 域（当时覆盖最少的包）。这一轮一半是补测试、一半是清掉三处本不该存在的代码：`AipContentMessage::from_json` 先解字段后判形状，非对象输入抛的是 `BadType("artifact")`（真正原因是整条消息不是对象，排查方向被带偏）；`RouteTable::join` 调完 `add_group` 再查一次表，留下一个永远走不到的 `None => ()`；`generate_dispatch_envelopes` 用 `panic()` 兜 `dispatch` 的 `Registry`——库函数把一个可判断的前置条件变成了进程中止。三处分别改为入口守卫、先取后建、`raise AipError` 上抛（唯一调用点同步），并补上信封 `kind` 的类型判死、两个响应报文的往返、`add_group` 幂等与「未注册协议必须抛 Registry」四组用例。结果 `aip` **568/568 = 100.0%**，核心 **2450/2465 = 99.4%**；核心口径分母从 2468 缩到 2465 是删代码换来的，不是删测试。
+
 0.13.3 补的是「文档与制品」这一层：自查表里散文已写新版本、安装命令却仍指向旧号（当时门禁只扫 README，所以全绿），现 DG10 扫描全部活文档的 `moon add` 指令并做双向负例；同时发现 0.13.2 的制品包误带了 7 个覆盖率 HTML 报告（`_coverage/` 虽在 .gitignore 里，但 `moon publish` 打包的是工作树），已删除、把「发布前清空工作树」写进 AGENTS.md，0.13.3 制品经 `moon add` 探针核对不再含该目录。
 
 四、工程证据（本机与 CI 实跑，2026-12-16）
-native 测试 426/426；便携目标（js/wasm/wasm-gc）372/372；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2450/2465 = 99.4%；CI 10 项门禁全绿（提交 `03775f8`，CI #139）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG20 全绿。
+native 测试 426/426；便携目标（js/wasm/wasm-gc）372/372；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2450/2465 = 99.4%；CI 10 项门禁全绿（提交 `ff5bdc0`，CI #141）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG20 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.13.6（build_status=success），仓库 tag v0.13.5；tag `v0.13.5` 指向钉号提交（其 CI 可在 run 清单核对）；代码提交 `03775f8`（CI #139 success），0.13.3 的 tag 提交 `551323d` 为 #135；0.13.2 的 tag 提交 `ff616ea` 为 #132 success，其间两次红（#128 页面徽章、#130 变异中间态）的成因与处置记在 [CHANGELOG](../CHANGELOG.md)。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.13.6（build_status=success），仓库 tag v0.13.6；tag `v0.13.6` 指向钉号提交（其 CI 可在 run 清单核对）；代码提交 `ff5bdc0`（CI #141 success），0.13.3 的 tag 提交 `551323d` 为 #135；0.13.2 的 tag 提交 `ff616ea` 为 #132 success，其间两次红（#128 页面徽章、#130 变异中间态）的成因与处置记在 [CHANGELOG](../CHANGELOG.md)。
 复验：moon add walkzzz/gbz185.mbt@0.13.6；git clone 后 moon test --target native 期望 426/426，moon run scripts/mutation_test.mbtx 期望 103/103 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）

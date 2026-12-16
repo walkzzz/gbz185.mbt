@@ -36,7 +36,7 @@
 
 **修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `response-to-committee-202612.md` §3。
 
-**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0、SM 边界用例补齐版 0.13.1、工具报文可选字段边界版 0.13.2、安装指令门禁与打包卫生版 0.13.3（tag `v0.13.4`；mooncakes `latest_version=0.13.6`、`build_status=success`）；native **426/426**、变异 **103/103 KILLED**、核心覆盖 **2450/2465 = 99.4%**、CI 10 项门禁全绿（提交 `03775f8` → CI #139 success，代码提交 `6b0c826` → #129 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
+**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0、SM 边界用例补齐版 0.13.1、工具报文可选字段边界版 0.13.2、安装指令门禁与打包卫生版 0.13.3（tag `v0.13.4`；mooncakes `latest_version=0.13.6`、`build_status=success`）；native **426/426**、变异 **103/103 KILLED**、核心覆盖 **2450/2465 = 99.4%**、CI 10 项门禁全绿（提交 `ff5bdc0` → CI #141 success，代码提交 `6b0c826` → #129 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
 
 ### 上一轮：2026-12-11 初审驳回（0.8.1 已关闭）
 
