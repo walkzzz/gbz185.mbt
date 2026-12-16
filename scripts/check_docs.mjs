@@ -478,6 +478,15 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
         checked++;
         if (+m[1] !== want) fail('DG17', `${rel(p)}:${i + 1}`, `「${m[0]}」，实际实现 ${want} 条`);
       }
+      // 同一行既写了「DG1–DGn」范围、又用「N 条全绿」收尾时，N 也是门禁条数——
+      // 回应信 §7 曾写「DG1–DG22，21 条全绿」（加门禁时只改范围、没改条数），
+      // 「N 条门禁」的正则看不见它。只在同行出现范围时才判，避免误伤「29 条全证」这类别的计数。
+      if (/DG1[–-]DG\d+/.test(line)) {
+        for (const m of line.matchAll(/(\d+)\s*条全绿/g)) {
+          checked++;
+          if (+m[1] !== want) fail('DG17', `${rel(p)}:${i + 1}`, `「${m[0]}」出现在门禁范围同句，应为 ${want} 条`);
+        }
+      }
     });
   }
   if (!results.some((r) => r.id === 'DG17' && !r.ok)) pass('DG17', `${checked} 处门禁条数`, `与实现 ${want} 条一致`);
