@@ -187,10 +187,10 @@ node scripts/check_licensing.mjs          # 期望 27/27
 0.13.3 补的是「文档与制品」这一层：自查表里散文已写新版本、安装命令却仍指向旧号（当时门禁只扫 README，所以全绿），现 DG10 扫描全部活文档的 `moon add` 指令并做双向负例；同时发现 0.13.2 的制品包误带了 7 个覆盖率 HTML 报告（`_coverage/` 虽在 .gitignore 里，但 `moon publish` 打包的是工作树），已删除、把「发布前清空工作树」写进 AGENTS.md，0.13.3 制品经 `moon add` 探针核对不再含该目录。
 
 四、工程证据（本机与 CI 实跑，2026-12-16）
-native 测试 420/420；便携目标（js/wasm/wasm-gc）366/366；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2439/2468 = 98.8%；CI 10 项门禁全绿（提交 `817b17c`，CI #137）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG20 全绿。
+native 测试 420/420；便携目标（js/wasm/wasm-gc）366/366；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2439/2468 = 98.8%；CI 10 项门禁全绿（提交 `03775f8`，CI #139）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG20 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.13.5（build_status=success），仓库 tag v0.13.4；tag `v0.13.4` 指向钉号提交（其 CI 可在 run 清单核对）；代码提交 `817b17c`（CI #137 success），0.13.3 的 tag 提交 `551323d` 为 #135；0.13.2 的 tag 提交 `ff616ea` 为 #132 success，其间两次红（#128 页面徽章、#130 变异中间态）的成因与处置记在 [CHANGELOG](../CHANGELOG.md)。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.13.5（build_status=success），仓库 tag v0.13.5；tag `v0.13.5` 指向钉号提交（其 CI 可在 run 清单核对）；代码提交 `03775f8`（CI #139 success），0.13.3 的 tag 提交 `551323d` 为 #135；0.13.2 的 tag 提交 `ff616ea` 为 #132 success，其间两次红（#128 页面徽章、#130 变异中间态）的成因与处置记在 [CHANGELOG](../CHANGELOG.md)。
 复验：moon add walkzzz/gbz185.mbt@0.13.5；git clone 后 moon test --target native 期望 420/420，moon run scripts/mutation_test.mbtx 期望 103/103 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）

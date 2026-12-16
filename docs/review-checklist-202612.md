@@ -1,4 +1,4 @@
-# 立项评审自查表（v0.13.4 / 2026-12-16）
+# 立项评审自查表（v0.13.5 / 2026-12-16）
 
 > 状态：【现行 · 0.13.5】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
@@ -8,7 +8,7 @@
 本表把初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
 目的是让评审不必读完全部文档即可判定：**驳回的每一条意见是否已经在库内闭环，而不是被移出交付范围**。
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.13.4`，mooncakes `@0.13.5`）
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.13.5`，mooncakes `@0.13.5`）
 - 申报人：蒋本雄（GitHub `walkzzz`）
 - 版本：`moon.mod` = 0.13.5；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
 - 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
@@ -25,7 +25,7 @@
 | 0.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
 | 0.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
 | 0.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **103/103 KILLED** |
-| 0.5 | 发布证据：tag `v0.13.4`、mooncakes `@0.13.5`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.13.5` |
+| 0.5 | 发布证据：tag `v0.13.5`、mooncakes `@0.13.5`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.13.5` |
 
 **结论（0）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
 
@@ -79,7 +79,7 @@
 | 3.7 | `node scripts/check_pages.mjs` | `PASS · 162 checks` |
 | 3.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 3.9 | `moon fmt --check` | 无差异 |
-| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.13.5 提交 `817b17c`（CI #137）→ [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 因 `+73` 未对齐曾红，见审计 §15） |
+| 3.10 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.13.5 提交 `03775f8`（CI #139）→ [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 因 `+73` 未对齐曾红，见审计 §15） |
 
 覆盖率分项（Linux，`mtls`/`tls_loopback` 为 0.7.3 变化点）：
 
