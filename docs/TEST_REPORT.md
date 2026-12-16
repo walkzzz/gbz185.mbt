@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.13.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.4】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -66,9 +66,15 @@
 | 0.13.2 `tooling` 可选字段缺省（表 2–6 五类报文的 `timestamp` 省略必须写显式 null、读回 `None`；有值时不得降级为 null） | `tooling/toolcall_optional_test.mbt` 新增 | 1 |
 | 0.13.2 表 6 结果项三态（`outputParam`/`code`/`message` 全给 / 全缺 / 部分给互不顶替） | `tooling/toolcall_optional_test.mbt` 新增 | 1 |
 | 0.13.2 表 4 子集项投影（省略参数 → `{}` 空对象，回投后 `validate_full` 为真） | `tooling/toolcall_optional_test.mbt` 新增 | 1 |
-| 0.13.2 列表字段形状（`toolSyncList`/`toolUpdateList`/`toolResultList` 非数组先判死；`ToolUpdate` 未知 `syncType` 判 `BadValue`；非对象负载报 `syncType/object`） | `tooling/toolcall_optional_test.mbt` 新增 | 2 || **合计（native，实测）** | | **407 / 407 全绿**（2026-12-15） |
+| 0.13.2 列表字段形状（`toolSyncList`/`toolUpdateList`/`toolResultList` 非数组先判死；`ToolUpdate` 未知 `syncType` 判 `BadValue`；非对象负载报 `syncType/object`） | `tooling/toolcall_optional_test.mbt` 新增 | 2
+| 0.13.4 注册表访问器缺省（`state`/`registered_at_of`/`last_seen_of`/`aic_of` 对未登记 URN 显式 `None` + 已登记正向对照） | `registry/registry_accessor_test.mbt` 新增 | 1 |
+| 0.13.4 `CredentialVerdict::issuer_urn` 访问器（签发方 URN 必须可读回） | `registry/registry_accessor_test.mbt` 新增 | 1 |
+| 0.13.4 续期缺省（`cai_ref=None` + `expires_at=None` 的登记项可正常续期并落 `CredentialRenewed`） | `registry/registry_accessor_test.mbt` 新增 | 1 |
+| 0.13.4 世代墓碑饱和（墓碑为 `Int32` 上限时停在上限且 `epoch_exhausted` 恒真） | `registry/registry_wbtest.mbt` 新增 | 1 |
+| 0.13.4 世代墓碑 +1 与逐 URN 隔离（`7 → 8`；注销 A 不影响 B 的世代） | `registry/registry_wbtest.mbt` 新增 | 2 |
+**合计（native，实测）** | | **413 / 413 全绿**（2026-12-16） |
 
-js / wasm / wasm-gc：各 **347 / 347**（差额 48，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **359 / 359**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 

@@ -1,6 +1,6 @@
 # 已知边界与缺口（真话台账）
 
-> 状态：【现行 · 0.13.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.13.4】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者人工维护的诚实台账：记录已知缺口与平台边界，避免「宣传面与事实面漂移」。
@@ -58,13 +58,14 @@
 | GAP-40 | SM4 的两种模式边界（**0.13.0 起明示，不修**）：`sm4_cbc_decrypt` 是无认证解密，且填充错误（`InvalidPadding`）与形状错误（`InvalidData`）对调用方**可区分**——若上层把错误原文回给对端，就构成 padding oracle 面；`sm4_gcm_encrypt` 的 12 字节 IV 唯一性由调用方保证，同钥同 IV 复用会同时毁掉机密性与认证性 | 「密码学的失效模式必须在文档里写清楚，而不是只写在算法名里」 | 0.13.0 处置：`SECURITY.md` 与本节明示「CBC 仅供兼容存量、生产用 GCM；IV 唯一性在调用方」；不改 API（0.x 不改签名），不做「静默吞掉错误差异」（吞掉反而让调用方无法诊断）。GCM 的 tamper → `AuthFailed` 已有用例钉住 |
 
 | GAP-41 | 有意保留的不可达防御臂（**0.13.1 登记，不修**）：`sm4_cbc_decrypt` 里 `@mooncry.sm4_cbc_decrypt_or` 的 `Err(_) => InvalidData` 分支，在长度守卫（非零 16 的倍数）之后正常路径打不到，是全仓唯一一个「不可达但保留」的插桩点 | 「防御臂要不要留」——删掉它换来覆盖率数字，代价是上游错误契约一变就漏出半截明文 | 0.13.1 处置：保留并在源码内注明理由，`sm` 包覆盖率停在 180/181（该 1 点计入不可达），不伪造用例、不为了数字删防御 |
+| GAP-43 | 有意保留的不可达防御臂（**0.13.4 登记，不修**）：`registry/registry.mbt` 里 `list_active` / `find_by_capability` 的 `None => ()`（键在「收集 URN」与「按 URN 取节点」之间消失）、以及 `register_with_validity` 里 `if !aic_validate(aic) { raise InvalidAic(aic) }`——`clamp_i64` 把序号钳在 `[1, aic_serial_max]`，`aic_validate` 只要求数字/字母分段，正常路径永远生成合法 AIC | 「防御臂要不要为了覆盖率删掉」——删掉三处可换 3 个插桩点（97.0% → 97.6%），代价是遍历期间表被改动就 panic、生成非法标识就静默返回 | 0.13.4 处置：三处保留并加中英双语注释，`registry/registry` 覆盖率如实停在 490/505 = 97.0% |
 | GAP-42 | 有意保留的不可达防御臂（**0.13.2 登记，不修**）：`tooling/toolcall.mbt` 里 `ToolSync::from_json` / `ToolUpdate::from_json` 的报文级 `_ => raise BadType("sync"/"update", "object")`——前置的 `json_int64_field` 已对非对象负载先报 `BadType("syncType","object")`，该两臂在最外层 match 中走不到 | 「报文形状错 vs 字段类型错」要不要各留一条错误分型——删掉它们省 2 个插桩点，代价是将来放宽字段守卫就会被静默当成空列表 | 0.13.2 处置：保留并在源码内写明「不可达但保留（GAP-42）」，`tooling` 覆盖率停在 298/300（2 点计入不可达），用例改为断言**实际**错误分型（`syncType/object`） |
 
 ## 测试口径
 
-- 测试：**native 407/407**；**js / wasm / wasm-gc 各 353/353**（差额 48 全部来自 native-only 包：`transport_async`、`sm`、`signer`、`examples/{sm2_assertion,x509_anchor,tls_loopback}`；Windows 实测 348，差 1 为 `#cfg` 跳过的 TLS 握手用例）。2026-12-14 实测。
+- 测试：**native 413/413**；**js / wasm / wasm-gc 各 359/359**（差额 54 全部来自 native-only 包：`transport_async`、`sm`、`signer`、`examples/{sm2_assertion,x509_anchor,tls_loopback}`；Windows 实测 348，差 1 为 `#cfg` 跳过的 TLS 握手用例）。2026-12-16 实测。
 - 制品与仓库的一致性：0.8.0 制品是当时快照（不含 `chain.mbt` / `coverage.mjs`）；0.8.1（2026-12-11）把两段链与覆盖率脚本打进制品；**0.8.2（2026-12-14）含通配越权与 8 项审计缺陷的修复 <!-- metrics:history 0.8.2 -->；0.9.2 补时钟缺省守卫、0.9.3 修 CI `+73` 注解、0.9.6 补拒绝臂测试（行为同 0.9.3）；0.8.3 为文档同步版（同代码，补受审材料与门禁 DG4b/DG9）**，仓库 `main`、tag `v0.8.3` 与 `@0.8.3` 同源（目录 API `latest_version=0.8.2 <!-- metrics:history 0.8.2 -->`）。
-- 覆盖率（2026-12-15）：核心包 **2419/2468 = 98.0%**（`node scripts/coverage.mjs` 逐包求和，12 包含 `sm`/`signer`；`registry/scope.mbt` **12/12 = 100.0%**，`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）**）。整仓 `moon coverage report -f summary` 仍复现 GAP-19 的 `conflicting trace metadata for registry$assertion`，故下列 0.7.3 整仓数字仅作历史。
+- 覆盖率（2026-12-15）：核心包 **2427/2468 = 98.3%**（`node scripts/coverage.mjs` 逐包求和，12 包含 `sm`/`signer`；`registry/scope.mbt` **12/12 = 100.0%**，`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）**）。整仓 `moon coverage report -f summary` 仍复现 GAP-19 的 `conflicting trace metadata for registry$assertion`，故下列 0.7.3 整仓数字仅作历史。
 - 覆盖率（0.7.3 历史）：**2439/2895 = 84.2%**（全仓，`moon coverage report -f summary`，2026-12-10，352 例插桩；GAP-19 的重复 file id 冲突已随 `echo_demo` 拆分消除，汇总可一次复跑）；排除 `playground`（0/256，交互演示不进测试）后 **2439/2639 = 92.4%**；`registry/assertion.mbt` **106/117 = 90.6%**、`registry/audit.mbt` 21/22、`registry/delegation.mbt` 26/32、`registry/challenge.mbt` 100%（未出现在未覆盖清单）、`examples/x509_anchor` 27/40（演示分支）。**0.7.2 起不再排除 `transport_async`**：`transport_async/mtls.mbt` 0/29 → **30/33**、`transport_async/transport.mbt` 13/53 → **28/53**、新包 `examples/tls_loopback` **23/29**（口径：Ubuntu 24.04 / WSL，与 CI runner 同构；Windows 同口径 2391/2891 = 82.7%，差在 TLS 握手用例被 `#cfg` 跳过、`tls_loopback` 的 25 个点未执行）。<!-- metrics:history 0.7.3 -->
 - 变异：**103/103 KILLED**（0.9.4 新增 M86–M90：`lock` 的 Active 守卫、未知 URN 注销、会话未知主体、断言未知主体、审计链截尾；0.9.2 新增 M83–M85：断言/委托/会话三处「缺时钟不得等于永不过期」；0.9.1 新增 M73–M82：wire 整值性/必需数组/可选对象严格性、会话授权门禁/撤销/到期、表 1/表 4/表 5 约束与未知 requestType 回落；0.8.2 新增 M68 请求侧通配跳过 / M69 剥证续期 / M70 自封根；0.8.0 新增 M66 凭证主体绑定关闭 / M67 断言凭证指纹校验关闭；0.7.0 新增 M52–M55：iss/aud 绑定关闭 / 规范串不升 @2 / 自洽校验关闭 / 鉴别结果值被改；M56–M62：范围覆盖关闭 / 挑战绑定关闭 / 信任锚关闭 / 审计链重算关闭 / 委托范围单调性关闭 / 委托链路连续性关闭 / 委托时效关闭；0.7.1 新增 M63–M65：挑战成功后不删除 / 挑战 TTL 不检 / 挑战会话绑定不检）（`scripts/mutation_test.mbtx`；0.6.1 新增 M40–M47 覆盖 §9 断言：凭证过期 / ttl 边界 / nonce 递增 / 有效期边界 / epoch / nonce 消耗 / 签名 / 活性；判据仍为显式 `moon test --target native`——本工具链裸 `moon test` 默认便携目标、不含 native-only 包，2026-12-04 实测陷阱修复）。
 - 基准（2026-12-03，native release）：dispatch 113.76ns / registry_lookup 70.75ns / envelope 往返 1.96µs / find_by_capability 103.63µs（1000 节点 × 8 需求）。

@@ -12,4 +12,6 @@ _*.log
 _*.py
 c_*.txt
 # TLS 回环测试运行时生成的自签证书（勿提交）
-tls_lo_*.pem_coverage/
+tls_lo_*.pem
+# 覆盖率 HTML 报告（moon coverage report 默认落在仓库根；发布前必须清空——moon publish 打包工作树）
+_coverage/

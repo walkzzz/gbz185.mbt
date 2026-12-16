@@ -311,6 +311,7 @@ pub fn TokenRegistry::list_active(
   for urn in urns {
     match self.entries.get(urn) {
       Some(e) => out.push(e.node)
+      // 防御臂（GAP-43）：同 list_active——键在收集与读取之间不会消失，None 不可达但保留。
       None => ()
     }
   }
@@ -374,6 +375,8 @@ pub fn TokenRegistry::find_by_capability(
   for urn in urns {
     match self.entries.get(urn) {
       Some(e) => out.push(e.node)
+      // 防御臂（GAP-43）：urns 取自本表的键，遍历期间不修改表，因此 None 不可达；
+      // 保留是为了「键消失即跳过」而不是 panic——已核实不可达，未做删除。
       None => ()
     }
   }
@@ -461,6 +464,8 @@ pub fn TokenRegistry::register_with_validity(
     self.aic_serial_max.to_int64(),
   )
   let aic = "1.2.156.185.2.1.\{guarded}"
+    // 防御臂（GAP-43）：guarded 由 clamp_i64 钳在 [1, aic_serial_max]，aic_validate 只要求
+    // 「数字/字母分段」，因此合法序号永远生成合法 AIC——本臂不可达但保留（生成非法标识必须拒绝）。
   if !@identity.aic_validate(aic) {
     raise InvalidAic(aic)
   }
