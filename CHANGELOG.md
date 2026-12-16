@@ -8,6 +8,7 @@
 - 表 6 结果项三个可选属性（`outputParam`/`code`/`message`）的「全给 / 全缺 / 部分给」三态：缺省与有值必须两侧可区分，不能互相顶替。
 - 表 4 的 4 字段子集项（省略输入/输出参数）投影到单源模型时落成空对象而非 panic，且 `to_description` 回投后可通过 `validate_full`。
 - 三个列表字段的非数组形状（`toolSyncList` / `toolUpdateList` / `toolResultList`）必须在逐项解码之前判死（`BadType(field,"array")`），并补 `ToolUpdate` 的未知 `syncType` 用例。
+- 发布链：`e552e3e`（本轮首个提交）因落地页徽章仍写 `347 × 3` 被判红（**CI #128 failure**，页面门禁照章生效），修正提交 `6b0c826` 全绿（**CI #129 success**）——门禁抓到的是真实失步，不是脚本误报。
 - native **407/407**、便携 **353/353**；`tooling` 285/300 → **298/300 = 99.3%**，核心 2419/2468 = **98.0%**（首次到 98%）；变异矩阵维持 103 点（本轮无行为改动）。
 
 ### Docs

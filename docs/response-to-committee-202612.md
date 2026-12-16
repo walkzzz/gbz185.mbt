@@ -1,4 +1,4 @@
-# 对组委会两次初审驳回的回应（gbz185.mbt 0.13.1）
+# 对组委会两次初审驳回的回应（gbz185.mbt 0.13.2）
 
 > 状态：【现行 · 0.13.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
@@ -108,7 +108,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2419/2468 = 98.0%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）** | `node scripts/coverage.mjs` |
 | 变异 | **103/103 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.13.1 提交 `d8ca6da`（CI #126）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
+| CI | 0.13.2 提交 `6b0c826`（CI #129）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG19 全绿 | `node scripts/check_docs.mjs` |
@@ -121,13 +121,14 @@ for s in sub {
 - **GAP-33**：整值性只在 2^53 内强制；超出交给 `verify.in_js_safe_domain`。
 - **GAP-19**：`moon coverage report -f summary` 整仓合并仍报 `conflicting trace metadata`，核心口径由 `coverage.mjs` 逐包求和复算。
 - **GAP-20**：`sm/` 是 `mooncry` 薄包装，不承诺常量时间，未过国密认证。
-- **GAP-41（0.13.1 新增）**：`sm4_cbc_decrypt` 里 `Err(_) => InvalidData` 是长度守卫之后的**不可达防御臂**，我们选择保留并在源码注明理由（上游错误契约一变就漏半截明文），该 1 个插桩点如实计入未覆盖，不造用例凑数——`sm` 覆盖因此停在 **180/181 = 99.4%**。
+- **GAP-41（0.13.1 新增）**：`sm4_cbc_decrypt` 里 `Err(_) => InvalidData` 是长度守卫之后的**不可达防御臂**，我们选择保留并在源码注明理由（上游错误契约一变就漏半截明文），该 1 个插桩点如实计入未覆盖，不造用例凑数——`sm` 覆盖因此停在 **180/181 = 99.4%**。
+- **GAP-42（0.13.2 新增）**：`tooling` 的两个报文级形状臂（`ToolSync`/`ToolUpdate` 的 `BadType("sync"/"update","object")`）被前置字段守卫挡成不可达，**保留并注明**；`tooling` 覆盖停在 **298/300 = 99.3%**，那 2 个点如实计入不可达，用例断言的是**实际**错误分型 `syncType/object`。
 - **GAP-29（已收窄，未清零）**：变异矩阵覆盖 28 个源文件、103 个点（0.9.1 起含 `aip/auth.mbt`、`tooling/toolcall.mbt`、`wire/helpers.mbt`）；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
 
 ## 7. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.13.1`**（文档门禁 DG1–DG19，19 条全绿），上一发布点 `v0.9.8`（18 条）/ `v0.9.7`（16 条）/ `v0.9.6`（14 条）/ `v0.9.5`（12 条），再往前 `v0.9.4`（拒绝臂补测 + 变异 90 点）/ `v0.9.3`（CI `+73` 注解修正）/ `v0.9.2`（时钟缺省守卫）/ `v0.9.1`（变异矩阵扩容）/ `v0.9.0`（委托链每跳公钥绑定），更早 `v0.8.3`（材料同步）/ `v0.8.2`（`be8cdfe`，通配越权修复首发）。
-- 制品：`moon add walkzzz/gbz185.mbt@0.13.1`（2026-12-16 发布；目录 API 实测 `latest_version=0.13.2`、`build_status=success`）。0.10.0 是协议行为变更（委托签发侧的过期下界，F-14）；0.11.0 继续补**时间窗口的另一向**（`iat` 在未来的令牌不再当已生效，F-15）并给委托链加跳数上界（F-16）；0.9.4–0.9.9 之间协议行为一致（仅测试、文档、门禁脚本与 CI 步骤）；0.9.2 起含时钟缺省守卫；0.9.0 起含委托链每跳公钥绑定；0.8.2/0.8.3 已含通配越权修复但不含委托链绑定；0.8.1 及更早**不含**本轮任何修复。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.13.2`**（文档门禁 DG1–DG19，19 条全绿），上一发布点 `v0.9.8`（18 条）/ `v0.9.7`（16 条）/ `v0.9.6`（14 条）/ `v0.9.5`（12 条），再往前 `v0.9.4`（拒绝臂补测 + 变异 90 点）/ `v0.9.3`（CI `+73` 注解修正）/ `v0.9.2`（时钟缺省守卫）/ `v0.9.1`（变异矩阵扩容）/ `v0.9.0`（委托链每跳公钥绑定），更早 `v0.8.3`（材料同步）/ `v0.8.2`（`be8cdfe`，通配越权修复首发）。
+- 制品：`moon add walkzzz/gbz185.mbt@0.13.2`（2026-12-16 发布；目录 API 实测 `latest_version=0.13.2`、`build_status=success`）。0.10.0 是协议行为变更（委托签发侧的过期下界，F-14）；0.11.0 继续补**时间窗口的另一向**（`iat` 在未来的令牌不再当已生效，F-15）并给委托链加跳数上界（F-16）；0.9.4–0.9.9 之间协议行为一致（仅测试、文档、门禁脚本与 CI 步骤）；0.9.2 起含时钟缺省守卫；0.9.0 起含委托链每跳公钥绑定；0.8.2/0.8.3 已含通配越权修复但不含委托链绑定；0.8.1 及更早**不含**本轮任何修复。
 - 材料：申报书 `docs/submission-202612.md` §2；证据包 `docs/mvp-credential-chain.md`；逐条自查 `docs/review-checklist-202612.md`；审计台账 `docs/test-audit-20261214.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
@@ -154,7 +155,7 @@ node scripts/check_licensing.mjs          # 期望 27/27
 
 ## 10. 可直接发送的回复正文（复制即用）
 
-> 若通过微信群或 MoonBit 小助手（moonbit_helper）回复，直接粘贴下面这段；若走邮件，主题用「gbz185.mbt 报名初审整改说明（0.13.1）」。
+> 若通过微信群或 MoonBit 小助手（moonbit_helper）回复，直接粘贴下面这段；若走邮件，主题用「gbz185.mbt 报名初审整改说明（0.13.2）」。
 
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
@@ -176,12 +177,14 @@ node scripts/check_licensing.mjs          # 期望 27/27
 
 0.13.1 再把 sm 包的错误分支逐条打亮：nonce 的形状/全零/等于曲线阶三种取值、公钥的压缩与混合编码（必须显式 InvalidPublicKey 而不是静默验不过）、SM4 的 key/iv 形状、以及内部 bytes_lt/bytes_nonzero 的白盒语义；sm 覆盖 169/181 → 180/181 = 99.4%，剩下的 1 个点是长度守卫之后不可达的防御臂，登记 GAP-41 并保留不删（覆盖率数字不如错误契约兜底）。
 
+0.13.2 转向 wire 契约的「字段没给 vs 字段给了空值」：表 2–6 五类报文的 timestamp 省略必须写显式 null（不是省略键、不是 0）、表 6 结果项三个可选属性的全给/全缺/部分给三态互不顶替、表 4 子集项省略参数投影成空对象而非 panic、三个列表字段的非数组形状在逐项解码前判死；tooling 覆盖 95.0% → 99.3%，核心覆盖首次到 98.0%。
+
 四、工程证据（本机与 CI 实跑，2026-12-16）
-native 测试 407/407；便携目标（js/wasm/wasm-gc）353/353；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2419/2468 = 98.0%；CI 10 项门禁全绿（提交 d8ca6da，CI #126）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
+native 测试 407/407；便携目标（js/wasm/wasm-gc）353/353；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2419/2468 = 98.0%；CI 10 项门禁全绿（提交 6b0c826，CI #129）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.13.1（build_status=success），仓库 tag v0.13.1；代码提交 `d8ca6da`（CI #126 success），其后仅文档钉号提交。
-复验：moon add walkzzz/gbz185.mbt@0.13.1；git clone 后 moon test --target native 期望 407/407，moon run scripts/mutation_test.mbtx 期望 103/103 KILLED。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.13.2（build_status=success），仓库 tag v0.13.2；代码提交 `6b0c826`（CI #129 success），其后仅文档钉号提交。
+复验：moon add walkzzz/gbz185.mbt@0.13.2；git clone 后 moon test --target native 期望 407/407，moon run scripts/mutation_test.mbtx 期望 103/103 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
 macOS 原生 job 因托管 runner 连续未分配改为按需触发，不纳入常绿承诺；transport_async 与 sm 为 native-only，不进便携目标；这些均记在 docs/known-gaps.md（GAP 台账），未在 README 写成已实现能力。
