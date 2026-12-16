@@ -12,4 +12,4 @@ _*.log
 _*.py
 c_*.txt
 # TLS 回环测试运行时生成的自签证书（勿提交）
-tls_lo_*.pem
+tls_lo_*.pem_coverage/
