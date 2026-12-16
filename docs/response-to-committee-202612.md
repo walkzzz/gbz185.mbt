@@ -108,7 +108,7 @@ for s in sub {
 | 覆盖率 | 核心包 **2419/2468 = 98.0%**；`registry/scope.mbt` **12/12 = 100.0%**；`registry/assertion.mbt` **127/134（94.8% 口径见 metrics）** | `node scripts/coverage.mjs` |
 | 变异 | **103/103 KILLED** | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | **29 条义务 / 29 函数全证** | `moon prove`（WSL） |
-| CI | 0.13.2 提交 `6b0c826`（CI #129）的 10 项门禁全绿（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
+| CI | 0.13.2 tag `v0.13.2` 所指提交 `ff616ea`（CI #132）的 10 项门禁全绿（代码提交 `6b0c826` 为 #129 success，其后仅文档与还原提交）（[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)：check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移）；0.9.2 的同名 check job 曾因本地未开 `+73` 漏掉一处包内冗余注解而红（run 49442134603），0.9.3 已把本地门禁改成与 CI 逐字一致（见 [test-audit §15](test-audit-20261214.md)）；macOS 原生 job 改为 `workflow_dispatch` 按需（见 §9） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG19 全绿 | `node scripts/check_docs.mjs` |
@@ -180,10 +180,10 @@ node scripts/check_licensing.mjs          # 期望 27/27
 0.13.2 转向 wire 契约的「字段没给 vs 字段给了空值」：表 2–6 五类报文的 timestamp 省略必须写显式 null（不是省略键、不是 0）、表 6 结果项三个可选属性的全给/全缺/部分给三态互不顶替、表 4 子集项省略参数投影成空对象而非 panic、三个列表字段的非数组形状在逐项解码前判死；tooling 覆盖 95.0% → 99.3%，核心覆盖首次到 98.0%。
 
 四、工程证据（本机与 CI 实跑，2026-12-16）
-native 测试 407/407；便携目标（js/wasm/wasm-gc）353/353；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2419/2468 = 98.0%；CI 10 项门禁全绿（提交 6b0c826，CI #129）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
+native 测试 407/407；便携目标（js/wasm/wasm-gc）353/353；变异矩阵 103/103 KILLED（survived=0）；核心覆盖率 2419/2468 = 98.0%；CI 10 项门禁全绿（tag `v0.13.2` = `ff616ea`，CI #132）；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG19 全绿。
 
 五、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.13.2（build_status=success），仓库 tag v0.13.2；代码提交 `6b0c826`（CI #129 success），其后仅文档钉号提交。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.13.2（build_status=success），仓库 tag v0.13.2；tag `v0.13.2` 指向 `ff616ea`（CI #132 success）；代码提交 `6b0c826`（CI #129 success），其后为文档钉号与一次变异中间态还原提交（`1fb14b2`，CI #131 success，成因记在 [CHANGELOG](../CHANGELOG.md)）。
 复验：moon add walkzzz/gbz185.mbt@0.13.2；git clone 后 moon test --target native 期望 407/407，moon run scripts/mutation_test.mbtx 期望 103/103 KILLED。
 
 六、未兑现的边界（主动登记，不掩饰）
