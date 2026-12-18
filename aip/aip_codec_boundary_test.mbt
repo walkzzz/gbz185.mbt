@@ -79,14 +79,12 @@ test "aip codec: DiscoverResponse 往返保留节点与顺序" {
   let json = @aip.DiscoverResponse::to_json(resp)
   // 序列化侧必须是数组而非对象/单值：接收方按数组遍历
   assert_true(field_of(json, "nodes") is Array(_))
-  let back = @aip.DiscoverResponse::from_json(json) catch {
-    _ => panic()
-  }
+  let back = @aip.DiscoverResponse::from_json(json) catch { _ => panic() }
   assert_eq(back.nodes.length(), 2)
   assert_eq(back.nodes[0].urn, "urn:agent:da")
   assert_eq(back.nodes[1].urn, "urn:agent:db")
   // 空响应也必须编码成空数组而不是省略键
-  let empty : @aip.DiscoverResponse = { nodes: [] }
+  let empty : @aip.DiscoverResponse = { nodes: [], }
   let empty_json = @aip.DiscoverResponse::to_json(empty)
   assert_true(field_of(empty_json, "nodes") is Array(_))
   let empty_back = @aip.DiscoverResponse::from_json(empty_json) catch {

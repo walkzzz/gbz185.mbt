@@ -103,7 +103,8 @@ test "sm2 signer: 自定义 id 可见、公钥形状正确" {
   assert_true(@signer.Sm2AssertionSigner::signing_id(signer) == custom_id)
   let default_signer = sm2_signer()
   assert_true(
-    @signer.Sm2AssertionSigner::signing_id(default_signer) == @signer.sm2_default_id,
+    @signer.Sm2AssertionSigner::signing_id(default_signer) ==
+    @signer.sm2_default_id,
   )
   // 未压缩点：0x04 || X(32) || Y(32)
   let pk = @signer.Sm2AssertionSigner::public_key(default_signer)

@@ -157,8 +157,7 @@ test "route table: add_group 幂等且不清空已有成员" {
   // 重复注册同一个群组不得把成员表重置成空数组（0.13.6 前的 join 会走 add_group，
   // 一旦 add_group 从「保留」退化成「覆盖」，加入的成员就会凭空消失）
   @aip.RouteTable::add_group(table, "urn:agent:group:keep")
-  assert_eq(
-    @aip.RouteTable::members(table, "urn:agent:group:keep"),
-    ["urn:agent:a"],
-  )
+  assert_eq(@aip.RouteTable::members(table, "urn:agent:group:keep"), [
+    "urn:agent:a",
+  ])
 }

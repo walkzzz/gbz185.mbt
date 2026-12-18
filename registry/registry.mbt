@@ -464,8 +464,8 @@ pub fn TokenRegistry::register_with_validity(
     self.aic_serial_max.to_int64(),
   )
   let aic = "1.2.156.185.2.1.\{guarded}"
-    // 防御臂（GAP-43）：guarded 由 clamp_i64 钳在 [1, aic_serial_max]，aic_validate 只要求
-    // 「数字/字母分段」，因此合法序号永远生成合法 AIC——本臂不可达但保留（生成非法标识必须拒绝）。
+  // 防御臂（GAP-43）：guarded 由 clamp_i64 钳在 [1, aic_serial_max]，aic_validate 只要求
+  // 「数字/字母分段」，因此合法序号永远生成合法 AIC——本臂不可达但保留（生成非法标识必须拒绝）。
   if !@identity.aic_validate(aic) {
     raise InvalidAic(aic)
   }

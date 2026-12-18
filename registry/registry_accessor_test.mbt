@@ -6,7 +6,8 @@
 test "accessors return None for unknown urn instead of empty defaults" {
   let reg = @registry.TokenRegistry::new()
   let urn = "urn:agent:acc_known"
-  let _ = @registry.TokenRegistry::register(reg, sample_node(urn), AcceptAll::{}) catch {
+  let _ = @registry.TokenRegistry::register(reg, sample_node(urn), AcceptAll::{
+  }) catch {
     _ => panic()
   }
   // 未登记的 URN：四个访问器都必须显式返回 None
@@ -37,13 +38,14 @@ test "renew accepts entry without credential and without prior expiry" {
   let reg = @registry.TokenRegistry::new()
   let urn = "urn:agent:acc_nocred"
   // 无 CAI（NoIdentity）且 validity=0 → cai_ref / expires_at 两个字段都是 None
-  let _ = @registry.TokenRegistry::register(reg, sample_node(urn), AcceptAll::{}) catch {
+  let _ = @registry.TokenRegistry::register(reg, sample_node(urn), AcceptAll::{
+  }) catch {
     _ => panic()
   }
   let exp = @registry.TokenRegistry::renew(
     reg,
     urn,
-    AcceptAll::{},
+    AcceptAll::{ },
     now=100L,
     validity=50L,
   ) catch {

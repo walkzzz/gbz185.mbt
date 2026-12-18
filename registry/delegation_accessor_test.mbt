@@ -11,10 +11,13 @@ impl @registry.AssertionSigner for DgAccSigner with fn sign(_self, claims) {
 }
 
 ///|
-impl @registry.AssertionSigner for DgAccSigner with fn verify(_self, claims, mac) {
+impl @registry.AssertionSigner for DgAccSigner with fn verify(
+  _self,
+  claims,
+  mac,
+) {
   mac == "acc:" + claims
 }
-
 
 ///|
 test "delegation: 访问器逐个读回签发时给出的主体与范围" {
@@ -22,7 +25,7 @@ test "delegation: 访问器逐个读回签发时给出的主体与范围" {
     "urn:agent:acc_root",
     "urn:agent:acc_leaf",
     ["cap:read"],
-    DgAccSigner::{},
+    DgAccSigner::{ },
     now=10L,
     ttl=100L,
   )
@@ -35,14 +38,13 @@ test "delegation: 访问器逐个读回签发时给出的主体与范围" {
   assert_true(link.mac().has_prefix("acc:"))
 }
 
-
 ///|
 test "delegation: 访问器与签发入参一致（缺省 ttl 走 300）" {
   let link = @registry.issue_delegation(
     "urn:agent:acc_root",
     "urn:agent:acc_leaf",
     ["cap:read", "cap:write"],
-    DgAccSigner::{},
+    DgAccSigner::{ },
     now=0L,
   )
   assert_eq(link.expires_at(), 300L)

@@ -192,7 +192,7 @@ fn walk_chain(
   links : Array[DelegationLink],
   verify : (DelegationLink) -> Result[Unit, DelegationRejection],
   root_scope : Array[String],
-  max_hops : Int,
+  max_hops : Int32,
 ) -> Result[Array[String], DelegationRejection] {
   if links.length() == 0 {
     return if root == subject { Ok([]) } else { Err(BrokenChain) }
@@ -248,7 +248,7 @@ pub fn verify_delegation_chain(
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
   root_scope~ : Array[String] = [],
-  max_hops~ : Int = 32,
+  max_hops~ : Int32 = 32,
 ) -> Result[Array[String], DelegationRejection] {
   walk_chain(
     root,
@@ -274,7 +274,7 @@ pub fn verify_delegation_chain_bound(
   now~ : Int64 = 0L,
   skew~ : Int64 = 0L,
   root_scope~ : Array[String] = [],
-  max_hops~ : Int = 32,
+  max_hops~ : Int32 = 32,
 ) -> Result[Array[String], DelegationRejection] {
   walk_chain(
     root,

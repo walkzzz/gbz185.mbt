@@ -188,7 +188,13 @@ test "discovery filter: empty-string dimensions unconstrained" {
 ///|
 /// 有描述但不含过滤词：必须判 false。子串语义是「包含」，不是「存在即通过」。
 test "discovery filter: described node lacking the term does not match" {
-  let node = node_full("urn:agent:a", "A", Some("日历与日程管理工具"), "aic-a", true)
+  let node = node_full(
+    "urn:agent:a",
+    "A",
+    Some("日历与日程管理工具"),
+    "aic-a",
+    true,
+  )
   let miss : @discovery.DiscoveryFilter = {
     description: Some("结算"),
     name: None,

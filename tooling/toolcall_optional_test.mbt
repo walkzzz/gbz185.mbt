@@ -35,7 +35,9 @@ test "omitted timestamps serialize as explicit null on every Table 2-6 message" 
     tool_request_list: ["Aabbcc001"],
   }
   assert_true(has_null(req.to_json(), "timestamp"))
-  let req_back = @tooling.ToolRequest::from_json(req.to_json()) catch { _ => panic() }
+  let req_back = @tooling.ToolRequest::from_json(req.to_json()) catch {
+    _ => panic()
+  }
   assert_eq(req_back.timestamp, None)
   // 表 3 工具同步
   let sync : @tooling.ToolSync = {
@@ -44,7 +46,9 @@ test "omitted timestamps serialize as explicit null on every Table 2-6 message" 
     tool_sync_list: [bare_desc()],
   }
   assert_true(has_null(sync.to_json(), "timestamp"))
-  let sync_back = @tooling.ToolSync::from_json(sync.to_json()) catch { _ => panic() }
+  let sync_back = @tooling.ToolSync::from_json(sync.to_json()) catch {
+    _ => panic()
+  }
   assert_eq(sync_back.timestamp, None)
   // 表 4 工具更新
   let upd : @tooling.ToolUpdate = {
@@ -53,13 +57,17 @@ test "omitted timestamps serialize as explicit null on every Table 2-6 message" 
     tool_update_list: [bare_desc()],
   }
   assert_true(has_null(upd.to_json(), "timestamp"))
-  let upd_back = @tooling.ToolUpdate::from_json(upd.to_json()) catch { _ => panic() }
+  let upd_back = @tooling.ToolUpdate::from_json(upd.to_json()) catch {
+    _ => panic()
+  }
   assert_eq(upd_back.timestamp, None)
   // 表 5 请求工具调用
   let invoke : @tooling.ToolInvokeRequest = {
     session_id: "s-1",
     timestamp: None,
-    tool_invoke_list: [{ tool_id: "Aabbcc001", tool_version: "1.0", tool_input_param: {} }],
+    tool_invoke_list: [
+      { tool_id: "Aabbcc001", tool_version: "1.0", tool_input_param: {}, },
+    ],
   }
   assert_true(has_null(invoke.to_json(), "timestamp"))
   let invoke_back = @tooling.ToolInvokeRequest::from_json(invoke.to_json()) catch {
@@ -70,10 +78,19 @@ test "omitted timestamps serialize as explicit null on every Table 2-6 message" 
   let res : @tooling.ToolInvokeResult = {
     session_id: "s-1",
     timestamp: None,
-    tool_result_list: [{ tool_id: "Aabbcc001", output_param: None, status_code: None, status_message: None }],
+    tool_result_list: [
+      {
+        tool_id: "Aabbcc001",
+        output_param: None,
+        status_code: None,
+        status_message: None,
+      },
+    ],
   }
   assert_true(has_null(res.to_json(), "timestamp"))
-  let res_back = @tooling.ToolInvokeResult::from_json(res.to_json()) catch { _ => panic() }
+  let res_back = @tooling.ToolInvokeResult::from_json(res.to_json()) catch {
+    _ => panic()
+  }
   assert_eq(res_back.timestamp, None)
 }
 
@@ -89,7 +106,9 @@ test "tool result item keeps present and absent optional attributes distinguisha
   let full_json = full.to_json()
   assert_false(has_null(full_json, "outputParam"))
   assert_false(has_null(full_json, "code"))
-  let full_back = @tooling.ToolResultItem::from_json(full_json) catch { _ => panic() }
+  let full_back = @tooling.ToolResultItem::from_json(full_json) catch {
+    _ => panic()
+  }
   assert_eq(full_back, full)
   // 只给 toolId：三个可选属性都应是 null，读回全是 None
   let bare : @tooling.ToolResultItem = {
@@ -102,7 +121,9 @@ test "tool result item keeps present and absent optional attributes distinguisha
   assert_true(has_null(bare_json, "outputParam"))
   assert_true(has_null(bare_json, "code"))
   assert_true(has_null(bare_json, "message"))
-  let bare_back = @tooling.ToolResultItem::from_json(bare_json) catch { _ => panic() }
+  let bare_back = @tooling.ToolResultItem::from_json(bare_json) catch {
+    _ => panic()
+  }
   assert_eq(bare_back, bare)
   // 部分给：outputParam 缺、code 有值——两侧不能互相顶替
   let partial : @tooling.ToolResultItem = {
@@ -136,7 +157,10 @@ test "description without params projects to empty schemas and back" {
 ///|
 test "list-valued fields reject non-array shapes before per-item decoding" {
   let sync_bad = try {
-    let _ = @tooling.ToolSync::from_json({ "syncType": 1.0, "toolSyncList": "Aabbcc001" })
+    let _ = @tooling.ToolSync::from_json({
+      "syncType": 1.0,
+      "toolSyncList": "Aabbcc001",
+    })
     ""
   } catch {
     BadType(f, _) => f
@@ -144,7 +168,10 @@ test "list-valued fields reject non-array shapes before per-item decoding" {
   }
   assert_eq(sync_bad, "toolSyncList")
   let update_bad = try {
-    let _ = @tooling.ToolUpdate::from_json({ "syncType": 2.0, "toolUpdateList": 5.0 })
+    let _ = @tooling.ToolUpdate::from_json({
+      "syncType": 2.0,
+      "toolUpdateList": 5.0,
+    })
     ""
   } catch {
     BadType(f, _) => f
@@ -178,7 +205,10 @@ test "tool update keeps a present timestamp and rejects unknown syncType" {
   assert_eq(back.timestamp, Some(Json::number(1763436000.0)))
   // 表 4 的 syncType 只允许 2；未知取值必须在读列表之前判死
   let bad_type = try {
-    let _ = @tooling.ToolUpdate::from_json({ "syncType": 9.0, "toolUpdateList": [] })
+    let _ = @tooling.ToolUpdate::from_json({
+      "syncType": 9.0,
+      "toolUpdateList": [],
+    })
     ""
   } catch {
     BadValue(_, v) => v
