@@ -1,6 +1,6 @@
 # 文档索引（docs/）
 
-> 状态：【现行 · 0.14.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本目录是 gbz185.mbt 的全部工程文档入口。**唯一的数字来源是 [`metrics.json`](metrics.json)**；任何文档里出现的测试数、覆盖率、变异数都应与它一致，由 `node scripts/check_docs.mjs` 在提交前校验。治理规则见 [`doc-governance.md`](doc-governance.md)。
 
@@ -32,7 +32,7 @@
 | [TEST_REPORT.md](TEST_REPORT.md) | 测试矩阵、覆盖率、变异、基准 | 复验质量 |
 | [test-audit-20261214.md](test-audit-20261214.md) | 授权链路测试系统审计：四层模型、状态向量、缺陷与盲区台账 | 安全复评 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
-| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.14.0 口径） | 报名 |
+| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.14.1 口径） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |
 | [proposal-osc2026.md](proposal-osc2026.md) | OSC 2026 议题提案 | 投稿 |
