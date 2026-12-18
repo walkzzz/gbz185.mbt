@@ -103,6 +103,8 @@
 | 4.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 4.9 | `node scripts/check_docs.mjs` | DG1–DG22，22 条全绿 |
 | 4.10 | `moon fmt --check` | 无差异 |
+| 4.11 | CI：`.github/workflows/ci.yml` 常规门禁 | 本次提交 `902adff` → [CI run 50242054057](https://github.com/walkzzz/gbz185.mbt/actions/runs/50242054057)：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix、native ubuntu·windows、便携 js·wasm·wasm-gc；macOS 按需 job 未触发（设计如此，见 §5） |
+| 4.12 | 制品探针：已发布版本在独立模块可用 | `moon add walkzzz/gbz185.mbt@0.15.0` 后跑 [artifact-probe.md](artifact-probe.md) 的 `cmd/main`：输出 `canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`no warrant: rejected`、`warrant: … digest=d213`、`receipt: … audit_seq=3`、`live: true … audit=5`、`change payload: rejected`、`apply before new version: not effective`、`change: chg:0 state=applied live_version=1.0.1`、`after withdraw live: false`（2026-12-18 实测） |
 
 ---
 
