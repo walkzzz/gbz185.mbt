@@ -807,6 +807,48 @@ let mutations : Array[Mutation] = [
     new_sub: "",
     desc: "canonical text omits the capabilities field (declared capabilities never reach the digest)",
   },
+  {
+    id: "M113",
+    file: "registry/publication.mbt",
+    old_sub: "      if self.require_warrant {",
+    new_sub: "      if false {",
+    desc: "§7 a) warrant requirement disabled (a description can ship with no publication warrant)",
+  },
+  {
+    id: "M114",
+    file: "registry/publication.mbt",
+    old_sub: "      if w.registered_digest != current.digest {",
+    new_sub: "      if false {",
+    desc: "§7 b) registered-digest check disabled (a description swapped after registration still ships)",
+  },
+  {
+    id: "M115",
+    file: "registry/publication.mbt",
+    old_sub: "      if w.issuer != self.issuer {",
+    new_sub: "      if false {",
+    desc: "§7 a) warrant issuer check disabled (a foreign-issued warrant is accepted)",
+  },
+  {
+    id: "M116",
+    file: "registry/publication.mbt",
+    old_sub: "  if is_blank(registered_info) {",
+    new_sub: "  if false {",
+    desc: "§8 a) change request accepted with no registered information",
+  },
+  {
+    id: "M117",
+    file: "registry/publication.mbt",
+    old_sub: "          if live.version == current.base_version {",
+    new_sub: "          if false {",
+    desc: "§8 d) Modify counts as applied while the old version is still live",
+  },
+  {
+    id: "M118",
+    file: "registry/publication.mbt",
+    old_sub: "        Some(_) => ()\n        None => return Err(ChangeNotEffective(id))",
+    new_sub: "        Some(_) => ()\n        None => ()",
+    desc: "§8 d) Republish counts as applied with nothing live",
+  },
 ]
 
 ///|

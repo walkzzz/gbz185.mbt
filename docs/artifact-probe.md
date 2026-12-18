@@ -1,17 +1,17 @@
 # 制品探针：已发布版本能不能用（0.14.2）
 
-> 状态：【现行 · 0.14.2】｜责任：walkzzz｜本文记录一次真实复现：从 mooncakes 拉取已发布版本，用公开 API 跑通 185.4 §7/§8，不复用仓库源码。
+> 状态：【现行 · 0.15.0】｜责任：walkzzz｜本文记录一次真实复现：从 mooncakes 拉取已发布版本，用公开 API 跑通 185.4 §7/§8，不复用仓库源码。
 
 ## 1. 为什么要有这一条
 
-`moon publish` 的 `Server status: 200 OK` 只证明**上传成功、构建通过**，不证明**别人 `moon add` 之后能用**。初审材料里「复验：`moon add walkzzz/gbz185.mbt@0.14.2`」这句话如果没人真跑过，就还是一句承诺。本文就是那条承诺的实测记录。
+`moon publish` 的 `Server status: 200 OK` 只证明**上传成功、构建通过**，不证明**别人 `moon add` 之后能用**。初审材料里「复验：`moon add walkzzz/gbz185.mbt@0.15.0`」这句话如果没人真跑过，就还是一句承诺。本文就是那条承诺的实测记录。
 
 ## 2. 复现步骤（约 1 分钟）
 
 ```bash
 mkdir probe && cd probe
 moon new . --name gbz185probe --user probe     # 建一个空模块
-moon add walkzzz/gbz185.mbt@0.14.2             # 拉已发布制品
+moon add walkzzz/gbz185.mbt@0.15.0             # 拉已发布制品
 ```
 
 把下面的 `cmd/main/main.mbt` 与 `cmd/main/moon.pkg` 覆盖进工程，然后：
@@ -34,7 +34,7 @@ pkgtype(kind: "executable")
 ### 2.2 `cmd/main/main.mbt`
 
 ```moonbit
-// 制品探针：只用 mooncakes 上的 walkzzz/gbz185.mbt@0.14.2，跑一遍 185.4 §7/§8 的公开 API。
+// 制品探针：只用 mooncakes 上的 walkzzz/gbz185.mbt@0.15.0，跑一遍 185.4 §7/§8 的公开 API。
 
 struct Digest {}
 

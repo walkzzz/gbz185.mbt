@@ -1,11 +1,16 @@
-// GB/Z 185.4 §7 描述发布 / §8 描述变更：发布态机 + 变更流程。
+// GB/Z 185.4 §7 描述发布 / §8 描述变更：发布态机 + 发布证书 + 变更流程。
 //
 // 0.13.9 之前这两节在 docs/standard-conformance.md 里被记为「不做（库外编排）」，
-// 组委会据此认定交付范围排除了标准声明的必要行为。本文件把它们收进库内：
-//   §7 a) 发布请求（submit）→ b) 身份与权限核验（verify，注入 PublisherGate）
-//      → c) 描述合规检查（与 a/b 同步做）→ d) 发布回执（publish，产出 PublishReceipt）
-//      → e) 上线生效（activate：到达 effective_at 才对发现可见，旧版本自动 Superseded）；
-//   §8 变更：申请（request_change）→ 审核（decide_change）→ 响应（apply_change）。
+// 组委会据此认定交付范围排除了标准声明的必要行为。0.14.0 把它们收进库内，
+// 0.15.0 按原文逐条补齐（此前把 §7 a) 的发布证书误当成 §7 d) 的回执）：
+//   §7 a) 发布证书：request_warrant 签发 PublishWarrant（已注册信息摘要 + 发布者 + 签发方
+//      + 签发时刻 + 可选公钥/证书摘要）；
+//   §7 b) 身份与权限核验（verify，注入 PublisherGate）+ 已注册信息完整性核对
+//      （publish 时比对证书的 registered_digest 与在途摘要）；
+//   §7 c) 发布请求附加信息：PublishRequest 六类字段随 submit 存证；
+//   §7 d) 发布回执（publish，产出 PublishReceipt）；§7 e) 上线生效（activate）；
+//   §8 a) 变更申请必须携带第 6 章 a) 的注册信息与（如同时发布）第 7 章 c) 的信息 →
+//      b) 审核（decide_change）→ c) 响应（apply_change）→ d) 新版本上线才算生效。
 //
 // 口径不变：仍是 sans-I/O。发布请求的传输、编辑发布时刻的外部调度由接入方驱动；
 // 库保证的是「状态只能沿允许的边迁移」与「每一次迁移都落进 185.3 的审计链」，
@@ -46,6 +51,8 @@ pub(all) enum PublishState {
 #derive(Eq, Debug)
 pub(all) enum PublishAction {
   Submit
+  /// §7 a) 签发发布证书
+  Warrant
   Verify
   Publish
   Reject
@@ -107,6 +114,16 @@ pub(all) enum PublishRejection {
   ChangeNotApproved(String)
   /// 变更已决策，不能重复决策
   AlreadyDecided(String)
+  /// §8 a) 变更申请必须携带第 6 章 a) 的注册信息（含描述），空串等于没交
+  RegistrationInfoRequired
+  /// §7 a) 该 urn 要求发布证书，但发布时没有携带
+  WarrantRequired
+  /// §7 a) 证书与当前在途版本对不上（urn/version/已注册信息摘要任一不符）
+  WarrantMismatch(String, String)
+  /// §7 a) 证书不是本管理方签发（发布者真实性无法据此证明）
+  WarrantIssuerMismatch(String, String)
+  /// §8 d) 变更已批准，但新版本尚未上线，不能算完成
+  ChangeNotEffective(String)
 }
 
 ///|
@@ -138,6 +155,17 @@ pub impl Show for PublishRejection with fn output(self, logger) -> Unit {
     ChangeNotApproved(id) =>
       logger.write_string("desc/change-not-approved: \{id}")
     AlreadyDecided(id) => logger.write_string("desc/already-decided: \{id}")
+    RegistrationInfoRequired =>
+      logger.write_string("desc/registration-info-required")
+    WarrantRequired => logger.write_string("desc/warrant-required")
+    WarrantMismatch(expected, actual) =>
+      logger.write_string("desc/warrant-mismatch: \{expected} ≠ \{actual}")
+    WarrantIssuerMismatch(expected, actual) =>
+      logger.write_string(
+        "desc/warrant-issuer-mismatch: \{expected} ≠ \{actual}",
+      )
+    ChangeNotEffective(id) =>
+      logger.write_string("desc/change-not-effective: \{id}")
   }
 }
 
@@ -163,6 +191,11 @@ pub impl @wire.ProtocolError for PublishRejection with fn code(self) -> String {
     ReasonRequired => "DESC-7012"
     ChangeNotApproved(_) => "DESC-7013"
     AlreadyDecided(_) => "DESC-7014"
+    RegistrationInfoRequired => "DESC-7015"
+    WarrantRequired => "DESC-7016"
+    WarrantMismatch(_, _) => "DESC-7017"
+    WarrantIssuerMismatch(_, _) => "DESC-7018"
+    ChangeNotEffective(_) => "DESC-7019"
   }
 }
 
@@ -175,10 +208,129 @@ pub impl @wire.ProtocolError for PublishRejection with fn message(self) -> Strin
 pub extend PublishRejection with Show::{to_string, output}
 
 ///|
-/// §7 d) 发布回执（标准里的「证书」）：把「哪个 urn 的哪个版本、以什么摘要、
-/// 由谁在何时发布、何时生效、落在审计链第几位」绑成一条可转发的证据。
-/// §7 d) publication receipt: binds urn, version, digest, publisher, publish/effective
-/// time and the audit-chain position into one forwardable piece of evidence.
+/// GB/Z 185.4 §7 c) 发布请求可携带的附加信息（管理方审核时索取的全部六类）。
+/// 原文是「可索取」，所以整块是可选的：但一旦给出就必须能存证、能往返、能被审核方读到，
+/// 否则「索取过什么」在事后无法复算。
+/// §7 c) additional information a publication request may carry (all six categories the
+/// manager may ask for). The block is optional because the standard says "may request",
+/// but once supplied it must be storable, round-trippable and readable by the reviewer.
+#derive(Eq, Debug)
+pub(all) struct PublishRequest {
+  /// c)1) 发布国家和地区
+  regions : Array[String]
+  /// c)2) 是否为开放测试版本
+  open_beta : Bool
+  /// c)3) 付费要求
+  paid : Bool
+  /// c)4) 权限要求和说明（权限、设备、数据要求及理由）
+  permissions : Array[String]
+  /// c)5) 电子版权证书（编号或地址；空串表示未提供）
+  copyright : String
+  /// c)6) 管理方或法律法规要求的其他信息，形如 "key=value"
+  extra : Array[String]
+}
+
+///|
+pub fn PublishRequest::new(
+  regions~ : Array[String] = [],
+  open_beta~ : Bool = false,
+  paid~ : Bool = false,
+  permissions~ : Array[String] = [],
+  copyright~ : String = "",
+  extra~ : Array[String] = [],
+) -> PublishRequest {
+  { regions, open_beta, paid, permissions, copyright, extra, }
+}
+
+///|
+pub fn PublishRequest::to_json(self : PublishRequest) -> Json {
+  {
+    "regions": json_string_array(self.regions),
+    "openBeta": Json(self.open_beta),
+    "paid": Json(self.paid),
+    "permissions": json_string_array(self.permissions),
+    "copyright": Json(self.copyright),
+    "extra": json_string_array(self.extra),
+  }
+}
+
+///|
+pub fn PublishRequest::from_json(
+  j : Json,
+) -> PublishRequest raise @wire.JsonWireError {
+  {
+    regions: @wire.json_string_array(j, "regions"),
+    open_beta: @wire.json_bool_field(j, "openBeta"),
+    paid: @wire.json_bool_field(j, "paid"),
+    permissions: @wire.json_string_array(j, "permissions"),
+    copyright: @wire.json_string_field(j, "copyright"),
+    extra: @wire.json_string_array(j, "extra"),
+  }
+}
+
+///|
+/// §7 a) 发布证书：在发布前由管理方签发，把「哪个 urn 的哪个版本、已注册信息的摘要、
+/// 发布者、签发方、签发时刻、可选公钥/证书摘要」绑成一份可核对的凭据。
+/// 它同时承担 §7 b) 的「检查已注册信息的完整性」：发布时把 `registered_digest`
+/// 与当前在途版本的摘要比对，不一致就说明描述在注册之后被替换过，必须拒绝。
+/// §7 a) publication warrant, issued before publication. It also carries §7 b) registered
+/// information integrity: `registered_digest` is compared against the in-flight digest at
+/// publication time, so a description swapped after registration cannot be published.
+#derive(Eq, Debug)
+pub(all) struct PublishWarrant {
+  urn : String
+  version : String
+  registered_digest : String
+  publisher : String
+  issuer : String
+  issued_at : Int64
+  /// a)2) 公钥或证书摘要；空串表示未提供
+  key_digest : String
+}
+
+///|
+pub fn PublishWarrant::to_json(self : PublishWarrant) -> Json {
+  {
+    "urn": Json(self.urn),
+    "version": Json(self.version),
+    "registeredDigest": Json(self.registered_digest),
+    "publisher": Json(self.publisher),
+    "issuer": Json(self.issuer),
+    "issuedAt": Json::number(self.issued_at.to_double()),
+    "keyDigest": Json(self.key_digest),
+  }
+}
+
+///|
+pub fn PublishWarrant::from_json(
+  j : Json,
+) -> PublishWarrant raise @wire.JsonWireError {
+  {
+    urn: @wire.json_string_field(j, "urn"),
+    version: @wire.json_string_field(j, "version"),
+    registered_digest: @wire.json_string_field(j, "registeredDigest"),
+    publisher: @wire.json_string_field(j, "publisher"),
+    issuer: @wire.json_string_field(j, "issuer"),
+    issued_at: @wire.json_int64_field(j, "issuedAt"),
+    key_digest: @wire.json_string_field(j, "keyDigest"),
+  }
+}
+
+///|
+fn json_string_array(items : Array[String]) -> Json {
+  let buf : Array[Json] = []
+  for item in items {
+    buf.push(Json(item))
+  }
+  Json::array(buf)
+}
+
+///|
+/// §7 d) 发布回执：把「哪个 urn 的哪个版本、以什么摘要、由谁在何时发布、何时生效、
+/// 落在审计链第几位」绑成一条可转发的证据。注意它**不是** §7 a) 的发布证书——
+/// 证书在发布前由管理方签发（`PublishWarrant`），回执是发布成功之后的结果响应。
+/// §7 d) publication receipt. It is **not** the §7 a) warrant: the warrant is issued by the
+/// manager before publication, the receipt is the result response after a successful publish.
 #derive(Eq, Debug)
 pub(all) struct PublishReceipt {
   urn : String
@@ -235,6 +387,10 @@ pub(all) struct Publication {
   effective_at : Int64
   published_at : Int64?
   receipt_seq : Int32
+  /// §7 c) 受理时携带的附加信息（审核依据；未携带为 None）
+  request : PublishRequest?
+  /// §7 a) 发布时核验过的证书（自行发布路径为 None）
+  warrant : PublishWarrant?
 }
 
 ///|
@@ -252,6 +408,10 @@ pub(all) struct ChangeRequest {
   state : ChangeState
   decided_at : Int64?
   decision_reason : String
+  /// §8 a) 第 6 章 a) 的注册信息（含描述本身）；空串视为未提交
+  registered_info : String
+  /// §8 a) 变更同时需发布时携带的第 7 章 c) 信息
+  publish_request : PublishRequest?
 }
 
 ///|
@@ -285,6 +445,7 @@ fn parse_state(s : String) -> PublishState raise @wire.JsonWireError {
 fn action_text(a : PublishAction) -> String {
   match a {
     Submit => "submit"
+    Warrant => "warrant"
     Verify => "verify"
     Publish => "publish"
     Reject => "reject"
@@ -340,6 +501,14 @@ pub fn Publication::to_json(self : Publication) -> Json {
     None => Json::null()
     Some(v) => Json::number(v.to_double())
   }
+  let request : Json = match self.request {
+    None => Json::null()
+    Some(v) => v.to_json()
+  }
+  let warrant : Json = match self.warrant {
+    None => Json::null()
+    Some(v) => v.to_json()
+  }
   {
     "urn": Json(self.urn),
     "version": Json(self.version),
@@ -350,6 +519,8 @@ pub fn Publication::to_json(self : Publication) -> Json {
     "effectiveAt": Json::number(self.effective_at.to_double()),
     "publishedAt": published,
     "receiptSeq": Json::number(self.receipt_seq.to_int64().to_double()),
+    "publishRequest": request,
+    "warrant": warrant,
   }
 }
 
@@ -367,6 +538,14 @@ pub fn Publication::from_json(
     effective_at: @wire.json_int64_field(j, "effectiveAt"),
     published_at: @wire.json_optional_int64(j, "publishedAt"),
     receipt_seq: @wire.json_int64_field(j, "receiptSeq").to_int(),
+    request: match @wire.json_optional_object(j, "publishRequest") {
+      None => None
+      Some(v) => Some(PublishRequest::from_json(v))
+    },
+    warrant: match @wire.json_optional_object(j, "warrant") {
+      None => None
+      Some(v) => Some(PublishWarrant::from_json(v))
+    },
   }
 }
 
@@ -375,6 +554,10 @@ pub fn ChangeRequest::to_json(self : ChangeRequest) -> Json {
   let decided : Json = match self.decided_at {
     None => Json::null()
     Some(v) => Json::number(v.to_double())
+  }
+  let publish_request : Json = match self.publish_request {
+    None => Json::null()
+    Some(v) => v.to_json()
   }
   {
     "id": Json(self.id),
@@ -387,6 +570,8 @@ pub fn ChangeRequest::to_json(self : ChangeRequest) -> Json {
     "state": Json(change_state_text(self.state)),
     "decidedAt": decided,
     "decisionReason": Json(self.decision_reason),
+    "registeredInfo": Json(self.registered_info),
+    "publishRequest": publish_request,
   }
 }
 
@@ -405,6 +590,11 @@ pub fn ChangeRequest::from_json(
     state: parse_change_state(@wire.json_string_field(j, "state")),
     decided_at: @wire.json_optional_int64(j, "decidedAt"),
     decision_reason: @wire.json_string_field(j, "decisionReason"),
+    registered_info: @wire.json_string_field(j, "registeredInfo"),
+    publish_request: match @wire.json_optional_object(j, "publishRequest") {
+      None => None
+      Some(v) => Some(PublishRequest::from_json(v))
+    },
   }
 }
 
@@ -454,8 +644,10 @@ fn audit_body(
 /// Publication ledger + change workflow (§7/§8) + audit chain (same chain as §7.2 c)).
 pub struct DescriptionPublisher {
   priv issuer : String
+  priv require_warrant : Bool
   priv entries : Map[String, Publication]
   priv live_map : Map[String, Publication]
+  priv warrants : Map[String, PublishWarrant]
   priv changes : Array[ChangeRequest]
   priv audit : AuditChain
   priv mut change_seq : Int32
@@ -463,13 +655,20 @@ pub struct DescriptionPublisher {
 }
 
 ///|
+/// `require_warrant`：管理方中介发布路径（原文 §7 的主路径）默认要求 §7 a) 的发布证书；
+/// 原文同时允许「提供方自行发布」，那条路径没有管理方签发证书，可显式置 false。
+/// `require_warrant` defaults to true for the manager-mediated path of §7; the
+/// provider-publishes-by-itself path has no manager-issued warrant and may set it to false.
 pub fn DescriptionPublisher::new(
   issuer~ : String = "urn:agent:publisher",
+  require_warrant~ : Bool = true,
 ) -> DescriptionPublisher {
   {
     issuer,
+    require_warrant,
     entries: Map([]),
     live_map: Map([]),
+    warrants: Map([]),
     changes: [],
     audit: AuditChain::new(),
     change_seq: 0,
@@ -480,6 +679,24 @@ pub fn DescriptionPublisher::new(
 ///|
 pub fn DescriptionPublisher::issuer(self : DescriptionPublisher) -> String {
   self.issuer
+}
+
+///|
+/// 当前是否要求发布证书（自行发布路径为 false）。
+pub fn DescriptionPublisher::warrant_required(
+  self : DescriptionPublisher,
+) -> Bool {
+  self.require_warrant
+}
+
+///|
+/// 已签发证书查询（按 urn@version）。
+pub fn DescriptionPublisher::warrant_of(
+  self : DescriptionPublisher,
+  urn : String,
+  version : String,
+) -> PublishWarrant? {
+  self.warrants.get(urn + "@" + version)
 }
 
 ///|
@@ -588,6 +805,7 @@ pub fn DescriptionPublisher::submit(
   publisher~ : String,
   now~ : Int64,
   effective_at~ : Int64,
+  request~ : PublishRequest? = None,
 ) -> Result[Unit, PublishRejection] {
   match check_description(desc) {
     Err(e) => return Err(e)
@@ -631,13 +849,75 @@ pub fn DescriptionPublisher::submit(
     effective_at,
     published_at: None,
     receipt_seq: -1,
+    request,
+    warrant: None,
   }
   self.entries[urn] = entry
+  let detail = match request {
+    None => publisher
+    Some(r) =>
+      publisher +
+      "|req=" +
+      r.regions.length().to_string() +
+      "/" +
+      r.permissions.length().to_string() +
+      "/" +
+      r.extra.length().to_string()
+  }
   let _ = self.audit.append(
     digest,
-    audit_body(urn, version, Submit, Submitted, now, publisher),
+    audit_body(urn, version, Submit, Submitted, now, detail),
   )
   Ok(())
+}
+
+///|
+/// §7 a) 发布证书签发：把「已注册信息的摘要」与发布者、签发方、签发时刻绑成一份凭据。
+/// 只能在受理之后、发布之前签发（在途状态 `Submitted`/`Checked`），否则证书会指向一个
+/// 还没被受理或被替换过的版本。
+/// §7 a) issue the publication warrant. Only for an in-flight record (`Submitted`/`Checked`):
+/// otherwise the warrant would point at a version that was never accepted or was replaced.
+pub fn DescriptionPublisher::request_warrant(
+  self : DescriptionPublisher,
+  digest : &EventDigest,
+  urn~ : String,
+  version~ : String,
+  publisher~ : String,
+  now~ : Int64,
+  key_digest~ : String = "",
+) -> Result[PublishWarrant, PublishRejection] {
+  let current = match self.entries.get(urn) {
+    None => return Err(UnknownPublication(urn))
+    Some(p) => p
+  }
+  if current.version != version {
+    return Err(VersionMismatch(urn, current.version))
+  }
+  match current.state {
+    Submitted | Checked => ()
+    s => return Err(InvalidTransition(s, Warrant))
+  }
+  if current.publisher != publisher {
+    return Err(NotAuthorized(publisher, urn))
+  }
+  if is_blank(self.issuer) {
+    return Err(IdentityNotActive(urn))
+  }
+  let warrant : PublishWarrant = {
+    urn,
+    version,
+    registered_digest: current.digest,
+    publisher,
+    issuer: self.issuer,
+    issued_at: now,
+    key_digest,
+  }
+  self.warrants[urn + "@" + version] = warrant
+  let _ = self.audit.append(
+    digest,
+    audit_body(urn, version, Warrant, Submitted, now, current.digest),
+  )
+  Ok(warrant)
 }
 
 ///|
@@ -688,13 +968,18 @@ pub fn DescriptionPublisher::verify(
 
 ///|
 /// §7 d) 发布回执：`Checked` → `Published`，产出回执（含摘要、发布者、生效时刻、审计位次）。
-/// §7 d) issue the receipt: `Checked` → `Published`.
+/// §7 a)/b) 的证书在这里核验：`require_warrant` 为真时必须携带本管理方签发的证书，
+/// 且证书里的已注册摘要必须等于当前在途版本的摘要——描述在注册后被替换过就发布不出去。
+/// §7 d) issue the receipt. §7 a)/b) warrant verification happens here: when the publisher
+/// requires one, the warrant must be issued by this manager and its registered digest must
+/// equal the in-flight digest, so a description swapped after registration cannot ship.
 pub fn DescriptionPublisher::publish(
   self : DescriptionPublisher,
   digest : &EventDigest,
   urn~ : String,
   version~ : String,
   now~ : Int64,
+  warrant~ : PublishWarrant? = None,
 ) -> Result[PublishReceipt, PublishRejection] {
   let current = match self.entries.get(urn) {
     None => return Err(UnknownPublication(urn))
@@ -706,6 +991,31 @@ pub fn DescriptionPublisher::publish(
   match current.state {
     Checked => ()
     s => return Err(InvalidTransition(s, Publish))
+  }
+  let checked_warrant : PublishWarrant? = match warrant {
+    None =>
+      if self.require_warrant {
+        return Err(WarrantRequired)
+      } else {
+        None
+      }
+    Some(w) => {
+      if w.urn != urn || w.version != version {
+        return Err(
+          WarrantMismatch(urn + "@" + version, w.urn + "@" + w.version),
+        )
+      }
+      if w.registered_digest != current.digest {
+        return Err(WarrantMismatch(current.digest, w.registered_digest))
+      }
+      if w.issuer != self.issuer {
+        return Err(WarrantIssuerMismatch(self.issuer, w.issuer))
+      }
+      if w.publisher != current.publisher {
+        return Err(NotAuthorized(w.publisher, urn))
+      }
+      Some(w)
+    }
   }
   let appended = self.audit.append(
     digest,
@@ -726,6 +1036,7 @@ pub fn DescriptionPublisher::publish(
     state: Published,
     published_at: Some(now),
     receipt_seq: appended.seq,
+    warrant: checked_warrant,
   }
   self.receipts = self.receipts + 1
   Ok(receipt)
@@ -830,6 +1141,8 @@ pub fn DescriptionPublisher::request_change(
   summary~ : String,
   requester~ : String,
   now~ : Int64,
+  registered_info~ : String,
+  publish_request~ : PublishRequest? = None,
 ) -> Result[String, PublishRejection] {
   let current = match self.entries.get(urn) {
     None => return Err(UnknownPublication(urn))
@@ -837,6 +1150,10 @@ pub fn DescriptionPublisher::request_change(
   }
   if is_blank(summary) {
     return Err(ReasonRequired)
+  }
+  // §8 a) 变更申请「应包含第 6 章 a) 要求的信息」——没有注册信息就没有可审的对象。
+  if is_blank(registered_info) {
+    return Err(RegistrationInfoRequired)
   }
   let id = "chg:" + self.change_seq.to_string()
   self.change_seq = self.change_seq + 1
@@ -851,6 +1168,8 @@ pub fn DescriptionPublisher::request_change(
     state: Requested,
     decided_at: None,
     decision_reason: "",
+    registered_info,
+    publish_request,
   })
   let _ = self.audit.append(
     digest,
@@ -935,8 +1254,12 @@ pub fn DescriptionPublisher::decide_change(
 
 ///|
 /// §8 响应：`Approved` → `Applied`；`Withdraw` 类同时把发布的描述撤回（撤回失败则不变更状态）。
-/// §8 apply: `Approved` → `Applied`; a `Withdraw` change also withdraws the publication,
-/// and stays `Approved` if that withdrawal fails.
+/// §8 d) 要求变更成功后「对新版本提供发现服务」，所以 Modify 只有在 live 槽位已经换成
+/// 新版本时才算生效；Republish 只有在原版本仍在线时才算生效。否则停在 `Approved`，
+/// 由调用方先走完 submit→verify→publish→activate，再回来收尾——不接受「审核通过等于已生效」。
+/// §8 apply. §8 d) requires discovery of the new version, so a `Modify` only takes effect once
+/// the live slot holds a different version; otherwise it stays `Approved` and the caller must
+/// run submit→verify→publish→activate first. "Approved" is not "in effect".
 pub fn DescriptionPublisher::apply_change(
   self : DescriptionPublisher,
   digest : &EventDigest,
@@ -959,7 +1282,19 @@ pub fn DescriptionPublisher::apply_change(
         Err(e) => return Err(e)
         Ok(_) => ()
       }
-    Modify | Republish => ()
+    Modify =>
+      match self.live_map.get(current.urn) {
+        Some(live) =>
+          if live.version == current.base_version {
+            return Err(ChangeNotEffective(id))
+          }
+        None => return Err(ChangeNotEffective(id))
+      }
+    Republish =>
+      match self.live_map.get(current.urn) {
+        Some(_) => ()
+        None => return Err(ChangeNotEffective(id))
+      }
   }
   self.changes[idx] = { ..current, state: Applied, }
   let _ = self.audit.append(

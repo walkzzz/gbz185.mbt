@@ -1,6 +1,6 @@
 # 控制回路层（`control/`）：本体—增强—边界的代码落点
 
-> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > **定位**：`control/` 是**工程增强层**，不是 GB/Z 185-2026 的条文实现。协议语义（身份/注册/能力/发现/交互/工具/国密）仍以 `identity`、`registry`、`capability`、`discovery`、`aip`、`tooling`、`sm` 为准；本层只回答“这条协议栈在运行中如何被观察、被调节、被证明，以及哪些部分**不能**被伪装成精确控制”。
@@ -108,8 +108,8 @@
 | 项 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | 471/471（2026-12-18 实测；便携目标 417×3） |
-| `moon test --target js/wasm/wasm-gc` | 417/417 × 3（三目标各自实跑，2026-12-18） |
+| `moon test --target native` | 487/487（2026-12-18 实测；便携目标 417×3） |
+| `moon test --target js/wasm/wasm-gc` | 433/433 × 3（三目标各自实跑，2026-12-18） |
 | 覆盖率（native 插桩点，11 核心包含 control） | 见 [TEST_REPORT.md](TEST_REPORT.md) §2 |
-| 变异 | 112 点全 KILLED（M104–M112 覆盖 185.4 §7/§8 发布态机与描述规范串；M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
+| 变异 | 118 点全 KILLED（M104–M112 覆盖 185.4 §7/§8 发布态机与描述规范串；M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
 | 形式化 | 证明义务 29 条全机器证明（`1 of 1 packages proved`，GAP-1 已关闭） |

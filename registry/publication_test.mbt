@@ -103,7 +103,7 @@ fn pub_live(
 
 ///|
 test "publication: submit 进入 Submitted 并记录摘要" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   match
@@ -131,7 +131,7 @@ test "publication: submit 进入 Submitted 并记录摘要" {
 
 ///|
 test "publication: 空属性被拒（表 1 必需项）" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let mut bad = pid("urn:agent:x", "1")
   bad = { ..bad, provider: "   ", }
@@ -145,7 +145,7 @@ test "publication: 空属性被拒（表 1 必需项）" {
 
 ///|
 test "publication: 生效时刻早于受理时刻被拒" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   match
     p.submit(
@@ -165,7 +165,7 @@ test "publication: 生效时刻早于受理时刻被拒" {
 
 ///|
 test "publication: 在途版本只能有一个" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let _ = p.submit(
     d,
@@ -203,7 +203,7 @@ test "publication: 在途版本只能有一个" {
 
 ///|
 test "publication: verify 通过进入 Checked，拒绝进入 Rejected 并留痕" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -219,7 +219,7 @@ test "publication: verify 通过进入 Checked，拒绝进入 Rejected 并留痕
   }
   assert_eq(p.entry(urn).unwrap().state, Checked)
 
-  let q = @registry.DescriptionPublisher::new()
+  let q = @registry.DescriptionPublisher::new(require_warrant=false)
   let _ = q.submit(
     d,
     desc=pid(urn, "1"),
@@ -242,7 +242,7 @@ test "publication: verify 通过进入 Checked，拒绝进入 Rejected 并留痕
 
 ///|
 test "publication: 权限拒绝携带双方身份" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -263,7 +263,7 @@ test "publication: 权限拒绝携带双方身份" {
 
 ///|
 test "publication: verify 的未知 urn / 版本不符分别报错" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   match p.verify(d, AdmitAll::{ }, urn="urn:agent:ghost", version="1", now=0L) {
     Err(UnknownPublication(u)) => assert_eq(u, "urn:agent:ghost")
@@ -288,7 +288,7 @@ test "publication: verify 的未知 urn / 版本不符分别报错" {
 
 ///|
 test "publication: 未经核验不能发布；发布产出回执" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -324,7 +324,7 @@ test "publication: 未经核验不能发布；发布产出回执" {
 
 ///|
 test "publication: 未到生效时刻不能上线，到点即 Live" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -349,7 +349,7 @@ test "publication: 未到生效时刻不能上线，到点即 Live" {
 
 ///|
 test "publication: 未发布不能直接上线" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -367,7 +367,7 @@ test "publication: 未发布不能直接上线" {
 
 ///|
 test "publication: 新版本上线后旧版本退位，且在途期间旧版仍可见" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -399,7 +399,7 @@ test "publication: 新版本上线后旧版本退位，且在途期间旧版仍�
 
 ///|
 test "publication: 与已上线版本同版本号被拒" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   pub_live(p, d)
   match
@@ -417,7 +417,7 @@ test "publication: 与已上线版本同版本号被拒" {
 
 ///|
 test "publication: 撤回立刻不可发现，且必须给理由" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -437,8 +437,8 @@ test "publication: 撤回立刻不可发现，且必须给理由" {
 
 ///|
 test "publication: 摘要随注入算法变化（证明摘要不是写死的）" {
-  let a = @registry.DescriptionPublisher::new()
-  let b = @registry.DescriptionPublisher::new()
+  let a = @registry.DescriptionPublisher::new(require_warrant=false)
+  let b = @registry.DescriptionPublisher::new(require_warrant=false)
   let urn = "urn:agent:x"
   let _ = a.submit(
     FxDigest::{ },
@@ -459,7 +459,7 @@ test "publication: 摘要随注入算法变化（证明摘要不是写死的）"
 
 ///|
 test "publication: 空 issuer 不允许上线" {
-  let p = @registry.DescriptionPublisher::new(issuer="")
+  let p = @registry.DescriptionPublisher::new(issuer="", require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -479,7 +479,7 @@ test "publication: 空 issuer 不允许上线" {
 
 ///|
 test "publication: 审计链整链可复算" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   pub_live(p, d)
   assert_true(p.audit_intact(d))
@@ -489,7 +489,7 @@ test "publication: 审计链整链可复算" {
 
 ///|
 test "publication: Publication JSON 往返" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -535,7 +535,7 @@ test "publication: Publication JSON 非法 state 报 BadValue" {
 
 ///|
 test "publication: 变更申请 → 审核 → 回应" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -546,6 +546,7 @@ test "publication: 变更申请 → 审核 → 回应" {
       kind=Modify,
       summary="x",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     ) {
     Err(UnknownPublication(u)) => assert_eq(u, "urn:agent:ghost")
@@ -558,6 +559,7 @@ test "publication: 变更申请 → 审核 → 回应" {
       kind=Modify,
       summary="  ",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     ) {
     Err(ReasonRequired) => ()
@@ -570,6 +572,7 @@ test "publication: 变更申请 → 审核 → 回应" {
       kind=Modify,
       summary="改缺省输入类型",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     ) {
     Ok(id) => id
@@ -592,14 +595,31 @@ test "publication: 变更申请 → 审核 → 回应" {
     Err(AlreadyDecided(_)) => ()
     _ => die("重复决策应被拒")
   }
-  let _ = p.apply_change(d, id~, now=6L)
+  // §8 d)：批准不等于生效——新版本还没上线，回应必须停在 Approved。
+  match p.apply_change(d, id~, now=6L) {
+    Err(ChangeNotEffective(ghost)) => assert_eq(ghost, id)
+    _ => die("新版未上线时不应算生效")
+  }
+  assert_eq(p.change(id).unwrap().state, Approved)
+  // 走完新版本的上线流程后，同一张变更单才收尾。
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "2"),
+    publisher="ops",
+    now=7L,
+    effective_at=7L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="2", now=7L)
+  let _ = p.publish(d, urn~, version="2", now=7L)
+  let _ = p.activate(d, urn~, now=7L)
+  let _ = p.apply_change(d, id~, now=8L)
   assert_eq(p.change(id).unwrap().state, Applied)
   assert_eq(p.changes().length(), 1)
 }
 
 ///|
 test "publication: 撤回型变更会真正撤回描述" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -610,6 +630,7 @@ test "publication: 撤回型变更会真正撤回描述" {
       kind=Withdraw,
       summary="合规要求下线",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     ) {
     Ok(id) => id
@@ -624,7 +645,7 @@ test "publication: 撤回型变更会真正撤回描述" {
 
 ///|
 test "publication: 撤回型变更在描述已撤回时失败且状态停在 Approved" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -636,6 +657,7 @@ test "publication: 撤回型变更在描述已撤回时失败且状态停在 App
       kind=Withdraw,
       summary="再撤一次",
       requester="ops",
+      registered_info="desc@1",
       now=2L,
     ) {
     Ok(id) => id
@@ -651,7 +673,7 @@ test "publication: 撤回型变更在描述已撤回时失败且状态停在 App
 
 ///|
 test "publication: ChangeRequest JSON 往返" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -662,6 +684,7 @@ test "publication: ChangeRequest JSON 往返" {
       kind=Republish,
       summary="换发布点",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     )
     .unwrap()
@@ -689,6 +712,11 @@ test "publication: 拒绝原因带国标错误码" {
     (ReasonRequired, "DESC-7012"),
     (ChangeNotApproved("c"), "DESC-7013"),
     (AlreadyDecided("c"), "DESC-7014"),
+    (RegistrationInfoRequired, "DESC-7015"),
+    (WarrantRequired, "DESC-7016"),
+    (WarrantMismatch("a", "b"), "DESC-7017"),
+    (WarrantIssuerMismatch("a", "b"), "DESC-7018"),
+    (ChangeNotEffective("c"), "DESC-7019"),
   ]
   for pair in cases {
     let (e, code) = pair
@@ -748,7 +776,7 @@ test "publication: 每条拒绝原因都能渲染成人读文本" {
 
 ///|
 test "publication: 回执 JSON 往返" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -783,6 +811,8 @@ test "publication: 各状态都能从 JSON 读回（state 文本双向一致）"
       "effectiveAt": 0,
       "publishedAt": 1,
       "receiptSeq": 0,
+      "publishRequest": null,
+      "warrant": null,
     }
     let back = @registry.Publication::from_json(j)
     assert_eq(back.to_json().stringify(), j.stringify())
@@ -791,7 +821,7 @@ test "publication: 各状态都能从 JSON 读回（state 文本双向一致）"
 
 ///|
 test "publication: 变更单的 kind/state 文本双向一致，非法值报 BadValue" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -802,6 +832,7 @@ test "publication: 变更单的 kind/state 文本双向一致，非法值报 Bad
       kind=Withdraw,
       summary="下线",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     )
     .unwrap()
@@ -838,7 +869,7 @@ test "publication: 变更单的 kind/state 文本双向一致，非法值报 Bad
 
 ///|
 test "publication: 撤回后同版本不能直接复用" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -862,7 +893,7 @@ test "publication: 撤回后同版本不能直接复用" {
 
 ///|
 test "publication: 未知 urn / 未知变更单在 publish/activate/withdraw/decide/apply 上都报错" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let ghost = "urn:agent:ghost"
   match p.publish(d, urn=ghost, version="1", now=0L) {
@@ -889,15 +920,18 @@ test "publication: 未知 urn / 未知变更单在 publish/activate/withdraw/dec
 
 ///|
 test "publication: issuer 访问器与默认发布方" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   assert_eq(p.issuer(), "urn:agent:publisher")
-  let q = @registry.DescriptionPublisher::new(issuer="urn:agent:authority")
+  let q = @registry.DescriptionPublisher::new(
+    issuer="urn:agent:authority",
+    require_warrant=false,
+  )
   assert_eq(q.issuer(), "urn:agent:authority")
 }
 
 ///|
 test "publication: Modify 类变更与 Rejected/Applied 状态的文本双向一致" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   pub_live(p, d)
@@ -908,6 +942,7 @@ test "publication: Modify 类变更与 Rejected/Applied 状态的文本双向一
       kind=Modify,
       summary="改描述",
       requester="ops",
+      registered_info="desc@1",
       now=1L,
     )
     .unwrap()
@@ -927,6 +962,7 @@ test "publication: Modify 类变更与 Rejected/Applied 状态的文本双向一
       kind=Republish,
       summary="换发布点",
       requester="ops",
+      registered_info="desc@1",
       now=3L,
     )
     .unwrap()
@@ -940,7 +976,7 @@ test "publication: Modify 类变更与 Rejected/Applied 状态的文本双向一
 
 ///|
 test "publication: publish 携带错误版本被拒" {
-  let p = @registry.DescriptionPublisher::new()
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
   let d = FxDigest::{ }
   let urn = "urn:agent:x"
   let _ = p.submit(
@@ -954,5 +990,495 @@ test "publication: publish 携带错误版本被拒" {
   match p.publish(d, urn~, version="2", now=1L) {
     Err(VersionMismatch(_, v)) => assert_eq(v, "3")
     _ => die("publish 版本不符应报 VersionMismatch")
+  }
+}
+
+///|
+test "publication: §7 a) 默认要求发布证书，缺证不得发布" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  assert_true(p.warrant_required())
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=0L)
+  match p.publish(d, urn~, version="1", now=1L) {
+    Err(WarrantRequired) => ()
+    _ => die("缺证书应被拒")
+  }
+  // 被拒之后仍在 Checked：证书缺失属于「还没准备好」，不是终局拒绝
+  assert_eq(p.entry(urn).unwrap().state, Checked)
+}
+
+///|
+test "publication: §7 a) 证书签发后发布成功并随记录存证" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=0L)
+  let w = match
+    p.request_warrant(
+      d,
+      urn~,
+      version="1",
+      publisher="ops",
+      now=1L,
+      key_digest="sha256:abc",
+    ) {
+    Ok(w) => w
+    Err(_) => die("签发应通过")
+  }
+  assert_eq(w.issuer, "urn:agent:publisher")
+  assert_eq(w.registered_digest, p.entry(urn).unwrap().digest)
+  assert_eq(w.key_digest, "sha256:abc")
+  let receipt = match p.publish(d, urn~, version="1", now=2L, warrant=Some(w)) {
+    Ok(r) => r
+    Err(_) => die("持证发布应通过")
+  }
+  assert_eq(receipt.digest, w.registered_digest)
+  assert_eq(p.warrant_of(urn, "1").unwrap(), w)
+  let _ = p.activate(d, urn~, now=2L)
+  assert_eq(p.live(urn).unwrap().warrant.unwrap(), w)
+}
+
+///|
+test "publication: §7 b) 证书摘要与在途描述不符即拒绝" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=0L)
+  // 伪造一张「注册信息摘要对不上」的证书：描述在注册后被替换过就得挡住
+  let forged : @registry.PublishWarrant = {
+    urn,
+    version: "1",
+    registered_digest: "d-forged",
+    publisher: "ops",
+    issuer: "urn:agent:publisher",
+    issued_at: 1L,
+    key_digest: "",
+  }
+  match p.publish(d, urn~, version="1", now=2L, warrant=Some(forged)) {
+    Err(WarrantMismatch(expected, actual)) => {
+      assert_eq(expected, p.entry(urn).unwrap().digest)
+      assert_eq(actual, "d-forged")
+    }
+    _ => die("摘要不符应报 WarrantMismatch")
+  }
+}
+
+///|
+test "publication: §7 a) 证书签发方必须是本管理方" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=0L)
+  let w = p
+    .request_warrant(d, urn~, version="1", publisher="ops", now=1L)
+    .unwrap()
+  let foreign = { ..w, issuer: "urn:agent:other", }
+  match p.publish(d, urn~, version="1", now=2L, warrant=Some(foreign)) {
+    Err(WarrantIssuerMismatch(expected, actual)) => {
+      assert_eq(expected, "urn:agent:publisher")
+      assert_eq(actual, "urn:agent:other")
+    }
+    _ => die("签发方不符应报 WarrantIssuerMismatch")
+  }
+  // 证书指向别的版本同样拦下
+  match
+    p.publish(
+      d,
+      urn~,
+      version="1",
+      now=2L,
+      warrant=Some({ ..w, version: "9", }),
+    ) {
+    Err(WarrantMismatch(_, _)) => ()
+    _ => die("版本不符应报 WarrantMismatch")
+  }
+  // 证书的发布者与在途发布者不一致同样拦下
+  match
+    p.publish(
+      d,
+      urn~,
+      version="1",
+      now=2L,
+      warrant=Some({ ..w, publisher: "eve", }),
+    ) {
+    Err(NotAuthorized(_, _)) => ()
+    _ => die("发布者不符应报 NotAuthorized")
+  }
+}
+
+///|
+test "publication: §7 a) 证书只能对在途版本签发" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  match
+    p.request_warrant(
+      d,
+      urn="urn:agent:ghost",
+      version="1",
+      publisher="ops",
+      now=0L,
+    ) {
+    Err(UnknownPublication(u)) => assert_eq(u, "urn:agent:ghost")
+    _ => die("未知 urn 应报 UnknownPublication")
+  }
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=0L)
+  let w = p
+    .request_warrant(d, urn~, version="1", publisher="ops", now=1L)
+    .unwrap()
+  let _ = p.publish(d, urn~, version="1", now=2L, warrant=Some(w))
+  match p.request_warrant(d, urn~, version="1", publisher="ops", now=3L) {
+    Err(InvalidTransition(Published, Warrant)) => ()
+    _ => die("已发布后不得再签发证书")
+  }
+}
+
+///|
+test "publication: §7 提供方自行发布路径可关闭证书要求" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  assert_true(!p.warrant_required())
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=0L)
+  let receipt = match p.publish(d, urn~, version="1", now=1L) {
+    Ok(r) => r
+    Err(_) => die("自行发布路径应放行")
+  }
+  assert_eq(receipt.urn, urn)
+  assert_true(p.entry(urn).unwrap().warrant is None)
+}
+
+///|
+test "publication: §7 c) 发布请求附加信息随记录存证并可往返" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let req = @registry.PublishRequest::new(
+    regions=["CN", "SG"],
+    open_beta=true,
+    paid=false,
+    permissions=["scope:cap:read"],
+    copyright="CR-2026-0001",
+    extra=["contact=ops@example.com"],
+  )
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+    request=Some(req),
+  )
+  let stored = p.entry(urn).unwrap().request.unwrap()
+  assert_eq(stored, req)
+  assert_eq(stored.regions.length(), 2)
+  assert_eq(stored.copyright, "CR-2026-0001")
+  let back = @registry.PublishRequest::from_json(req.to_json())
+  assert_eq(back, req)
+  // 记录整体往返也必须带着附加信息
+  let whole = @registry.Publication::from_json(p.entry(urn).unwrap().to_json())
+  assert_eq(whole, p.entry(urn).unwrap())
+}
+
+///|
+test "publication: §8 a) 变更申请必须携带注册信息" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  pub_live(p, d)
+  match
+    p.request_change(
+      d,
+      urn~,
+      kind=Modify,
+      summary="改描述",
+      requester="ops",
+      registered_info="   ",
+      now=1L,
+    ) {
+    Err(RegistrationInfoRequired) => ()
+    _ => die("缺注册信息应被拒")
+  }
+  assert_eq(p.changes().length(), 0)
+}
+
+///|
+test "publication: §8 a) 变更申请携带的发布信息可读回" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  pub_live(p, d)
+  let req = @registry.PublishRequest::new(regions=["CN"], paid=true)
+  let id = p
+    .request_change(
+      d,
+      urn~,
+      kind=Modify,
+      summary="改描述并重发",
+      requester="ops",
+      registered_info="desc@2",
+      publish_request=Some(req),
+      now=1L,
+    )
+    .unwrap()
+  let got = p.change(id).unwrap()
+  assert_eq(got.registered_info, "desc@2")
+  assert_eq(got.publish_request.unwrap(), req)
+  let back = @registry.ChangeRequest::from_json(got.to_json())
+  assert_eq(back, got)
+}
+
+///|
+test "publication: §8 d) Republish 需要原版本仍在线" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  pub_live(p, d)
+  let id = p
+    .request_change(
+      d,
+      urn~,
+      kind=Republish,
+      summary="换发布点",
+      requester="ops",
+      registered_info="desc@1",
+      now=1L,
+    )
+    .unwrap()
+  let _ = p.decide_change(d, id~, approve=true, now=2L)
+  let _ = p.apply_change(d, id~, now=3L)
+  assert_eq(p.change(id).unwrap().state, Applied)
+  // 已下线之后再声称「换了发布点」不成立
+  let _ = p.withdraw(d, urn~, now=4L, reason="下线")
+  let id2 = p
+    .request_change(
+      d,
+      urn~,
+      kind=Republish,
+      summary="再换一次",
+      requester="ops",
+      registered_info="desc@1",
+      now=5L,
+    )
+    .unwrap()
+  let _ = p.decide_change(d, id=id2, approve=true, now=6L)
+  match p.apply_change(d, id=id2, now=7L) {
+    Err(ChangeNotEffective(chg)) => assert_eq(chg, id2)
+    _ => die("离线状态下的 Republish 不应算生效")
+  }
+}
+
+///|
+test "publication: 证书签发事件进入同一条审计链" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let w = p
+    .request_warrant(d, urn~, version="1", publisher="ops", now=1L)
+    .unwrap()
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=1L)
+  let _ = p.publish(d, urn~, version="1", now=2L, warrant=Some(w))
+  let _ = p.activate(d, urn~, now=2L)
+  let joined = StringBuilder()
+  for e in p.audit_entries() {
+    joined.write_string(e.body)
+  }
+  assert_true(joined.to_string().contains("warrant"))
+  assert_true(p.audit_intact(d))
+  // submit + warrant + verify + publish + activate：每一次迁移都留痕
+  assert_eq(p.audit_entries().length(), 5)
+}
+
+///|
+test "publication: 19 种拒绝原因的 message 与 code 都不为空" {
+  let cases : Array[@registry.PublishRejection] = [
+    IdentityNotActive("u"),
+    NotAuthorized("p", "u"),
+    DescriptionIncomplete("name"),
+    DuplicateVersion("u", "1"),
+    SameAsLiveVersion("u", "1"),
+    InvalidEffectiveTime(1L, 2L),
+    VersionMismatch("u", "1"),
+    UnknownPublication("u"),
+    UnknownChange("c"),
+    InvalidTransition(Submitted, Verify),
+    NotYetEffective(1L),
+    ReasonRequired,
+    ChangeNotApproved("c"),
+    AlreadyDecided("c"),
+    RegistrationInfoRequired,
+    WarrantRequired,
+    WarrantMismatch("a", "b"),
+    WarrantIssuerMismatch("a", "b"),
+    ChangeNotEffective("c"),
+  ]
+  for e in cases {
+    assert_true(@wire.ProtocolError::message(e) != "")
+    assert_true(@wire.ProtocolError::code(e).has_prefix("DESC-70"))
+  }
+}
+
+///|
+test "publication: 发布证书 JSON 往返" {
+  let w : @registry.PublishWarrant = {
+    urn: "urn:agent:x",
+    version: "1",
+    registered_digest: "d5",
+    publisher: "ops",
+    issuer: "urn:agent:publisher",
+    issued_at: 7L,
+    key_digest: "sha256:abc",
+  }
+  let back = @registry.PublishWarrant::from_json(w.to_json())
+  assert_eq(back, w)
+  assert_eq(back.issued_at, 7L)
+  assert_eq(back.key_digest, "sha256:abc")
+  // 空附加信息也必须能往返（§7 c) 是「可索取」，未索取就是全空）
+  let empty = @registry.PublishRequest::new()
+  let empty_back = @registry.PublishRequest::from_json(empty.to_json())
+  assert_eq(empty_back, empty)
+  assert_eq(empty_back.regions.length(), 0)
+  assert_true(!empty_back.open_beta)
+}
+
+///|
+test "publication: 证书随发布记录整体 JSON 往返" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+    request=Some(@registry.PublishRequest::new(regions=["CN"])),
+  )
+  let w = p
+    .request_warrant(d, urn~, version="1", publisher="ops", now=1L)
+    .unwrap()
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="1", now=1L)
+  let _ = p.publish(d, urn~, version="1", now=2L, warrant=Some(w))
+  let live_entry = p.entry(urn).unwrap()
+  let back = @registry.Publication::from_json(live_entry.to_json())
+  assert_eq(back, live_entry)
+  assert_eq(back.warrant.unwrap(), w)
+  assert_eq(back.request.unwrap().regions, ["CN"])
+}
+
+///|
+test "publication: 证书签发的三条拒绝路径" {
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  // 版本不符
+  match p.request_warrant(d, urn~, version="9", publisher="ops", now=1L) {
+    Err(VersionMismatch(_, v)) => assert_eq(v, "1")
+    _ => die("版本不符应报 VersionMismatch")
+  }
+  // 发布者不符
+  match p.request_warrant(d, urn~, version="1", publisher="eve", now=1L) {
+    Err(NotAuthorized(_, _)) => ()
+    _ => die("发布者不符应报 NotAuthorized")
+  }
+  // 签发方为空
+  let q = @registry.DescriptionPublisher::new(issuer="")
+  let _ = q.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  match q.request_warrant(d, urn~, version="1", publisher="ops", now=1L) {
+    Err(IdentityNotActive(u)) => assert_eq(u, urn)
+    _ => die("空签发方应报 IdentityNotActive")
+  }
+}
+
+///|
+test "publication: 从未上线时 Modify 变更不算生效" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "1"),
+    publisher="ops",
+    now=0L,
+    effective_at=0L,
+  )
+  let id = p
+    .request_change(
+      d,
+      urn~,
+      kind=Modify,
+      summary="改描述",
+      requester="ops",
+      registered_info="desc@2",
+      now=1L,
+    )
+    .unwrap()
+  let _ = p.decide_change(d, id~, approve=true, now=2L)
+  match p.apply_change(d, id~, now=3L) {
+    Err(ChangeNotEffective(chg)) => assert_eq(chg, id)
+    _ => die("无上线版本时不应算生效")
   }
 }

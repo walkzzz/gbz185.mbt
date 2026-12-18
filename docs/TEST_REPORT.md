@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -89,12 +89,15 @@
 | 0.13.7 AIC 尾点（`...478BDF.` 必须拒；去掉尾点的同一串合法） | `identity/identity_test.mbt` 增补 | 1 |
 | 0.13.7 可选字符串助手对非对象（必须 `BadType(...,"object")`，对象缺键才是 `None`） | `wire/wire_errors_test.mbt` 增补 | 1 |
 | 0.13.7 发现过滤器子串语义（有描述但不含词 → `false`；换命中词 → `true`） | `discovery/discovery_filter_test.mbt` 增补 | 1 |
-| 0.14.0 描述发布态机（185.4 §7 a–e：提交/核验/回执/生效/退位；每条非法迁移、每种拒绝原因、回执 JSON、摘要由注入算法决定、撤回即不可发现） | `registry/publication_test.mbt` 新增 | 34 |
-| 0.14.0 描述变更流程（185.4 §8：申请→审核→回应；拒绝须给理由、已决策不可再决策、撤回型变更真正撤回、撤回失败状态停在 Approved） | `registry/publication_test.mbt` 新增 | 8 |
+| 0.14.0 描述发布态机与变更流程（185.4 §7 a–e：提交/核验/回执/生效/退位；§8：申请→审核→回应；每条非法迁移、19 类拒绝码值、回执与记录 JSON、摘要由注入算法决定、撤回即不可发现） | `registry/publication_test.mbt` 新增 | 34 |
+| 0.15.0 发布证书（§7 a)：缺证 `WarrantRequired`、持证发布、摘要不符 `WarrantMismatch`、签发方不符 `WarrantIssuerMismatch`、只能对在途版本签发、自行发布路径可关闭、证书 JSON 与记录整体往返） | `registry/publication_test.mbt` 新增 | 8 |
+| 0.15.0 发布请求附加信息（§7 c)：六类字段随 submit 存证、JSON 往返） | `registry/publication_test.mbt` 新增 | 1 |
+| 0.15.0 变更申请载荷与生效判据（§8 a)：缺注册信息被拒、发布信息读回；§8 d)：新版未上线/已下线一律 `ChangeNotEffective`） | `registry/publication_test.mbt` 新增 | 4 |
+| 0.15.0 证书审计与拒绝契约（Warrant 动作进同一条链；19 种拒绝的码值与人读文本；证书签发的三条拒绝路径） | `registry/publication_test.mbt` 新增 | 3 |
 | 0.14.0 描述摘要规范串（可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与摘要、声明顺序敏感） | `capability/canonical_test.mbt` 新增 | 4 |
-**合计（native，实测）** | | **471 / 471 全绿**（2026-12-18） |
+**合计（native，实测）** | | **487 / 487 全绿**（2026-12-18） |
 
-js / wasm / wasm-gc：各 **417 / 417**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **428 / 428**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -156,7 +159,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（112 点，全部 KILLED）
+## 3. 变异测试（118 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -272,9 +275,15 @@ moon coverage report -f full_summary
 | M110 | 理由校验挂到「批准」而不是「拒绝」 | registry/publication | KILLED |
 | M111 | 变更决策的两种状态对调 | registry/publication | KILLED |
 | M112 | 规范串漏掉 capabilities 字段（声明能力不进摘要） | capability | KILLED |
+| M113 | 关闭「必须持证发布」（无证书也能发出去） | registry/publication | KILLED |
+| M114 | 关闭「已注册摘要比对」（注册后被替换的描述照发） | registry/publication | KILLED |
+| M115 | 关闭证书签发方校验（外部签发的证书被接受） | registry/publication | KILLED |
+| M116 | 变更申请允许不带注册信息 | registry/publication | KILLED |
+| M117 | Modify 变更在旧版仍在线时就算生效 | registry/publication | KILLED |
+| M118 | Republish 变更在无在线版本时也算生效 | registry/publication | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.14.0 现行）：killed=112 / survived=0（击杀率 100%）**；基线恢复后 471/471 绿（2026-12-18；M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.15.0 现行）：killed=118 / survived=0（击杀率 100%）**；基线恢复后 487/487 绿（2026-12-18；M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

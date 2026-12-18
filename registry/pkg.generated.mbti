@@ -146,6 +146,8 @@ pub(all) struct ChangeRequest {
   state : ChangeState
   decided_at : Int64?
   decision_reason : String
+  registered_info : String
+  publish_request : PublishRequest?
 }
 pub fn ChangeRequest::from_json(@json.Json) -> Self raise @wire.JsonWireError
 pub fn ChangeRequest::to_json(Self) -> @json.Json
@@ -203,12 +205,15 @@ pub fn DescriptionPublisher::decide_change(Self, &EventDigest, id~ : String, app
 pub fn DescriptionPublisher::entry(Self, String) -> Publication?
 pub fn DescriptionPublisher::issuer(Self) -> String
 pub fn DescriptionPublisher::live(Self, String) -> Publication?
-pub fn DescriptionPublisher::new(issuer? : String) -> Self
-pub fn DescriptionPublisher::publish(Self, &EventDigest, urn~ : String, version~ : String, now~ : Int64) -> Result[PublishReceipt, PublishRejection]
+pub fn DescriptionPublisher::new(issuer? : String, require_warrant? : Bool) -> Self
+pub fn DescriptionPublisher::publish(Self, &EventDigest, urn~ : String, version~ : String, now~ : Int64, warrant? : PublishWarrant?) -> Result[PublishReceipt, PublishRejection]
 pub fn DescriptionPublisher::receipt_count(Self) -> Int32
-pub fn DescriptionPublisher::request_change(Self, &EventDigest, urn~ : String, kind~ : ChangeKind, summary~ : String, requester~ : String, now~ : Int64) -> Result[String, PublishRejection]
-pub fn DescriptionPublisher::submit(Self, &EventDigest, desc~ : @capability.AgentDescription, publisher~ : String, now~ : Int64, effective_at~ : Int64) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::request_change(Self, &EventDigest, urn~ : String, kind~ : ChangeKind, summary~ : String, requester~ : String, now~ : Int64, registered_info~ : String, publish_request? : PublishRequest?) -> Result[String, PublishRejection]
+pub fn DescriptionPublisher::request_warrant(Self, &EventDigest, urn~ : String, version~ : String, publisher~ : String, now~ : Int64, key_digest? : String) -> Result[PublishWarrant, PublishRejection]
+pub fn DescriptionPublisher::submit(Self, &EventDigest, desc~ : @capability.AgentDescription, publisher~ : String, now~ : Int64, effective_at~ : Int64, request? : PublishRequest?) -> Result[Unit, PublishRejection]
 pub fn DescriptionPublisher::verify(Self, &EventDigest, &PublisherGate, urn~ : String, version~ : String, now~ : Int64) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::warrant_of(Self, String, String) -> PublishWarrant?
+pub fn DescriptionPublisher::warrant_required(Self) -> Bool
 pub fn DescriptionPublisher::withdraw(Self, &EventDigest, urn~ : String, now~ : Int64, reason~ : String) -> Result[Unit, PublishRejection]
 
 #derive(Eq, @debug.Debug)
@@ -222,6 +227,8 @@ pub(all) struct Publication {
   effective_at : Int64
   published_at : Int64?
   receipt_seq : Int32
+  request : PublishRequest?
+  warrant : PublishWarrant?
 }
 pub fn Publication::from_json(@json.Json) -> Self raise @wire.JsonWireError
 pub fn Publication::to_json(Self) -> @json.Json
@@ -229,6 +236,7 @@ pub fn Publication::to_json(Self) -> @json.Json
 #derive(Eq, @debug.Debug)
 pub(all) enum PublishAction {
   Submit
+  Warrant
   Verify
   Publish
   Reject
@@ -267,11 +275,29 @@ pub(all) enum PublishRejection {
   ReasonRequired
   ChangeNotApproved(String)
   AlreadyDecided(String)
+  RegistrationInfoRequired
+  WarrantRequired
+  WarrantMismatch(String, String)
+  WarrantIssuerMismatch(String, String)
+  ChangeNotEffective(String)
 }
 pub fn PublishRejection::output(Self, &Logger) -> Unit
 pub fn PublishRejection::to_string(Self) -> String
 pub impl Show for PublishRejection
 pub impl @wire.ProtocolError for PublishRejection
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublishRequest {
+  regions : Array[String]
+  open_beta : Bool
+  paid : Bool
+  permissions : Array[String]
+  copyright : String
+  extra : Array[String]
+}
+pub fn PublishRequest::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn PublishRequest::new(regions? : Array[String], open_beta? : Bool, paid? : Bool, permissions? : Array[String], copyright? : String, extra? : Array[String]) -> Self
+pub fn PublishRequest::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PublishState {
@@ -283,6 +309,19 @@ pub(all) enum PublishState {
   Withdrawn
   Rejected
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublishWarrant {
+  urn : String
+  version : String
+  registered_digest : String
+  publisher : String
+  issuer : String
+  issued_at : Int64
+  key_digest : String
+}
+pub fn PublishWarrant::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn PublishWarrant::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RegistryEvent {

@@ -1,18 +1,18 @@
-# 对组委会三次初审驳回的回应（gbz185.mbt 0.14.1）
+# 对组委会四次初审驳回的回应（gbz185.mbt 0.15.0）
 
-> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
-回应对象：2026-12-11、2026-12-14、2026-12-18 三次《未通过报名初审》通知。全文可直接转发。
+回应对象：2026-12-11、2026-12-14、2026-12-18（两次）《未通过报名初审》通知。全文可直接转发。
 
 ## 0. 结论
 
-1. **本轮（12-18）驳回成立。** 驳回说的是交付范围而不是代码缺陷：`docs/standard-conformance.md` 把 GB/Z 185.4 §7 描述发布、§8 描述变更写成「不做（库外编排）」，等于自己声明七部分协议栈里有两节必要行为不在交付内。措辞层面改不掉这件事——只能真的做进去。
-2. **已按标准条款补实现并发布 0.14.0。** 新建 `registry/publication.mbt`：§7 a–e 落成 `Submitted → Checked → Published → Live` 态机（另有 `Superseded` / `Withdrawn` / `Rejected` 终态），§8 落成 `request_change → decide_change → apply_change` 变更流程，回执 `PublishReceipt` 与 185.3 审计链共链。配套 **46 例测试**（发布 34 + 变更 8 + 规范串 4）与 **9 个新变异点**（M104–M112，全部 KILLED）。
-3. **前两次驳回的修复原样保留、未被本轮触碰**：0.8.2 的通配 fail-closed（12-14 驳回点）、0.8.0 起凭证验证不再占位（12-11 驳回点），回归用例仍在门禁内跑。
-4. **现在全仓「应」级条款没有一处「不做」**；余下 6 处未内置全部是「宜 / 可」级，逐条列在 §7 并登记为 GAP-46，理由与替代路径都写在表里。
-5. **本轮实测**：native **471/471**、便携目标（js/wasm/wasm-gc）各 **417/417**、变异 **112/112 KILLED**、核心覆盖 **2840/2847 = 99.8%**、`mooncakes` 已发布 `walkzzz/gbz185.mbt@0.14.2`（`build_status=success`）、仓库 tag **`v0.14.0`**。
+1. **最近一次驳回（交付范围排除 185.4 §7/§8）成立，且上一轮的改法本身也不够。** 0.14.0 建了发布态机，但把原文 §7 a)「申请发布证书」与 §7 d)「发布成功响应」当成一件事，用回执顶替了证书——这仍是改写条款，只是换了个方向。这一轮不补措辞，按 `standard/aip/GBZ+185.4-2026.md` 逐条重读后补齐。
+2. **0.15.0 补的是四处字面缺口 + 一处类型承载约定**：§7 a) 发布证书（`PublishWarrant` + `request_warrant` + 发布时强校验）、§7 b) 已注册信息完整性（证书摘要须等于在途描述摘要）、§7 c) 六类发布附加信息（`PublishRequest`）、§8 a) 变更申请载荷（`registered_info` + 可选发布信息）、§8 d) 变更成功后新版本上线（`Modify`/`Republish` 需 live 版本真的换掉才算 `Applied`）。
+3. **前三次驳回的修复原样保留**：0.8.2 通配 fail-closed（12-14）、0.8.0 起凭证不再占位（12-11）、0.14.0 的发布/变更态机，回归用例仍在门禁内跑。
+4. **全仓「应」级条款没有一处「不做」**；余下 6 处「宜 / 可」级逐条列在 §7（GAP-46），类型承载约定登记为 GAP-47。
+5. **本轮实测**：native **487/487**、便携目标（js/wasm/wasm-gc）各 **433/433**、变异 **118/118 KILLED**、核心覆盖 **2955/2962 = 99.8%**（`registry/publication.mbt` **455/455 = 100.0%**）、`mooncakes` 将发布 `walkzzz/gbz185.mbt@0.15.0`、仓库 tag **`v0.15.0`**。
 
-## 1. 本轮驳回（12-18）：185.4 §7/§8 被排除在交付范围之外
+## 1. 最近一次驳回：185.4 §7/§8 被排除在交付范围之外
 
 **驳回原文**：「项目的最终交付范围排除了所宣称协议标准中的描述发布和变更流程。docs/standard-conformance.md 将这两项明确列为『不做（库外编排）』，未承诺完成七部分协议栈的必要行为。」
 
@@ -25,42 +25,51 @@
 | §7 描述发布（a–e） | 不做（库外编排） | 无 |
 | §8 描述变更 | 不做（库外编排） | 无 |
 
-这两条在标准里是「应」级必要行为，把它们推出库外，等于交付的协议栈缺两块。所以本轮不改措辞，改交付物。
+0.14.0 把这两节做成了态机，但对照原文后又发现三处偏差，0.15.0 一并改掉：
 
-### 1.2 §7 a–e 逐条落点
+| 原文条款 | 0.14.x 的做法 | 0.15.0 的做法 |
+| - | - | - |
+| §7 a) 应申请发布证书（证明已注册信息完整 + 发布者真实，宜含公钥或证书摘要） | 只做发布请求受理，`PublishReceipt` 兼作凭证 | 新增 `PublishWarrant`（urn / version / 已注册摘要 / 发布者 / 签发方 / 签发时刻 / 公钥摘要）与 `request_warrant`；`publish` 默认要求持证，缺证 `WarrantRequired`，证书与在途摘要不符 `WarrantMismatch`，签发方非本管理方 `WarrantIssuerMismatch` |
+| §7 c) 可索取六类附加信息（发布国家和地区 / 是否开放测试 / 付费要求 / 权限要求与说明 / 电子版权证书 / 其他） | 无载体 | 新增 `PublishRequest`（`regions` / `open_beta` / `paid` / `permissions` / `copyright` / `extra`），随发布记录存证并可 JSON 往返 |
+| §8 a) 变更申请应含第 6 章 a) 的信息、如需发布应含第 7 章 c) 的信息 | `ChangeRequest` 只有 kind/summary/requester | `request_change` 增必填 `registered_info`（空白 `RegistrationInfoRequired`）与可选 `publish_request`，两者随变更单存证 |
+| §8 d) 变更成功后宜对新版本提供发现服务 | 批准即 `Applied`，新版不上线 | `apply_change` 要求 `Modify` 的 live 版本真的换掉、`Republish` 的 live 版本仍在线，否则 `ChangeNotEffective` 且停在 `Approved` |
+
+### 1.2 §7 a–e 逐条落点（0.15.0 现状）
 
 | 条款 | 标准要求 | 库内落点 | 证据 |
 | - | - | - | - |
-| a) 发布请求 | 接收描述发布请求 | `DescriptionPublisher::submit(digest, desc~, publisher~, now~, effective_at~)`：入 `Submitted`，同时做表 1 必需属性检查与版本冲突判定 | `registry/publication.mbt`；`publication_test.mbt` 正路 + 重复受理 + 过去时刻三组用例 |
-| b) 身份核验 | 核验发布者身份与权限 | `PublisherGate::admit(self, urn, publisher)`——身份与权限策略由宿主注入（与 `CAIVerifier` 同一风格），拒绝即入 `Rejected` 并带原因码 | `DenyInactive` / `DenyAuth` 两个桩 + 两条用例 |
-| c) 描述检查 | 检查描述合法性与完整性 | `check_description(desc)`（表 1 必需项 + 摘要生成）与 `capability.canonical_description_text(desc)`（15 + 技能 8 属性的规范串） | `publication_test.mbt`、`capability/canonical_test.mbt` 3 例 |
-| d) 发布回执 | 返回发布结果凭证 | `publish(...) -> Result[PublishReceipt, PublishRejection]`：回执含 urn / version / digest / issuer / publisher / publishedAt / effectiveAt / auditSeq，可 JSON 往返、可转发 | 回执往返 + `BadType` 两条用例 |
-| e) 上线生效 | 到生效时刻才对外可见 | `activate(digest, urn~, now~)`：`now < effective_at` 判 `NotYetEffective`；上线槽位与在途槽位分离，换槽时旧版本落一条 `supersede` 审计再变 `Superseded` | 提前上线被拒、换槽留痕、撤回清槽三条用例 |
+| a) 发布证书 / 发布请求 | 申请发布证书；证书应证明已注册信息完整性与发布者真实性 | `request_warrant(digest, urn~, version~, publisher~, now~, key_digest~)` 签发证书（仅 `Submitted`/`Checked` 可签，版本不符 `VersionMismatch`、发布者不符 `NotAuthorized`、签发方空白 `IdentityNotActive`、已发布再签 `InvalidTransition`），签发送一条 `Warrant` 审计；`DescriptionPublisher::submit(...)` 受理发布请求 | `registry/publication.mbt`；`publication_test.mbt` 证书 9 例 + 审计 1 例 |
+| b) 身份与完整性核验 | 核验发布者身份与权限，并检查已注册信息完整性、实时性 | `verify` 走 `PublisherGate::admit`（策略注入）；`publish` 比对 `warrant.registered_digest` 与在途描述摘要，不符即 `WarrantMismatch(expected, actual)` | `DenyInactive` / `DenyAuth` 桩；证书摘要不符 1 例 |
+| c) 描述与附加信息检查 | 检查描述合法性与完整性；可索取六类附加信息 | `check_description`（表 1 必需项）+ `capability.canonical_description_text`（15 属性 + 技能 8 属性规范串）；`PublishRequest` 承载六类附加信息 | `publication_test.mbt`、`capability/canonical_test.mbt` 4 例 |
+| d) 发布响应 | 返回发布结果凭证（通过 / 不通过 / 异常三路） | `publish(...) -> Result[PublishReceipt, PublishRejection]`：回执含 urn / version / digest / issuer / publisher / publishedAt / effectiveAt / auditSeq；回执**不是**证书，两者分工在文件头注明 | 回执往返 + `BadType` 两条用例 |
+| e) 上线生效 | 到生效时刻才对外可见，并支持发现 | `activate(digest, urn~, now~)`：`now < effective_at` 判 `NotYetEffective`；在途与上线分槽，换槽落 `supersede` 审计；`withdraw` 立即清上线槽位 | 提前上线被拒、换槽留痕、撤回清槽三条用例 |
 
 ### 1.3 §8 变更流程
 
 | 环节 | 库内落点 | 约束 |
 | - | - | - |
-| 变更申请 | `request_change(digest, urn~, kind~, summary~, requester~, now~)` | `ChangeKind` = `Modify` / `Republish` / `Withdraw`，入 `Requested` |
-| 审核响应 | `decide_change(digest, id~, approve~, now~, reason~)` | 拒绝必须给理由（空白 → `ReasonRequired`）；已决策不可再决策 |
-| 生效 | `apply_change(digest, id~, now~)` | `Withdraw` 类走真实撤回（清上线槽位 + 落审计）；撤回失败则变更停在 `Approved`，不伪造成 `Applied` |
+| a) 变更申请 | `request_change(digest, urn~, kind~, summary~, requester~, registered_info~, publish_request~, now~)` | `ChangeKind` = `Modify` / `Republish` / `Withdraw`；`registered_info` 必须非空，发布信息可选，二者随变更单存证 |
+| b) 审核响应 | `decide_change(digest, id~, approve~, now~, reason~)` | 拒绝必须给理由（空白 → `ReasonRequired`）；已决策不可再决策 |
+| c) 生效执行 | `apply_change(digest, id~, now~)` | `Withdraw` 类走真实撤回（清上线槽位 + 落审计）；`Modify` 需 live 版本已换、`Republish` 需 live 版本仍在线，否则 `ChangeNotEffective` 停在 `Approved`，不伪造成 `Applied` |
+| d) 新版可发现 | 上线槽位即发现入口 | `activate` 之后 `live()` / `entry()` 指向新版；旧版落 `Superseded` 不进发现结果 |
 
 ### 1.4 为什么这不是「壳」
 
 - **在途与上线分槽**：`entries`（在途）与 `live_map`（上线）是两张表，灰度期旧版本仍可被发现；只有 `activate` 才换槽。若只留一张表，发布即上线，等于没有生效窗口。
-- **一次只允许一个在途版本**，同版本 `Live` 后不得重发，撤回后同版本不得复用（`DuplicateVersion`）——否则「回执」可以被同一版本号反复覆盖。
-- **非法迁移逐条拒绝**：14 个 `PublishRejection` 变体映射到 `DESC-7001`..`DESC-7014`，接 `wire` 的 `ProtocolError`（part = `gbz185.4`）。
-- **审计共链**：发布、变更的每次迁移都落进 185.3 的同一条 `AuditChain`，`first_tampered` 一处判定同时覆盖身份变更与描述发布；审计正文用同一套长度前缀编码，避免字段粘连伪造。
+- **证书不是自签自认**：证书由管理方按在途摘要签发，发布时必须回比摘要与签发方，缺一即拒；同时保留 `require_warrant=false` 的「提供方自行发布」路径（原文允许），但该路径需显式关闭，默认关的是「无证书也能发布」。
+- **一次只允许一个在途版本**，同版本 `Live` 后不得重发，撤回后同版本不得复用（`DuplicateVersion`）。
+- **非法迁移逐条拒绝**：19 个 `PublishRejection` 变体映射到 `DESC-7001`..`DESC-7019`，接 `wire` 的 `ProtocolError`（part = `gbz185.4`）。
+- **审计共链**：发布、证书签发、变更的每次迁移都落进 185.3 的同一条 `AuditChain`，`first_tampered` 一处判定同时覆盖身份变更与描述发布。
 - **摘要不猜算法**：规范串由库产出（同一声明 → 同一串），摘要算法（生产 SM3）经 `EventDigest` 注入——库不内含密码学策略，这是既有边界（GAP-45），不是本条的省略。
 
 ### 1.5 测试与变异证据
 
 | 项 | 内容 |
 | - | - |
-| `registry/publication_test.mbt` | 34 例：四步正路、每条非法迁移、14 种拒绝的码值与 `part`、回执/发布/变更三类 JSON 往返与 `BadType`、审计整链、`supersede` 留痕、撤回与变更全路径、gate 拒绝与身份未激活 |
+| `registry/publication_test.mbt` | 50 例：四步正路、每条非法迁移、19 种拒绝的码值与 `part`、证书签发与三条拒绝路径、证书/回执/发布记录/变更单四类 JSON 往返、审计整链、`supersede` 留痕、撤回与变更全路径、§7 c) 附加信息存证、§8 a) 载荷必填、§8 d) 生效判据 |
 | `capability/canonical_test.mbt` | 4 例：可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与且顺序敏感 |
-| 变异 M104–M112 | 生效时刻下界、撤回后复用、gate 拒绝落点、提前生效、退位范围、撤回清槽、理由校验方向、决策状态对调、摘要漏字段——全部 **KILLED**（112 点矩阵的一员，无一存活） |
-| 覆盖率 | 新增文件未覆盖行 **0**（逐行核对 `moon coverage report -f html`），核心合计 **2840/2847 = 99.8%** |
+| 变异 M104–M118 | 0.14.0 的九点（生效时刻下界、撤回后复用、gate 拒绝落点、提前生效、退位范围、撤回清槽、理由校验方向、决策状态对调、摘要漏字段）+ 0.15.0 的六点（证书必填短路、证书摘要比对短路、签发方校验短路、变更载荷空判短路、`Modify` 生效判据短路、`Republish` 无 live 也放行）——全部 **KILLED**（118 点矩阵无一存活） |
+| 覆盖率 | `registry/publication.mbt` **455/455 = 100.0%**；核心合计 **2955/2962 = 99.8%**，余 7 点为已登记不可达防御臂（GAP-41/42/43/44） |
 
 ## 2. 12-14 驳回：`"*"` 被跳过导致全量越权
 
@@ -119,9 +128,13 @@
 | `json_int64_field` 收到 `1.9` | `BadType(_, "integer")` |
 | 描述发布：生效时刻在过去的请求 | `InvalidEffectiveAt` |
 | 描述发布：同版本已在途 / 已上线 / 已撤回后复用 | `DuplicateInFlight` / `SameAsLiveVersion` / `DuplicateVersion` |
+| 描述发布：默认配置下不带证书发布 | `WarrantRequired` |
+| 描述发布：证书摘要与在途描述不符 / 签发方非本管理方 | `WarrantMismatch` / `WarrantIssuerMismatch` |
+| 描述发布：给非在途版本签发证书、已发布后再签发 | `VersionMismatch` / `InvalidTransition` |
 | 描述发布：`effective_at` 未到就 `activate` | `NotYetEffective` |
 | 描述发布：gate 拒绝、issuer 未激活 | `Rejected` / `IdentityNotActive` |
-| 描述变更：拒绝却不给理由；已决策再决策 | `ReasonRequired` / `AlreadyDecided` |
+| 描述变更：不带注册信息 / 拒绝却无理由 / 已决策再决策 | `RegistrationInfoRequired` / `ReasonRequired` / `AlreadyDecided` |
+| 描述变更：`Modify` 而 live 版本未换、`Republish` 而 live 版本已不在 | `ChangeNotEffective`（停在 `Approved`） |
 | 撤回：空理由 | `ReasonRequired`（且不清上线槽位） |
 
 ## 6. 工程证据（2026-12-18 本机复跑）
@@ -129,32 +142,33 @@
 | 门禁 | 结果 | 命令 |
 | - | - | - |
 | 四目标零警告 | 通过 | `moon check --target all --warn-list +73 --deny-warn` |
-| 测试 | native **471/471**；js / wasm / wasm-gc 各 **417/417** | `moon test --target <t>` |
-| 覆盖率 | 核心包 **2840/2847 = 99.8%**（12 包里 9 个到 100%，含新增的发布态机文件未覆盖行 0）；`registry/scope.mbt` **12/12**、`registry/assertion.mbt` **134/134**、`registry/delegation.mbt` **50/50**、`control/control` **363/363**、`wire/wire` **189/189**、`identity/identity` **77/77**、`discovery/discovery` **76/76** 均为 100.0%；余 7 点为已登记不可达（GAP-41/42/43/44） | `node scripts/coverage.mjs` |
-| 变异 | **112/112 KILLED**（survived=0） | `moon run scripts/mutation_test.mbtx` |
-| 形式化证明 | 29 条义务 / 29 函数全证（2026-12-18 WSL 复跑：`29 goals proved` / `1 of 1 packages proved`） | `moon prove`（WSL） |
-| 制品探针 | 已发布 `0.14.2` 在独立模块中跑通 §7/§8（`submit → verify → publish → activate → withdraw` + §8 三段变更），输出与源码见 [artifact-probe.md](artifact-probe.md) | `moon add walkzzz/gbz185.mbt@0.14.2` |
-| CI | **本次提交 `e1149a9` 的 [CI #151](https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485) 已 success（5m34s）**：check 四目标（含 `--warn-list +73`）、js·wasm·wasm-gc、native ubuntu·windows、prove、coverage、mutation matrix（5m27s）、`.mbti` 漂移全绿；macOS 原生 job 因托管 runner 连续未分配改为 `workflow_dispatch` 按需（理由见 §7） | GitHub Actions |
+| 测试 | native **487/487**；js / wasm / wasm-gc 各 **433/433** | `moon test --target <t>` |
+| 覆盖率 | 核心包 **2955/2962 = 99.8%**（12 包里 9 个到 100%，`registry/publication.mbt` **455/455**）；`registry/scope.mbt` **12/12**、`registry/assertion.mbt` **134/134**、`registry/delegation.mbt` **60/60**、`control/control` **363/363**、`wire/wire` **189/189**、`identity/identity` **77/77**、`discovery/discovery` **76/76** 均 100.0%；余 7 点为已登记不可达（GAP-41/42/43/44） | `node scripts/coverage.mjs` |
+| 变异 | **118/118 KILLED**（survived=0） | `moon run scripts/mutation_test.mbtx` |
+| 形式化证明 | 29 条义务 / 29 函数全证 | `moon prove`（WSL） |
+| 制品探针 | 从 mooncakes 拉 `0.15.0` 在独立模块中跑通 §7（证书 → 发布 → 上线）/ §8（变更 → 生效）路径，输出与源码见 [artifact-probe.md](artifact-probe.md) | `moon add walkzzz/gbz185.mbt@0.15.0` |
+| CI | 本次提交在 GitHub Actions 跑同一套门禁（check 四目标、js·wasm·wasm-gc、native ubuntu·windows、prove、coverage、mutation matrix、`.mbti` 漂移）；macOS 原生 job 因托管 runner 连续未分配改为 `workflow_dispatch` 按需（理由见 §7） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG22，22 条全绿 | `node scripts/check_docs.mjs` |
 
 ## 7. 主动登记的边界（不掩饰）
 
-- **GAP-45（0.14.0 新增）**：描述发布的**编排**仍在库外——发布请求的传输、发布时刻的外部调度、以及「谁能发布」与「用什么摘要」两个策略（`PublisherGate` / `EventDigest` 注入）。另外 `PublishReceipt` 是库内证据（摘要 + 发布者 + 时刻 + 审计位次），**不是**第三方时间戳；需要外部可验证时由部署侧对 `audit_head()` 签署或送 TSA。对应的是一句实话：态机与变更流程入库了，注册中心的运维没入库。
-- **GAP-46（0.14.0 新增，宜/可级未内置）**：全仓「应」级条款已无「不做」，余下 6 处是「宜 / 可」级：(1) 185.2 a)1) 过程凭证包的**生成**属凭证签发方角色，本库是校验侧；(2) a)3) 风险自适应出示、(3) c)3) 按风险调整验证严格度、(4) c)4) 安全策略建议——三者都需要风险分级模型，标准未给字段，强行建模等于替部署方定策略；(5) 185.5 §6.1 b)4) 可用性过滤（付费 / 用户群）——表 1 与 ADP 均无该属性，可判定的部分由 `discoverable` + `DiscoveryFilter` 承载；(6) 185.5 §6.2 `.well-known` 抓取属 I/O。六条都写进 `docs/known-gaps.md`，并在 `docs/standard-conformance.md` 逐行标注「未内置（宜/可）」而不是「不做」。
+- **GAP-45（0.14.0 登记、0.15.0 收窄）**：库内实现 185.4 §6–§8 的全部协议行为（发布证书、身份与已注册信息核验、附加信息存证、态机、变更载荷与生效判据），但三件事仍归接入方——发布请求的传输、发布时刻的外部调度、以及「谁能发布」「用什么摘要」两个策略（`PublisherGate` / `EventDigest` 注入）。`PublishReceipt` 与 `PublishWarrant` 都是**库内证据**，不是第三方时间戳；需要外部可验证时由部署侧对 `audit_head()` 签署或送 TSA。
+- **GAP-46（0.14.0 新增，宜/可级未内置）**：全仓「应」级条款已无「不做」，余下 6 处是「宜 / 可」级：(1) 185.2 a)1) 过程凭证包的**生成**属凭证签发方角色，本库是校验侧；(2) a)3) 风险自适应出示、(3) c)3) 按风险调整验证严格度、(4) c)4) 安全策略建议——三者都需要风险分级模型，标准未给字段；(5) 185.5 §6.1 b)4) 可用性过滤（付费 / 用户群）——表 1 与 ADP 均无该属性，可判定部分由 `discoverable` + `DiscoveryFilter` 承载；(6) 185.5 §6.2 `.well-known` 抓取属 I/O。六条写进 `docs/known-gaps.md`，并在 `docs/standard-conformance.md` 逐行标注「未内置（宜/可）」而不是「不做」。
+- **GAP-47（0.15.0 新增）**：表 1 的 `capabilities` / `accessMethod` / `servingArea` / `authentication` 原文是「自定义数据类型」，本库用字符串（数组）承载其 JSON 文本，语义由调用方约定（同族实现 agentskills-runtime 亦以 JSON 文本存 `capabilities`）。这是「类型保真」与「零依赖、可跨 target 编译」的取舍，状态标为「符合（承载约定）」而非无条件「符合」。
 - **GAP-30**：`require_credential` 默认 false——「注册必须有过程凭证」需部署显式打开；库不替调用方选策略。
 - **GAP-31（0.9.0 已关）**：每跳公钥绑定由 `DelegationKeyRing` 强制；剩余边界是「根的信任锚」由调用方给定（库不内含 PKI）。
 - **GAP-32 / GAP-33**：墓碑饱和于 `Int32` 上限（方向 fail-closed）；整值性只在 2^53 内强制，超出交给 `verify.in_js_safe_domain`。
 - **GAP-19**：`moon coverage report -f summary` 整仓合并仍报 `conflicting trace metadata`，核心口径由 `coverage.mjs` 逐包求和复算。
 - **GAP-20**：`sm/` 是 `mooncry` 薄包装，不承诺常量时间，未过国密认证。
 - **GAP-41 / GAP-42 / GAP-43 / GAP-44**：四处**不可达防御臂**（`sm4_cbc_decrypt` 的 `Err(_) => InvalidData`、`tooling` 两个报文级形状臂、`registry/registry.mbt` 三处 `None => ()` 与 `InvalidAic` 守卫、`signer` 的 `catch { _ => false }`）保留并在源码注明理由，该 7 个插桩点如实计入未覆盖，不造用例凑数。
-- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 30 个源文件、112 个点；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
+- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 30 个源文件、118 个点；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
 
 ## 8. 复审入口
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.14.1`**（文档门禁 DG1–DG22，22 条全绿）；上一发布点 `v0.13.9`（DG22 进制品）/ `v0.13.8`（DG21 表格断裂）/ `v0.13.7`（核心最后 4 个可达点），再往前 `v0.12.0`（断言签发侧哨兵）/ `v0.11.0`（`iat` 与链长上界）/ `v0.10.0`（委托签发侧有界性）/ `v0.9.0`（委托链每跳公钥绑定）/ `v0.8.2`（通配越权修复首发）。
-- 制品：`moon add walkzzz/gbz185.mbt@0.14.2`（2026-12-18 发布；目录 API 实测 `latest_version=0.14.2`、`build_status=success`）。0.14.0 是**语义新增**（185.4 §7/§8），不改既有 API 语义；0.13.x 为文档与覆盖率版本；0.10.0–0.12.0 是协议行为加固；0.8.1 及更早**不含**本轮任何修复。
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.15.0`**（文档门禁 DG1–DG22，22 条全绿）；上一发布点 `v0.14.2`（发布/变更态机）/ `v0.13.9`（DG22 进制品）/ `v0.12.0`（断言签发侧哨兵）/ `v0.11.0`（`iat` 与链长上界）/ `v0.9.0`（委托链每跳公钥绑定）/ `v0.8.2`（通配越权修复首发）。
+- 制品：`moon add walkzzz/gbz185.mbt@0.15.0`（2026-12-18 发布）。0.15.0 相对 0.14.2 只增不改：`PublishRequest` / `PublishWarrant` / `request_warrant` 为新增，`publish`、`request_change` 只加了带缺省值的可选参数，既有调用点语义不变（`require_warrant=false` 保留「提供方自行发布」原路径）。
 - 材料：申报书 `docs/submission-202612.md`；逐条自查 `docs/review-checklist-202612.md`；符合性对照 `docs/standard-conformance.md` §4；证据包 `docs/mvp-credential-chain.md`；审计台账 `docs/test-audit-20261214.md`；边界台账 `docs/known-gaps.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
@@ -171,68 +185,62 @@
 
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
-moon test --target native -p registry     # 期望全绿（描述发布/变更 34 例 + 通配越权 + 时间语义）
-moon test --target native                 # 期望 471/471
-moon run scripts/mutation_test.mbtx       # 期望 112/112 KILLED
+moon test --target native -p registry     # 期望全绿（描述发布/变更 50 例 + 通配越权 + 时间语义）
+moon test --target native                 # 期望 487/487
+moon run scripts/mutation_test.mbtx       # 期望 118/118 KILLED
 node scripts/check_docs.mjs               # 期望 DG1–DG22 全绿
 ```
 
-想只看本轮补的那一节，直接读 `registry/publication.mbt` 的 `DescriptionPublisher`（态机）与 `registry/publication_test.mbt`（34 例），再看 `docs/standard-conformance.md` §4 的 §7/§8 两行。
+想只看本轮补的那一节，直接读 `registry/publication.mbt` 的 `request_warrant` 与 `publish`（证书签发与回比）、`request_change`（§8 a) 载荷）、`apply_change`（§8 d) 生效判据），再看 `registry/publication_test.mbt`（50 例）与 `docs/standard-conformance.md` §4 的 §7/§8 逐条表。
 
 如仍有不满足之处，请指出具体条款号，我按条整改并在同一仓库留痕。
 
 ## 11. 可直接发送的回复正文（复制即用）
 
-> 若通过微信群或 MoonBit 小助手（moonbit_helper）回复，直接粘贴下面这段；若走邮件，主题用「gbz185.mbt 报名初审整改说明（0.14.0）」。
+> 若通过微信群或 MoonBit 小助手（moonbit_helper）回复，直接粘贴下面这段；若走邮件，主题用「gbz185.mbt 报名初审整改说明（0.15.0）」。
 
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
 
-三次初审意见都已处置，逐条对应如下：
+四次初审意见都已处置。最近一次（12-18）驳回的是"交付范围排除了 185.4 描述发布和变更流程"，这一轮我按标准原文逐条重读，又发现自己上一版改得还不够：原文 §7 a) 是"申请发布证书"，§7 d) 才是"发布成功响应"，而 0.14.x 把两者当成一件事、用回执顶替了证书；另外 §7 c) 的六类附加信息、§8 a) 的变更申请载荷、§8 d) 的"变更成功后新版本提供发现服务"也都没落。0.15.0 把这些补齐：
 
-一、2026-12-18 驳回：交付范围把 185.4 §7 描述发布、§8 描述变更排除了
-驳回点成立。0.13.9 的 docs/standard-conformance.md 这两行写的是"不做（库外编排）"，等于自己声明这两节必要行为不在交付内。
-处置：本轮不改措辞，改交付物。新建 registry/publication.mbt，把 §7 a–e 做成真实态机：
-  a) 发布请求：submit（入 Submitted，同轮做表 1 必需属性检查与版本冲突判定）
-  b) 身份核验：PublisherGate::admit，身份与权限策略由宿主注入，拒绝即 Rejected 并带原因码
-  c) 描述检查：check_description + capability.canonical_description_text（15 属性 + 技能 8 属性的规范串，长度前缀编码，避免 ["a|b"] 与 ["a","b"] 撞摘要）
-  d) 发布回执：PublishReceipt（urn/version/digest/issuer/publisher/publishedAt/effectiveAt/auditSeq），可 JSON 往返
-  e) 上线生效：activate，未到 effective_at 不给上线；在途与上线分槽，换槽先落 supersede 审计；withdraw 立即清上线槽位（撤回即不可发现）
-§8 变更：request_change（Modify/Republish/Withdraw）→ decide_change（拒绝须给理由，已决策不可再决策）→ apply_change（Withdraw 类走真实撤回，失败则停在 Approved，不伪造 Applied）。
-证据：registry/publication_test.mbt 34 例 + capability/canonical_test.mbt 4 例；变异 M104–M112 九点全部 KILLED；新增文件覆盖率未覆盖行 0；核心覆盖 2840/2847 = 99.8%。
-边界（主动登记 GAP-45）：传输、发布时刻调度、发布授权与摘要算法仍由接入方注入；PublishReceipt 是库内证据，不是第三方时间戳。
+一、185.4 §7 a) 发布证书
+新增 PublishWarrant（urn/version/已注册摘要/发布者/签发方/签发时刻/公钥摘要）与 request_warrant 签发接口；publish 默认要求持证：
+  - 缺证 → WarrantRequired
+  - 证书摘要与在途描述不符 → WarrantMismatch（这就是 §7 b) 的"已注册信息完整性"）
+  - 签发方不是本管理方 → WarrantIssuerMismatch
+  - 给非在途版本签发 / 已发布后再签发 → VersionMismatch / InvalidTransition
+证书签发本身进同一条审计链。原文允许"提供方自行发布"，所以保留 require_warrant=false 的关闭开关，但默认是关掉"无证发布"。
 
-二、2026-12-14 驳回：会话授权与委托链放行超出已授范围
-驳回点：registry/scope.mbt 在计算子范围时跳过"*"，只有 cap:read 的授权也能通过全部权限校验。
-处置：已改为 fail-closed——子集出现"*"时父集必须同样显式含"*"，否则判越权；断言校验、会话授权、委托链校验三个入口共用这一判定。
-证据：scope 12/12 覆盖、双向成对用例 + 256 组子集对 / 4096 组三元代数穷举、变异 M68 守护。
+二、185.4 §7 c) 发布附加信息
+新增 PublishRequest，承载原文列的六类：发布国家和地区、是否开放测试、付费要求、权限要求与说明、电子版权证书、其他；随发布记录存证，JSON 可往返。
 
-三、2026-12-11 驳回：凭证验证占位实现
-处置：占位路径已删除，未实现的校验一律拒绝；验签、过期、吊销均走真实判定，四入口再用 verified_subject 二次比对。
-证据：registry/assertion.mbt 的 check_assertion 与 AuthorizedSessions::is_granted 的拒绝分支均有负例测试。
+三、185.4 §8 a) 变更申请载荷
+request_change 现在要求必填 registered_info（第 6 章 a) 的已注册信息，空白 → RegistrationInfoRequired），并可选携带第 7 章 c) 的发布信息；两者随变更单存证。
 
-四、同批自查消解的 18 项缺陷（F-01~F-18）
-根因反复是同两条：判据写在一侧、另一侧没写；值写进去了、校验侧没有任何用例证明它在比对。按方向归并：
+四、185.4 §8 d) 变更生效
+apply_change 不再"批准即 Applied"：Modify 必须真的换掉 live 版本、Republish 必须原版本仍在线，否则 ChangeNotEffective 并停在 Approved，不伪造成已生效。
 
-| 方向 | 典型缺陷 | 关闭版本 |
-| --- | --- | --- |
-| 授权范围与主体 | 通配被跳过（F-01）；委托链每跳公钥未绑定（新增 DelegationKeyRing / verify_delegation_chain_bound，缺钥判 UnknownDelegator）；委托首跳可自封根范围（F-10） | 0.8.2–0.9.0 |
-| 时间语义 | 时钟缺省被当成永不过期（F-13）；iat 在未来的令牌被当已生效（F-15）；委托签发侧 ttl<=0 可签出永久委托（F-14）；断言签发侧只挡 ttl 没挡 now+ttl==0（F-17） | 0.9.2–0.12.0 |
-| 生命周期与重放 | 时钟容忍窗口内重放（F-05）；注销后重注册使上一轮断言复活（F-06/F-09）；update 剥证后免证续期（F-08） | 0.8.2 |
-| 依赖失效 | SM2 随机源连续退化时上游直接 panic（F-18）；SM4 CBC 无认证、GCM 的 IV 唯一性写进 SECURITY.md | 0.13.0 |
-| 资源边界 | 委托链跳数无上界（F-16） | 0.11.0 |
-| 写了没人查 | 凭证指纹、每跳重算串、6 类"只在拒绝时执行"的分支此前都没用例证明它们在比对 | 0.9.4 / 0.13.5 |
-| 交付范围 | 185.4 §7/§8 被写成"不做（库外编排）"——本轮补实现 | 0.14.0 |
+五、§7 d) 回执与 §7 a) 证书分工
+PublishReceipt 是发布结果回执，PublishWarrant 是发布证书，两者在类型、字段和用途上都分开，文件头写明"回执 ≠ 证书"，避免再把条款改写成自己的理解。
 
-五、工程证据（本机与 CI 实跑，2026-12-18）
-native 测试 471/471；便携目标（js/wasm/wasm-gc）各 417/417；变异矩阵 112/112 KILLED（survived=0）；核心覆盖率 2840/2847 = 99.8%；四目标 moon check 零警告（--warn-list +73 --deny-warn）；形式化 29 条义务全证；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG22 全绿。CI 侧同样跑完一遍：提交 e1149a9 的 CI #151 success（5m34s，含 mutation matrix 5m27s），链接 https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485 —— 本机与 CI 都在同一提交上绿，不是「只在本机能过」。另有一条不在测试口径里的证据：从 mooncakes 拉 0.14.1，在独立模块里跑通 §7/§8（回执 digest=d213、audit_seq=2，撤回后 live=false），源码与输出留在仓库 docs/artifact-probe.md。
+证据（2026-12-18 本机实跑）：
+  registry/publication_test.mbt 50 例（含证书 9 例、附加信息 1 例、变更载荷 2 例、生效判据 2 例、19 种拒绝的码值与人读文本）
+  变异矩阵 118/118 KILLED（0.15.0 新增 M113–M118：证书必填短路、摘要比对短路、签发方校验短路、载荷空判短路、Modify 生效判据短路、Republish 无 live 也放行）
+  registry/publication.mbt 覆盖率 455/455 = 100.0%
+  核心覆盖 2955/2962 = 99.8%（余 7 点为已登记不可达防御臂，台账 docs/known-gaps.md）
+  native 487/487；js/wasm/wasm-gc 各 433/433；moon check 四目标零警告；文档治理 DG1–DG22 全绿
+  mooncakes 已发布 0.15.0；仓库 tag v0.15.0；从 mooncakes 拉 0.15.0 在独立模块跑通证书→发布→上线与变更→生效，源码与输出在 docs/artifact-probe.md
 
-六、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.14.2（build_status=success），仓库 tag v0.14.2（0.14.0 为功能版，0.14.1 为文档自洽版）。
-复验：moon add walkzzz/gbz185.mbt@0.14.2；git clone 后 moon test --target native 期望 471/471，moon run scripts/mutation_test.mbtx 期望 112/112 KILLED，node scripts/check_docs.mjs 期望 DG1–DG22 全绿。
+前三次驳回的修复原样保留：
+  12-14 通配越权：scope_subset 改 fail-closed，断言/会话/委托三处共用，变异 M68 守护，scope 覆盖 12/12
+  12-11 凭证占位：占位路径删除，四入口 verified_subject 二次比对
+  12-18 前一次（§7/§8 写成"不做"）：0.14.0 建态机，0.15.0 按原文补齐上述五处
 
-七、未兑现的边界（主动登记，不掩饰）
-全仓"应"级条款已无"不做"；余下 6 处为"宜/可"级（风险自适应出示、安全策略建议、可用性过滤、.well-known 抓取等），逐条写在 docs/known-gaps.md 的 GAP-46，并说明替代路径。macOS 原生 job 因托管 runner 连续未分配改为按需触发，不纳入常绿承诺；transport_async 与 sm 为 native-only，不进便携目标。
+仍未内置的边界（主动登记，不掩饰）：
+  全仓"应"级条款已无"不做"；余 6 处"宜/可"级写在 docs/known-gaps.md 的 GAP-46 并给替代路径；表 1 的"自定义数据类型"以字符串承载，登记为 GAP-47，状态写"符合（承载约定）"；传输/发布时刻调度/发布授权/摘要算法仍由接入方注入（GAP-45）。
 
-详细整改过程见仓库 docs/response-to-committee-202612.md（本信）、docs/review-checklist-202612.md（逐条自查表）、docs/standard-conformance.md（条款级对照）、docs/test-audit-20261214.md（按测试系统理论做的审计）。若仍有不满足之处，请指出具体条款号，我按条整改并在同一仓库留痕，谢谢。
+复验命令：git clone 后 moon test --target native 期望 487/487，moon run scripts/mutation_test.mbtx 期望 118/118 KILLED，node scripts/check_docs.mjs 期望 DG1–DG22 全绿；或 moon add walkzzz/gbz185.mbt@0.15.0 直接跑制品。
+
+若仍有不满足之处，请指出具体条款号，我按条整改并在同一仓库留痕，谢谢。
 ```

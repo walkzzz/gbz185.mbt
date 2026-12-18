@@ -15,3 +15,6 @@ c_*.txt
 tls_lo_*.pem
 # 覆盖率 HTML 报告（moon coverage report 默认落在仓库根；发布前必须清空——moon publish 打包工作树）
 _coverage/
+
+# 标准原文（GB/Z 185 系列 PDF/MD，仅供本地对照；不随仓库分发）
+/standard/

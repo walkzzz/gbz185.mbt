@@ -1,37 +1,40 @@
-# 立项评审自查表（v0.14.2 / 2026-12-18）
+# 立项评审自查表（v0.15.0 / 2026-12-18）
 
-> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
-> 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
+> 一页式对外答复（可整段转发）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
 
-本表把三次初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
+本表把四次初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
 目的是让评审不必读完全部文档即可判定：**驳回的每一条意见是否已经在库内闭环，而不是被移出交付范围**。
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.14.0`，mooncakes `@0.14.2`）
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.15.0`，mooncakes `@0.15.0`）
 - 申报人：蒋本雄（GitHub `walkzzz`）
-- 版本：`moon.mod` = 0.14.2；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
+- 版本：`moon.mod` = 0.15.0；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
 - 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
 
 ---
 
-## 零、驳回意见 0（2026-12-18）：185.4 §7 描述发布 / §8 描述变更被排除在交付之外
+## 零、驳回意见 0（2026-12-18，两次）：185.4 §7 描述发布 / §8 描述变更被排除在交付之外
 
-**判定标准**：§7 a–e 与 §8 必须是库内可调用、可执行的流程，有状态、有回执、有拒绝面、有落库留痕，且每条都有用例与变异点；不能以「库外编排」为由移出。
+**判定标准**：§7 a–e 与 §8 必须是库内可调用、可执行的流程，有状态、有回执、有证书、有附加信息、有拒绝面、有落库留痕，且每条都有用例与变异点；不能以「库外编排」为由移出，也不能把原文条款改写成自己的理解。
 
 | # | 整改动作 | 代码位置 | 复现命令 | 证据 |
 |---|---|---|---|---|
-| 0.1 | §7 a) 发布请求 + 表 1 必需属性检查 + 版本冲突判定入 `Submitted` | `registry/publication.mbt` `DescriptionPublisher::submit` | `moon test registry --target native` | `registry/publication_test.mbt`（正路 / 重复受理 / 过去时刻） |
-| 0.2 | §7 b) 发布者身份与权限：`PublisherGate::admit` 注入，拒绝即 `Rejected` 并带原因码 | 同上（trait 在文件顶部） | 同上 | `AdmitAll` / `DenyInactive` / `DenyAuth` 三桩 + 用例 |
-| 0.3 | §7 c) 描述检查 + 规范串摘要（15 + 技能 8 属性，长度前缀编码） | `registry/publication.mbt`、`capability/capability.mbt` `canonical_description_text` | `moon test capability --target native` | `capability/canonical_test.mbt`（4 例） |
-| 0.4 | §7 d) 发布回执：`PublishReceipt`（urn/version/digest/issuer/publisher/publishedAt/effectiveAt/auditSeq），JSON 往返 | `registry/publication.mbt` `publish` | `moon test registry --target native` | 回执往返 + `BadType` 两例 |
-| 0.5 | §7 e) 上线生效：到 `effective_at` 才 `Live`；在途与上线分槽；换槽留 `supersede` 审计；撤回清上线槽位 | `registry/publication.mbt` `activate` / `withdraw` | 同上 | 提前上线被拒、换槽留痕、撤回清槽三例 |
-| 0.6 | §8 变更：`request_change`（Modify/Republish/Withdraw）→ `decide_change`（拒绝须理由、已决策不可再决策）→ `apply_change`（撤回失败停在 `Approved`） | 同上 | 同上 | 变更全路径 8 例 |
-| 0.7 | 拒绝面接 `wire` 契约：14 个 `PublishRejection` → `DESC-7001`..`DESC-7014`，part = `gbz185.4` | `registry/publication.mbt` | 同上 | 码值表用例 |
-| 0.8 | 变异点 **M104–M112**：生效下界 / 在途判据 / gate 落点 / 提前生效 / 退位范围 / 撤回清槽 / 理由方向 / 决策状态 / 规范串分隔符 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **112/112 KILLED** |
-| 0.9 | 发布证据：tag `v0.14.2`（0.14.0 为功能版）、mooncakes `@0.14.2`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.14.2` |
+| 0.1 | §7 a) 发布请求受理 + 表 1 必需属性检查 + 版本冲突判定入 `Submitted` | `registry/publication.mbt` `DescriptionPublisher::submit` | `moon test registry --target native` | `registry/publication_test.mbt`（正路 / 重复受理 / 过去时刻） |
+| 0.2 | §7 a) **发布证书**：`request_warrant` 按在途摘要签发 `PublishWarrant`，`publish` 默认要求持证；缺证 / 摘要不符 / 签发方不符 / 非在途版本 / 已发布再签分别拒绝 | `registry/publication.mbt` `request_warrant` / `publish` | 同上 | 证书 8 例（含证书 JSON 与记录整体往返） |
+| 0.3 | §7 b) **已注册信息完整性**：`publish` 回比 `warrant.registered_digest` 与在途描述摘要；身份与权限走 `PublisherGate::admit` 注入 | 同上 | 同上 | `AdmitAll` / `DenyInactive` / `DenyAuth` 三桩 + 摘要不符 1 例 |
+| 0.4 | §7 c) **六类附加信息**载体（发布国家和地区 / 是否开放测试 / 付费要求 / 权限要求与说明 / 电子版权证书 / 其他） | `registry/publication.mbt` `PublishRequest` | 同上 | 附加信息存证 + JSON 往返 1 例 |
+| 0.5 | §7 d) 发布回执 `PublishReceipt`（urn/version/digest/issuer/publisher/publishedAt/effectiveAt/auditSeq）：**回执 ≠ 证书**，类型与字段分开 | 同上 `publish` | 同上 | 回执往返 + `BadType` 两例 |
+| 0.6 | §7 e) 上线生效：到 `effective_at` 才 `Live`；在途与上线分槽；换槽留 `supersede` 审计；撤回清上线槽位 | 同上 `activate` / `withdraw` | 同上 | 提前上线被拒、换槽留痕、撤回清槽三例 |
+| 0.7 | §8 a) 变更申请载荷：必填 `registered_info`（空白 `RegistrationInfoRequired`）+ 可选 `publish_request` | 同上 `request_change` | 同上 | 缺注册信息被拒 + 发布信息读回 2 例 |
+| 0.8 | §8 b/c) `decide_change`（拒绝须理由、已决策不可再决策）→ `apply_change`（撤回类走真实撤回，失败停在 `Approved`） | 同上 | 同上 | 变更全路径用例 |
+| 0.9 | §8 d) 变更生效判据：`Modify` 需 live 版本真换掉、`Republish` 需原版本仍在线，否则 `ChangeNotEffective` | 同上 `apply_change` | 同上 | 2 例（含「从未上线」路径） |
+| 0.10 | 拒绝面接 `wire` 契约：19 个 `PublishRejection` → `DESC-7001`..`DESC-7019`，part = `gbz185.4`，每条都有码值与人读文本 | `registry/publication.mbt` | 同上 | 码值表 + 19 种 message/code 用例 |
+| 0.11 | 变异点 **M104–M118**：态机四类守卫、变更决策与理由、规范串分隔符、证书必填 / 摘要比对 / 签发方校验、变更载荷空判、`Modify` / `Republish` 生效判据 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **118/118 KILLED** |
+| 0.12 | 发布证据：tag `v0.15.0`、mooncakes `@0.15.0`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.0` |
 
-**结论（0）**：§7/§8 两节从「不做」变成库内实现——态机、回执、变更流程、审计留痕齐备，46 例测试 + M104–M112 共九个变异点守护；仍留在库外的只有编排（传输、时刻调度、发布授权与摘要算法注入），登记为 GAP-45，属既有 sans-I/O 边界，不再写成「不做」。
+**结论（0）**：§7/§8 两节从「不做」变成库内实现——证书、已注册信息完整性、六类附加信息、态机、回执、变更载荷与生效判据齐备，`registry/publication_test.mbt` **50 例** + 规范串 4 例，M104–M118 十五个变异点守护，该文件覆盖率 **455/455 = 100.0%**；仍留在库外的只有编排（传输、时刻调度、发布授权与摘要算法注入），登记为 GAP-45，属既有 sans-I/O 边界，不再写成「不做」。
 
 ---
 
@@ -44,8 +47,8 @@
 | 1.1 | 子集合 `"*"` 不再跳过，改为 fail-closed（通配双向显式） | `registry/scope.mbt` `scope_subset` | `moon test registry --target native` | `registry/scope_test.mbt`（父方向 / 子方向 / 混合三组） |
 | 1.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
 | 1.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
-| 1.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **112/112 KILLED** |
-| 1.5 | 发布证据：tag `v0.14.2`（功能首发 0.14.0、更早 0.8.2）、mooncakes `@0.14.2` | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.14.2` |
+| 1.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **118/118 KILLED** |
+| 1.5 | 发布证据：tag `v0.15.0`（0.8.2 为修复首发）、mooncakes `@0.15.0` | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.0` |
 
 **结论（1）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
 
@@ -91,30 +94,30 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 4.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `unnecessary_annotation`） |
-| 4.2 | `moon test --target native` | **471/471 passed** |
-| 4.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **417/417 passed** |
+| 4.2 | `moon test --target native` | **487/487 passed** |
+| 4.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **433/433 passed** |
 | 4.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
-| 4.5 | `moon run scripts/mutation_test.mbtx` | **112/112 KILLED**，`survived = 0`，基线自动还原 |
-| 4.6 | `node scripts/coverage.mjs` | 核心包 **2840/2847 = 99.8%**（逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19）；新增 `registry/publication.mbt` 未覆盖行 0 |
+| 4.5 | `moon run scripts/mutation_test.mbtx` | **118/118 KILLED**，`survived = 0`，基线自动还原 |
+| 4.6 | `node scripts/coverage.mjs` | 核心包 **2955/2962 = 99.8%**（逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19）；`registry/publication.mbt` **455/455 = 100.0%** |
 | 4.7 | `node scripts/check_pages.mjs` | `PASS · 163 checks` |
 | 4.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 4.9 | `node scripts/check_docs.mjs` | DG1–DG22，22 条全绿 |
 | 4.10 | `moon fmt --check` | 无差异 |
-| 4.11 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 本次提交 `e1149a9` → [CI #151](https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485) **success，总时长 5m34s**：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix（5m27s）、native ubuntu·windows、便携 js·wasm·wasm-gc 全部绿；macOS 按需 job 未触发（设计如此，见 §5） |
-| 4.12 | 制品探针：已发布版本在独立模块可用 | `moon add walkzzz/gbz185.mbt@0.14.2` 后跑 [artifact-probe.md](artifact-probe.md) 的 `cmd/main`：输出 `canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`receipt: … digest=d213 audit_seq=2`、`live: true … audit=4`、`change: chg:0 state=applied`、`after withdraw live: false`（2026-12-18 实测） |
 
 ---
 
 ## 五、已知边界（主动列出，未做/不可做都在这里）
 
-1. **描述发布的编排在库外（GAP-45）**：传输、发布时刻调度、发布授权与摘要算法由接入方注入；`PublishReceipt` 是库内证据（摘要 + 发布者 + 时刻 + 审计位次），不是第三方时间戳。
+1. **描述发布的编排在库外（GAP-45）**：传输、发布时刻调度、发布授权与摘要算法由接入方注入；`PublishReceipt` 与 `PublishWarrant` 都是库内证据（摘要 + 发布者/签发方 + 时刻 + 审计位次），不是第三方时间戳。
 2. **六处「宜 / 可」级条款未内置（GAP-46）**：185.2 a)3) 风险自适应出示、c)3) 按风险调整严格度、c)4) 安全策略建议；185.5 §6.1 b)4) 可用性过滤、§6.2 `.well-known` 抓取；以及 a)1) 凭证包生成（属签发方角色）。逐行标注在 `docs/standard-conformance.md`，全仓「应」级条款已无「不做」。
-3. **`mtls.mbt` 未覆盖 3 行**：`peer_cert_fingerprint` 的证书读取异常与证书为 `None`，属配置错误的防御臂；`read` 失败臂因 RST 不可稳定构造，按不可构造记录。
-4. **`tls_loopback.mbt` 未覆盖 6 行**：均为夹具构造失败时的 `panic()`，测试夹具故意不构造失败。
-5. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12；握手类用例以 `#cfg` 排除，Windows 只跑错误路径（GAP-2）。
-6. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`）。
-7. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装，非常量时间、无掩码防护、未过国密认证（GAP-20）。
-8. **发布**：`mooncakes` 上最新已发布版本为 **`0.14.2`**（2026-12-18）。复验二选一：`moon add walkzzz/gbz185.mbt@0.14.2`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 读 `latest_version` 与 `build_status`。本轮是语义新增（185.4 §7/§8），既有 API 语义未变。
+3. **表 1 自定义数据类型以字符串承载（GAP-47）**：`capabilities` / `accessMethod` / `servingArea` / `authentication` 存其 JSON 文本，语义由调用方约定；状态写作「符合（承载约定）」，不写无条件「符合」。
+4. **`mtls.mbt` 未覆盖 3 行**：`peer_cert_fingerprint` 的证书读取异常与证书为 `None`，属配置错误的防御臂；`read` 失败臂因 RST 不可稳定构造，按不可构造记录。
+5. **`tls_loopback.mbt` 未覆盖 6 行**：均为夹具构造失败时的 `panic()`，测试夹具故意不构造失败。
+6. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12；握手类用例以 `#cfg` 排除，Windows 只跑错误路径（GAP-2）。
+7. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`）。
+8. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装，非常量时间、无掩码防护、未过国密认证（GAP-20）。
+9. **发布**：`mooncakes` 上最新已发布版本为 **`0.15.0`**（2026-12-18）。复验二选一：`moon add walkzzz/gbz185.mbt@0.15.0`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 读 `latest_version` 与 `build_status`。本轮只增不改：`PublishRequest` / `PublishWarrant` / `request_warrant` 为新增，`publish`、`request_change` 只加了带缺省值的可选/必填参数，`require_warrant=false` 保留「提供方自行发布」原路径。
+10. **标准原文不随仓库分发**：`standard/` 为本地对照用 PDF/MD（`.gitignore` 已排除），文档只引用条款号与条款内容，评审可对照公开版原文核验。
 
 ---
 
@@ -122,9 +125,9 @@
 
 ```bash
 moon check --deny-warn --target all --warn-list +73   # 4.1 零警告
-moon test --target native                             # 4.2 471/471
-moon test --target native -p registry                 # 零、一 两节驳回意见闭环（发布 34 例 + 通配越权）
+moon test --target native                             # 4.2 487/487
+moon test --target native -p registry                 # 零、一 两节驳回意见闭环（发布 50 例 + 通配越权）
 moon test examples/sm2_assertion --target native      # 二、三 两节闭环（断言 → 会话门禁端到端）
 ```
 
-四条命令全绿，即可认为三次驳回的意见都已在库内闭环；其余数字（覆盖率/变异/许可/页面/文档治理）按第四节逐条复核。
+四条命令全绿，即可认为四次驳回的意见都已在库内闭环；其余数字（覆盖率/变异/许可/页面/文档治理）按第四节逐条复核。

@@ -1,10 +1,9 @@
-# GB/Z 185 七分部符合性对照（0.14.2）
+# GB/Z 185 七分部符合性对照（0.15.0）
 
-> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
-对照依据：`E:\fordeveco\forMoonbit\agentskills-runtime\docs\standard\aip\` 下的
-`GBZ+185.1-2026.md` … `GBZ+185.7-2026.md`（PDF 转换版，条款号与正文顺序一致）。
+对照依据：本地 `standard/aip/` 下的 `GBZ+185.1-2026.md` … `GBZ+185.7-2026.md`（PDF 转换版，条款号与正文顺序一致；标准文本不随仓库分发，评审可对照公开版原文）。
 
 状态口径：
 
@@ -96,18 +95,42 @@
 
 ## 4. GB/Z 185.4 智能体描述
 
-| 条款 | 要求 | 实现 | 状态 |
+0.15.0 起按原文 §5–§8 逐条重排。此前把 §7 a) 的「发布证书」与 §7 d) 的「发布成功响应」
+当成同一件事（用 `PublishReceipt` 顶替证书），属于改写条款而不是实现条款；本轮补上证书对象
+`PublishWarrant`、§7 c) 的附加信息 `PublishRequest`、§8 a) 的申请载荷与 §8 d) 的生效判据。
+
+| 条款 | 原文要求（要点） | 实现 | 状态 |
 | --- | --- | --- | --- |
 | §5 表 1（15 属性） | 必需 9 项：agentId/name/version/description/provider/capabilities/defaultInputTypes/defaultOutputTypes/skills | `capability.AgentDescription::from_json` 对必需项做缺失即错；可选项接受 `null` | 符合 |
+| §5 表 1 自定义数据类型（capabilities / accessMethod / servingArea / authentication） | 原文类型为「自定义数据类型」 | 以字符串（数组）承载其 JSON 文本，承载约定见本节注 1 | 符合（承载约定） |
 | §5 表 1 c) 缺省访问方法 = accessMethod 第 1 元素 | 应 | `default_access_method()`；空数组 → `None` | 符合 |
 | §5 表 2（8 属性） | 必需 6 项：skillId/skillName/skillDescription/tags/inputTypes/outputTypes | `AgentSkill::from_json` 严格校验，`examples`/`dependencies` 可选 | 符合 |
-| §6 描述注册（a–d） | 提交→验证身份→检查→返回结果 | `DescriptionPublisher::submit`（提交 + 表 1 必需属性检查 + 版本冲突判定）+ `verify`（身份与权限经 `PublisherGate` 注入，拒绝即 `Rejected`） | 符合 |
-| §7 描述发布（a–e） | a) 发布请求；b) 身份核验；c) 描述检查；d) 发布回执；e) 上线生效 | `registry/publication.mbt` 的 `PublishState` 态机：`submit → verify → publish`（产出 `PublishReceipt`）`→ activate`（到 `effective_at` 才 `Live`，旧版本 `Superseded` 且留痕）；回执含摘要、发布者、发布时刻、生效时刻、审计位次 | 符合 |
-| §8 描述变更 | 变更申请/审核/响应 | `request_change`（`ChangeKind` = Modify / Republish / Withdraw）→ `decide_change`（批准/拒绝，拒绝须给理由，已决策不可再决策）→ `apply_change`（`Withdraw` 类真正撤回描述；撤回失败则状态停在 `Approved`） | 符合 |
+| §6 a) 注册请求 | **宜**含注册对象（程序包/实例）、描述（符合第 5 章）、其他信息 | `DescriptionPublisher::submit` + `check_description` 覆盖描述与版本冲突；注册对象类型（程序包/实例）未建模 | 部分（a)1) 未内置） |
+| §6 b) 身份验证 | **应**验证提供方身份真实性，**宜**验证智能体身份，两路二选一 | `PublisherGate` 注入点承担判定；两路（委托验证方/自行验证）未在库内区分，由注入方选择 | 部分（两路未区分） |
+| §6 c) 检查与风险评估 | **应**检查注册信息，**宜**评估风险 | 检查在库内（表 1/表 2 必需项 + 版本冲突）；风险类别与判别留调用方（GAP-46） | 部分（风险侧未内置） |
+| §6 d) 结果响应 | 成功 / 失败 / 异常三路，失败宜附原因 | `PublishRejection` 19 个机器可判别原因（DESC-7001…7019） | 符合 |
+| §7 a) 发布证书 | **宜**申请证书；证书**应**能证明已注册信息完整性及发布者真实性；**宜**含公钥或摘要 | `request_warrant` 签发 `PublishWarrant`（urn/version/registeredDigest/publisher/issuer/issuedAt/keyDigest），只能对在途版本签发 | 符合 |
+| §7 b) 身份核验 + 已注册信息完整性、实时性 | **应** | `verify` 走 `PublisherGate`；`publish` 比对证书 `registeredDigest` 与在途摘要，不符即 `WarrantMismatch` | 符合 |
+| §7 c) 发布请求附加信息 | **可**索取六类：发布国家地区 / 开放测试 / 付费 / 权限说明 / 电子版权证书 / 其他 | `PublishRequest` 六字段随 `submit` 存证，可 JSON 往返，`Publication.request` 可读回 | 符合 |
+| §7 d) 审核请求与响应 | 通过 / 不通过 / 异常三路 | `publish` → `PublishReceipt`，拒绝走 `PublishRejection`；回执与证书是两个对象 | 符合 |
+| §7 e) 上线生效与发现 | **应**实施上线生效，生效后支持发现 | `activate` 到 `effective_at` 才进 live 槽位，旧版 `Superseded` 留痕；发现侧由 `live()` 暴露 | 符合 |
+| §8 a) 变更申请载荷 | **应**含第 6 章 a) 的信息；同时需发布的**应**含第 7 章 c) 的信息 | `ChangeRequest.registeredInfo` + `publishRequest`；空白注册信息 → `RegistrationInfoRequired` | 符合 |
+| §8 b) 审核变更请求 | **应** | `decide_change`（拒绝须给理由，已决策不可再决策） | 符合 |
+| §8 c) 返回变更结果 | 成功 / 失败 / 异常三路 | `ChangeState` 四态 + `apply_change` 的拒绝码 | 符合 |
+| §8 d) 新版本发现服务 | **宜** | `apply_change` 要求 live 已是新版本（Modify）或原版本仍在线（Republish），否则 `ChangeNotEffective` | 符合 |
+| §8 e) 提供方检查变更（可选） | 可 | `change(id)` / `changes()` | 符合 |
 
-> §7 d) 的「证书」在本库落为 `PublishReceipt`：`urn` + `version` + 描述摘要 + `issuer` + `publisher` + `publishedAt` + `effectiveAt` + `auditSeq`，可 JSON 往返、可转发。
-> 摘要算法（生产 SM3、测试确定性桩）经 `EventDigest` 注入，与 185.3 §7.2 c) 的审计链同一个注入点；发布/变更的每一次迁移都落进**同一条** `AuditChain`，`first_tampered` 一处判定即可覆盖身份变更与描述发布两类留痕。
-> 描述摘要的规范串由 `capability.canonical_description_text` 产出：字段长度前缀编码（避免 `["a|b"]` 与 `["a","b"]` 撞成同一摘要），声明顺序即语义。
+注 1（自定义数据类型承载约定）：原文把 `capabilities`、`accessMethod`、`servingArea`、
+`authentication` 定义为「自定义数据类型」，其余为字符串或字符串数组。本库在 sans-I/O、
+零第三方依赖的约束下，用字符串（数组）承载这些自定义类型的 JSON 文本，语义由调用方约定；
+同族实现（agentskills-runtime 把 `capabilities` 存为 JSON 文本、`skills` 存为 JSON 字符串）
+采用同一约定。表 1 的必填约束、缺省访问方法取值规则、描述规范串摘要均按原文执行。
+
+> 发布证书与发布回执的分工：证书（§7 a)）在发布前签发、用于证明「已注册信息未被替换 +
+> 发布者真实」，回执（§7 d)）在发布成功后产出、用于证明「这一刻确实发布了这个摘要」。
+> 两者都进同一条 `AuditChain`，`first_tampered` 一处判定覆盖两类留痕。
+> 描述摘要的规范串由 `capability.canonical_description_text` 产出：字段长度前缀编码
+> （避免 `["a|b"]` 与 `["a","b"]` 撞成同一摘要），声明顺序即语义。
 
 ---
 

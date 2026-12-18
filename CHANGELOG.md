@@ -1,3 +1,41 @@
+## [0.15.0] - 2026-12-18
+
+> 条款对齐版（**协议行为补齐**）：按 GB/Z 185.4 原文逐条复核后，补上 §7 a) 发布证书、
+> §7 b) 已注册信息完整性核对、§7 c) 发布请求附加信息、§8 a) 变更申请载荷、§8 d) 变更生效判据。
+> 起因：上一版把 §7 a) 的「发布证书」当成 §7 d) 的「发布回执」解释掉了——那不是措辞问题，是把条款换成了别的东西。
+
+### Added — 185.4 §7 a) 发布证书
+
+- `PublishWarrant`（`registry/publication.mbt`）：`urn / version / registeredDigest / publisher / issuer / issuedAt / keyDigest`，可 JSON 往返。
+- `DescriptionPublisher::request_warrant`：只能对在途版本（`Submitted`/`Checked`）签发；签发方为空 → `IdentityNotActive`；发布者与在途记录不符 → `NotAuthorized`；已发布后再签发 → `InvalidTransition(Published, Warrant)`。
+- `publish` 增 `warrant~` 参数：`require_warrant` 为真（默认）时缺证即 `WarrantRequired`；证书 urn/version 不符或 `registeredDigest` 与在途摘要不符 → `WarrantMismatch`；签发方非本管理方 → `WarrantIssuerMismatch`；证书发布者不符 → `NotAuthorized`。
+- `DescriptionPublisher::new(require_warrant~ = false)` 供原文允许的「提供方自行发布」路径；`warrant_required()` 暴露当前策略，`warrant_of(urn, version)` 供复核。
+
+### Added — 185.4 §7 c) 发布请求附加信息
+
+- `PublishRequest`：`regions / openBeta / paid / permissions / copyright / extra`（原文 c)1)–c)6) 六类），随 `submit(request~)` 存进 `Publication.request`，可 JSON 往返、可随记录整体读回。
+
+### Added — 185.4 §8 a) 变更申请载荷、§8 d) 生效判据
+
+- `ChangeRequest` 增 `registeredInfo`（第 6 章 a) 的注册信息）与 `publishRequest`（第 7 章 c) 的信息）；`request_change` 的 `registered_info~` 为必填，空白即 `RegistrationInfoRequired`。
+- `apply_change`：`Modify` 要求 live 槽位已是新版本、`Republish` 要求原版本仍在线，否则 `ChangeNotEffective` 且变更单停在 `Approved`——「审核通过」不再等于「已生效」。
+
+### Added — 观测与错误契约
+
+- 新增拒绝码 `DESC-7015`（RegistrationInfoRequired）/ `DESC-7016`（WarrantRequired）/ `DESC-7017`（WarrantMismatch）/ `DESC-7018`（WarrantIssuerMismatch）/ `DESC-7019`（ChangeNotEffective）。
+- `PublishAction` 增 `Warrant`；证书签发与其余迁移一样落进同一条 `AuditChain`，`first_tampered` 一处判定覆盖。
+- 测试：`registry/publication_test.mbt` 由 34 例增至 **50 例**（证书 8、附加信息 1、变更载荷与生效判据 4、审计与拒绝契约 3）；变异矩阵由 112 点增至 **118 点**（M113–M118），全 KILLED。native 由 471 增至 **487**，便携三目标由 417 增至 **433**，核心覆盖 **2955/2962 = 99.8%**（`registry/publication.mbt` 455/455）。
+
+### Fixed — 文档口径
+
+- `docs/standard-conformance.md` §4 按原文 §5–§8 重排为逐条对照（不再一行概括一段）；新增「自定义数据类型承载约定」注 1，状态标为「符合（承载约定）」而非无条件符合；§6 a)1)/b)/c) 如实标「部分」。
+- `docs/known-gaps.md`：GAP-45 收窄（只留传输/调度/策略三件），新增 GAP-47 登记承载约定。
+
+### Verified
+
+- `moon check --target all --warn-list +73 --deny-warn` 干净；`moon test --target native` 482/482；`js` / `wasm` / `wasm-gc` 各 428/428。
+- `moon run scripts/mutation_test.mbtx`：118 点全 KILLED。
+
 ## [0.14.2] - 2026-12-18
 
 > 证据补强版（**代码零改动**）：新增一条「发布物可用性」证据，并把 0.14.1 漏掉的测试口径数字改对。
