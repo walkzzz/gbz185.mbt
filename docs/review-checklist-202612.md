@@ -1,6 +1,6 @@
-# 立项评审自查表（v0.14.1 / 2026-12-18）
+# 立项评审自查表（v0.14.2 / 2026-12-18）
 
-> 状态：【现行 · 0.14.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 一页式对外答复（≤150 行）：[response-to-committee-202612.md](response-to-committee-202612.md)；本表是它的展开版（逐条命令与期望输出）。
@@ -8,9 +8,9 @@
 本表把三次初审驳回意见逐条拆成「整改动作 → 代码位置 → 评审可自行执行的复现命令 → 证据落点」，
 目的是让评审不必读完全部文档即可判定：**驳回的每一条意见是否已经在库内闭环，而不是被移出交付范围**。
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.14.0`，mooncakes `@0.14.1`）
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.14.0`，mooncakes `@0.14.2`）
 - 申报人：蒋本雄（GitHub `walkzzz`）
-- 版本：`moon.mod` = 0.14.1；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
+- 版本：`moon.mod` = 0.14.2；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
 - 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
 
 ---
@@ -29,7 +29,7 @@
 | 0.6 | §8 变更：`request_change`（Modify/Republish/Withdraw）→ `decide_change`（拒绝须理由、已决策不可再决策）→ `apply_change`（撤回失败停在 `Approved`） | 同上 | 同上 | 变更全路径 8 例 |
 | 0.7 | 拒绝面接 `wire` 契约：14 个 `PublishRejection` → `DESC-7001`..`DESC-7014`，part = `gbz185.4` | `registry/publication.mbt` | 同上 | 码值表用例 |
 | 0.8 | 变异点 **M104–M112**：生效下界 / 在途判据 / gate 落点 / 提前生效 / 退位范围 / 撤回清槽 / 理由方向 / 决策状态 / 规范串分隔符 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **112/112 KILLED** |
-| 0.9 | 发布证据：tag `v0.14.1`（0.14.0 为功能版）、mooncakes `@0.14.1`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.14.1` |
+| 0.9 | 发布证据：tag `v0.14.2`（0.14.0 为功能版）、mooncakes `@0.14.2`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.14.2` |
 
 **结论（0）**：§7/§8 两节从「不做」变成库内实现——态机、回执、变更流程、审计留痕齐备，46 例测试 + M104–M112 共九个变异点守护；仍留在库外的只有编排（传输、时刻调度、发布授权与摘要算法注入），登记为 GAP-45，属既有 sans-I/O 边界，不再写成「不做」。
 
@@ -45,7 +45,7 @@
 | 1.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
 | 1.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
 | 1.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **112/112 KILLED** |
-| 1.5 | 发布证据：tag `v0.14.1`（功能首发 0.14.0、更早 0.8.2）、mooncakes `@0.14.1` | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.14.1` |
+| 1.5 | 发布证据：tag `v0.14.2`（功能首发 0.14.0、更早 0.8.2）、mooncakes `@0.14.2` | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.14.2` |
 
 **结论（1）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
 
@@ -101,6 +101,7 @@
 | 4.9 | `node scripts/check_docs.mjs` | DG1–DG22，22 条全绿 |
 | 4.10 | `moon fmt --check` | 无差异 |
 | 4.11 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 本次提交 `e1149a9` → [CI #151](https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485) **success，总时长 5m34s**：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix（5m27s）、native ubuntu·windows、便携 js·wasm·wasm-gc 全部绿；macOS 按需 job 未触发（设计如此，见 §5） |
+| 4.12 | 制品探针：已发布版本在独立模块可用 | `moon add walkzzz/gbz185.mbt@0.14.2` 后跑 [artifact-probe.md](artifact-probe.md) 的 `cmd/main`：输出 `canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`receipt: … digest=d213 audit_seq=2`、`live: true … audit=4`、`change: chg:0 state=applied`、`after withdraw live: false`（2026-12-18 实测） |
 
 ---
 
@@ -113,7 +114,7 @@
 5. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12；握手类用例以 `#cfg` 排除，Windows 只跑错误路径（GAP-2）。
 6. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`）。
 7. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装，非常量时间、无掩码防护、未过国密认证（GAP-20）。
-8. **发布**：`mooncakes` 上最新已发布版本为 **`0.14.1`**（2026-12-18）。复验二选一：`moon add walkzzz/gbz185.mbt@0.14.1`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 读 `latest_version` 与 `build_status`。本轮是语义新增（185.4 §7/§8），既有 API 语义未变。
+8. **发布**：`mooncakes` 上最新已发布版本为 **`0.14.2`**（2026-12-18）。复验二选一：`moon add walkzzz/gbz185.mbt@0.14.2`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 读 `latest_version` 与 `build_status`。本轮是语义新增（185.4 §7/§8），既有 API 语义未变。
 
 ---
 

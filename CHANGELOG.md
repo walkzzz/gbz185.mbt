@@ -1,3 +1,24 @@
+## [0.14.2] - 2026-12-18
+
+> 证据补强版（**代码零改动**）：新增一条「发布物可用性」证据，并把 0.14.1 漏掉的测试口径数字改对。
+
+### Added — 制品探针 `docs/artifact-probe.md`
+
+- 从 mooncakes 拉 `walkzzz/gbz185.mbt@0.14.1`（升版后同源 0.14.2），在**独立模块**里只经公开 API 跑通 185.4 §7/§8：`submit → verify(gate) → publish → activate → withdraw` + §8 的 `request_change → decide_change → apply_change`。
+- 实测输出固定在文内：`canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`receipt: … digest=d213 audit_seq=2`、`live: true … audit=4`、`change: chg:0 state=applied`、`after withdraw live: false`。
+- 说明为什么探针不进仓库：它是独立模块，放进主模块会把嵌套 `moon.mod` 打进制品。
+
+### Fixed — 口径数字
+
+- `docs/TEST_REPORT.md` §1：便携目标写成「416/416」，实际 471 − 54 = **417/417**（js / wasm / wasm-gc 三目标 2026-12-18 实跑）。
+- `AGENTS.md`：形式化命令的仓库路径由旧机器路径改为 `/mnt/d/forMoonbit/gbz185.mbt`，并记上「29 goals proved / 1 of 1 packages proved」的实测结果。
+- `docs/response-to-committee-202612.md` §6 / §11、`docs/review-checklist-202612.md` 4.12：把制品探针列为独立证据行。
+
+### Verified
+
+- WSL 复跑 `moon prove`：**29 goals proved / 1 of 1 packages proved**（与 CI 结论一致）。
+- `moon fmt --check` 无差异；docs gate green（38 份文档 / 29 份活文档）；pages 163；licensing 27/27。
+
 ## [0.14.1] - 2026-12-18
 
 > 文档自洽版（**代码零改动**）：把三处「现行文档里还留着旧口径」的地方改掉，并给两份 0.7.3 快照加补注，避免评审按关键词搜到过期数字后判定材料自相矛盾。

@@ -46,7 +46,7 @@ node scripts/coverage.mjs --write-metrics # 把核心合计写回 docs/metrics.j
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：
 
 ```bash
-wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/gbz185.mbt && ~/.moon/bin/moon prove"
+wsl -e bash -c "cd /mnt/d/forMoonbit/gbz185.mbt && ~/.moon/bin/moon prove"   # 2026-12-18 实测：29 goals proved / 1 of 1 packages proved
 ```
 
 ## Mock Pattern

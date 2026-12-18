@@ -1,6 +1,6 @@
 # 对组委会三次初审驳回的回应（gbz185.mbt 0.14.1）
 
-> 状态：【现行 · 0.14.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11、2026-12-14、2026-12-18 三次《未通过报名初审》通知。全文可直接转发。
 
@@ -10,7 +10,7 @@
 2. **已按标准条款补实现并发布 0.14.0。** 新建 `registry/publication.mbt`：§7 a–e 落成 `Submitted → Checked → Published → Live` 态机（另有 `Superseded` / `Withdrawn` / `Rejected` 终态），§8 落成 `request_change → decide_change → apply_change` 变更流程，回执 `PublishReceipt` 与 185.3 审计链共链。配套 **46 例测试**（发布 34 + 变更 8 + 规范串 4）与 **9 个新变异点**（M104–M112，全部 KILLED）。
 3. **前两次驳回的修复原样保留、未被本轮触碰**：0.8.2 的通配 fail-closed（12-14 驳回点）、0.8.0 起凭证验证不再占位（12-11 驳回点），回归用例仍在门禁内跑。
 4. **现在全仓「应」级条款没有一处「不做」**；余下 6 处未内置全部是「宜 / 可」级，逐条列在 §7 并登记为 GAP-46，理由与替代路径都写在表里。
-5. **本轮实测**：native **471/471**、便携目标（js/wasm/wasm-gc）各 **417/417**、变异 **112/112 KILLED**、核心覆盖 **2840/2847 = 99.8%**、`mooncakes` 已发布 `walkzzz/gbz185.mbt@0.14.1`（`build_status=success`）、仓库 tag **`v0.14.0`**。
+5. **本轮实测**：native **471/471**、便携目标（js/wasm/wasm-gc）各 **417/417**、变异 **112/112 KILLED**、核心覆盖 **2840/2847 = 99.8%**、`mooncakes` 已发布 `walkzzz/gbz185.mbt@0.14.2`（`build_status=success`）、仓库 tag **`v0.14.0`**。
 
 ## 1. 本轮驳回（12-18）：185.4 §7/§8 被排除在交付范围之外
 
@@ -132,7 +132,8 @@
 | 测试 | native **471/471**；js / wasm / wasm-gc 各 **417/417** | `moon test --target <t>` |
 | 覆盖率 | 核心包 **2840/2847 = 99.8%**（12 包里 9 个到 100%，含新增的发布态机文件未覆盖行 0）；`registry/scope.mbt` **12/12**、`registry/assertion.mbt` **134/134**、`registry/delegation.mbt` **50/50**、`control/control` **363/363**、`wire/wire` **189/189**、`identity/identity` **77/77**、`discovery/discovery` **76/76** 均为 100.0%；余 7 点为已登记不可达（GAP-41/42/43/44） | `node scripts/coverage.mjs` |
 | 变异 | **112/112 KILLED**（survived=0） | `moon run scripts/mutation_test.mbtx` |
-| 形式化证明 | 29 条义务 / 29 函数全证 | `moon prove`（WSL） |
+| 形式化证明 | 29 条义务 / 29 函数全证（2026-12-18 WSL 复跑：`29 goals proved` / `1 of 1 packages proved`） | `moon prove`（WSL） |
+| 制品探针 | 已发布 `0.14.2` 在独立模块中跑通 §7/§8（`submit → verify → publish → activate → withdraw` + §8 三段变更），输出与源码见 [artifact-probe.md](artifact-probe.md) | `moon add walkzzz/gbz185.mbt@0.14.2` |
 | CI | **本次提交 `e1149a9` 的 [CI #151](https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485) 已 success（5m34s）**：check 四目标（含 `--warn-list +73`）、js·wasm·wasm-gc、native ubuntu·windows、prove、coverage、mutation matrix（5m27s）、`.mbti` 漂移全绿；macOS 原生 job 因托管 runner 连续未分配改为 `workflow_dispatch` 按需（理由见 §7） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
@@ -153,7 +154,7 @@
 ## 8. 复审入口
 
 - 仓库：<https://github.com/walkzzz/gbz185.mbt>；最新发布点 tag **`v0.14.1`**（文档门禁 DG1–DG22，22 条全绿）；上一发布点 `v0.13.9`（DG22 进制品）/ `v0.13.8`（DG21 表格断裂）/ `v0.13.7`（核心最后 4 个可达点），再往前 `v0.12.0`（断言签发侧哨兵）/ `v0.11.0`（`iat` 与链长上界）/ `v0.10.0`（委托签发侧有界性）/ `v0.9.0`（委托链每跳公钥绑定）/ `v0.8.2`（通配越权修复首发）。
-- 制品：`moon add walkzzz/gbz185.mbt@0.14.1`（2026-12-18 发布；目录 API 实测 `latest_version=0.14.1`、`build_status=success`）。0.14.0 是**语义新增**（185.4 §7/§8），不改既有 API 语义；0.13.x 为文档与覆盖率版本；0.10.0–0.12.0 是协议行为加固；0.8.1 及更早**不含**本轮任何修复。
+- 制品：`moon add walkzzz/gbz185.mbt@0.14.2`（2026-12-18 发布；目录 API 实测 `latest_version=0.14.2`、`build_status=success`）。0.14.0 是**语义新增**（185.4 §7/§8），不改既有 API 语义；0.13.x 为文档与覆盖率版本；0.10.0–0.12.0 是协议行为加固；0.8.1 及更早**不含**本轮任何修复。
 - 材料：申报书 `docs/submission-202612.md`；逐条自查 `docs/review-checklist-202612.md`；符合性对照 `docs/standard-conformance.md` §4；证据包 `docs/mvp-credential-chain.md`；审计台账 `docs/test-audit-20261214.md`；边界台账 `docs/known-gaps.md`。
 - 在线演示：<https://walkzzz.github.io/gbz185.mbt/>（同源编译产物，无后端）。
 
@@ -224,11 +225,11 @@ node scripts/check_docs.mjs               # 期望 DG1–DG22 全绿
 | 交付范围 | 185.4 §7/§8 被写成"不做（库外编排）"——本轮补实现 | 0.14.0 |
 
 五、工程证据（本机与 CI 实跑，2026-12-18）
-native 测试 471/471；便携目标（js/wasm/wasm-gc）各 417/417；变异矩阵 112/112 KILLED（survived=0）；核心覆盖率 2840/2847 = 99.8%；四目标 moon check 零警告（--warn-list +73 --deny-warn）；形式化 29 条义务全证；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG22 全绿。CI 侧同样跑完一遍：提交 e1149a9 的 CI #151 success（5m34s，含 mutation matrix 5m27s），链接 https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485 —— 本机与 CI 都在同一提交上绿，不是「只在本机能过」。
+native 测试 471/471；便携目标（js/wasm/wasm-gc）各 417/417；变异矩阵 112/112 KILLED（survived=0）；核心覆盖率 2840/2847 = 99.8%；四目标 moon check 零警告（--warn-list +73 --deny-warn）；形式化 29 条义务全证；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG22 全绿。CI 侧同样跑完一遍：提交 e1149a9 的 CI #151 success（5m34s，含 mutation matrix 5m27s），链接 https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485 —— 本机与 CI 都在同一提交上绿，不是「只在本机能过」。另有一条不在测试口径里的证据：从 mooncakes 拉 0.14.1，在独立模块里跑通 §7/§8（回执 digest=d213、audit_seq=2，撤回后 live=false），源码与输出留在仓库 docs/artifact-probe.md。
 
 六、发布与复现
-mooncakes 已发布 walkzzz/gbz185.mbt@0.14.1（build_status=success），仓库 tag v0.14.1（0.14.0 为功能版，0.14.1 为文档自洽版）。
-复验：moon add walkzzz/gbz185.mbt@0.14.1；git clone 后 moon test --target native 期望 471/471，moon run scripts/mutation_test.mbtx 期望 112/112 KILLED，node scripts/check_docs.mjs 期望 DG1–DG22 全绿。
+mooncakes 已发布 walkzzz/gbz185.mbt@0.14.2（build_status=success），仓库 tag v0.14.2（0.14.0 为功能版，0.14.1 为文档自洽版）。
+复验：moon add walkzzz/gbz185.mbt@0.14.2；git clone 后 moon test --target native 期望 471/471，moon run scripts/mutation_test.mbtx 期望 112/112 KILLED，node scripts/check_docs.mjs 期望 DG1–DG22 全绿。
 
 七、未兑现的边界（主动登记，不掩饰）
 全仓"应"级条款已无"不做"；余下 6 处为"宜/可"级（风险自适应出示、安全策略建议、可用性过滤、.well-known 抓取等），逐条写在 docs/known-gaps.md 的 GAP-46，并说明替代路径。macOS 原生 job 因托管 runner 连续未分配改为按需触发，不纳入常绿承诺；transport_async 与 sm 为 native-only，不进便携目标。

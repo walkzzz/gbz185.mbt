@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.14.1",
-  "published": "0.14.1",
+  "version": "0.14.2",
+  "published": "0.14.2",
   "date": "2026-12-18",
   "tests": {
     "native": 471,

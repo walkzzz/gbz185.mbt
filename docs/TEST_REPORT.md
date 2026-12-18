@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.14.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -94,11 +94,13 @@
 | 0.14.0 描述摘要规范串（可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与摘要、声明顺序敏感） | `capability/canonical_test.mbt` 新增 | 4 |
 **合计（native，实测）** | | **471 / 471 全绿**（2026-12-18） |
 
-js / wasm / wasm-gc：各 **416 / 416**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **417 / 417**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
 基准文件 `aip/aip_bench_test.mbt`（4 项）不计入 Total；`AipProtocol::invariant` 可执行不变量全周期保持。
+
+**制品探针（发布物可用性）**：还有一步不在 `moon test` 口径里——从 mooncakes 拉已发布版本，在独立模块里跑通 185.4 §7/§8（`submit → verify → publish → activate → withdraw`，外加 §8 的申请/决议/应用），实测输出与复现步骤见 [artifact-probe.md](artifact-probe.md)。它回答的不是「仓库能编译」，而是「`moon add` 之后能不能用」。
 
 ## 2. 覆盖率（native 插桩点口径）
 
