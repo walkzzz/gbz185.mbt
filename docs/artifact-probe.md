@@ -170,6 +170,8 @@ fn main {
 
 ## 3. 实测输出（2026-12-18，Windows / moon 0.1.20261126 / `--target native`）
 
+> 版本说明：首次实测在 `@0.14.1`；`@0.14.2`（仅文档与口径改动）用 `moon add --upgrade …@0.14.2` 复验，输出逐行一致——即下面这段不是某一次偶然跑出来的。
+
 ```text
 canonical: stable=true sensitive=true
 gate denies: urn:agent:probe
