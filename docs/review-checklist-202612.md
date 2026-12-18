@@ -100,7 +100,7 @@
 | 4.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 4.9 | `node scripts/check_docs.mjs` | DG1–DG22，22 条全绿 |
 | 4.10 | `moon fmt --check` | 无差异 |
-| 4.11 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 0.14.0 提交 → [run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain) **success**（10 绿 + macOS 按需 job skipped；0.9.2 的 check job 曾因 `+73` 未对齐而红，见审计 §15） |
+| 4.11 | CI：`.github/workflows/ci.yml` 10 项常规门禁 | 本次提交 `e1149a9` → [CI #151](https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485) **success，总时长 5m34s**：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix（5m27s）、native ubuntu·windows、便携 js·wasm·wasm-gc 全部绿；macOS 按需 job 未触发（设计如此，见 §5） |
 
 ---
 

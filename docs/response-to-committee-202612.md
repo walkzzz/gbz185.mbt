@@ -133,7 +133,7 @@
 | 覆盖率 | 核心包 **2840/2847 = 99.8%**（12 包里 9 个到 100%，含新增的发布态机文件未覆盖行 0）；`registry/scope.mbt` **12/12**、`registry/assertion.mbt` **134/134**、`registry/delegation.mbt` **50/50**、`control/control` **363/363**、`wire/wire` **189/189**、`identity/identity` **77/77**、`discovery/discovery` **76/76** 均为 100.0%；余 7 点为已登记不可达（GAP-41/42/43/44） | `node scripts/coverage.mjs` |
 | 变异 | **112/112 KILLED**（survived=0） | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | 29 条义务 / 29 函数全证 | `moon prove`（WSL） |
-| CI | 每次提交都跑 check 四目标（含 `--warn-list +73`）/ js·wasm·wasm-gc / native ubuntu·windows / prove / coverage / mutation / `.mbti` 漂移；macOS 原生 job 因托管 runner 连续未分配改为 `workflow_dispatch` 按需（理由见 §7） | GitHub Actions |
+| CI | **本次提交 `e1149a9` 的 [CI #151](https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485) 已 success（5m34s）**：check 四目标（含 `--warn-list +73`）、js·wasm·wasm-gc、native ubuntu·windows、prove、coverage、mutation matrix（5m27s）、`.mbti` 漂移全绿；macOS 原生 job 因托管 runner 连续未分配改为 `workflow_dispatch` 按需（理由见 §7） | GitHub Actions |
 | 许可与分发 | 27/27 PASS | `node scripts/check_licensing.mjs` |
 | 页面门禁 | 163 项 PASS | `node scripts/check_pages.mjs` |
 | 文档治理 | DG1–DG22，22 条全绿 | `node scripts/check_docs.mjs` |
@@ -224,7 +224,7 @@ node scripts/check_docs.mjs               # 期望 DG1–DG22 全绿
 | 交付范围 | 185.4 §7/§8 被写成"不做（库外编排）"——本轮补实现 | 0.14.0 |
 
 五、工程证据（本机与 CI 实跑，2026-12-18）
-native 测试 471/471；便携目标（js/wasm/wasm-gc）417/417；变异矩阵 112/112 KILLED（survived=0）；核心覆盖率 2840/2847 = 99.8%；四目标 moon check 零警告（--warn-list +73 --deny-warn）；形式化 29 条义务全证；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG22 全绿。
+native 测试 471/471；便携目标（js/wasm/wasm-gc）各 417/417；变异矩阵 112/112 KILLED（survived=0）；核心覆盖率 2840/2847 = 99.8%；四目标 moon check 零警告（--warn-list +73 --deny-warn）；形式化 29 条义务全证；许可检查 27/27；展示页自检 163 项通过；文档治理 DG1–DG22 全绿。CI 侧同样跑完一遍：提交 e1149a9 的 CI #151 success（5m34s，含 mutation matrix 5m27s），链接 https://github.com/walkzzz/gbz185.mbt/actions/runs/50223376485 —— 本机与 CI 都在同一提交上绿，不是「只在本机能过」。
 
 六、发布与复现
 mooncakes 已发布 walkzzz/gbz185.mbt@0.14.1（build_status=success），仓库 tag v0.14.1（0.14.0 为功能版，0.14.1 为文档自洽版）。
