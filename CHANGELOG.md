@@ -1,3 +1,47 @@
+## [0.14.0] - 2026-12-18
+
+> 语义新增版：把 GB/Z 185.4 §7（描述发布）与 §8（描述变更）从「不做（库外编排）」变成库内真实实现——落库态机、回执、变更流程与审计留痕，并配套 46 例测试与 9 个新变异点。不改既有 API 语义，只新增。
+
+### Added — 185.4 §7 描述发布（`registry/publication.mbt`）
+
+- 状态机 `PublishState { Submitted, Checked, Published, Live, Superseded, Withdrawn, Rejected }` + 动作 `PublishAction { Submit, Verify, Publish, Reject, Activate, Supersede, Withdraw }`：非法迁移一律返回 `PublishRejection`，不静默改状态。
+- `submit → verify(gate) → publish → activate` 四步：一次只允许一个在途版本；未生效时刻不许提前上线；同版本上线后不得重复发布；撤回后同版本不得复用。
+- `pub(open) trait PublisherGate { fn admit(Self, String, String) -> Result[Unit, PublishRejection] }`：谁能发布（身份 + 权限）由宿主注入，与 `CAIVerifier` 同一注入风格；库内不猜策略。
+- `PublishReceipt`（urn / version / digest / issuer / publisher / publishedAt / effectiveAt / auditSeq）可 JSON 往返，回执即证据：摘要 + 发布者 + 时刻 + 审计位次。
+- **在途与上线分槽**（`entries` vs `live_map`）：灰度期旧版本仍可发现，`activate` 换槽时若旧版不同则先落一条 `supersede` 审计再替换；`withdraw` 立即清空上线槽位（撤回即不可发现）。
+- 拒绝面 14 个变体 → `ProtocolError`（part `gbz185.4`，码 `DESC-7001`..`DESC-7014`），接 wire 统一错误契约。
+
+### Added — 185.4 §8 描述变更（同文件）
+
+- `ChangeKind { Modify, Republish, Withdraw }` + `ChangeState { Requested, Approved, Rejected, Applied }`：`request_change → decide_change → apply_change` 三段，决策后不可再决策；拒绝必须给理由（空白 → `ReasonRequired`）。
+- 撤回型变更走真实撤回（清槽 + 审计）；撤回失败时变更停在 `Approved`，不伪造成 `Applied`。
+- 变更序号 `change_seq` 与审计链共链（复用 185.3 的 `AuditChain`），审计正文前缀 `gbz185.4/publication@1|`。
+
+### Added — 描述摘要的规范串（`capability/capability.mbt`）
+
+- `canonical_description_text(desc)`：覆盖表 1 的 15 个属性 + 每条技能的 8 个属性，用**长度前缀编码**（`len:payload`）而不是裸分隔符——`["a|b"]` 与 `["a","b"]` 用 `|` 拼接会撞成同一摘要，长度前缀不会。
+- 可选字段用 `-`（None）/ `+`（Some）显式区分，缺失与空串不再等价；数组元素按声明顺序参与，顺序敏感写在 doc 里。
+- 摘要算法本身仍由调用方注入（`EventDigest`），库只给「同一声明 → 同一规范串」。
+
+### Tests
+
+- `registry/publication_test.mbt` **34 例**：四步正路、每条非法迁移、14 种拒绝的码值与 `part`、回执/发布/变更三类 JSON 往返与 `BadType`、审计整链校验、supersede 留痕、撤回与变更全路径、gate 拒绝与身份未激活。
+- `capability/canonical_test.mbt` **4 例**：可选字段缺失 vs 空串、数组边界歧义、长度前缀本身参与（拆段 vs 拼段、同长异内容）、技能字段与顺序敏感。
+- 合计 **native 471/471**、**js/wasm/wasm-gc 417/417**（差额 54 仍全部来自 native-only 包）。
+
+### Mutation
+
+- 新增 **M104–M112**（生效时刻下界、撤回后复用、gate 拒绝落点、提前生效、退位范围、撤回清槽、理由校验方向、决策状态对调、摘要漏字段），矩阵 103 → **112 点，112/112 KILLED**。
+
+### Coverage
+
+- 核心 12 包 **2840/2847 = 99.8%**（新增 `registry/publication.mbt` 未覆盖行 0、`capability` 122/122 = 100%）。
+
+### Governance
+
+- 版本位全仓对齐 0.14.0：`moon.mod`、`README.md` 徽章、`docs/index.html` 安装指令、`docs/metrics.json`（`version`/`published`/`date`/`tests`/`mutation`/`coverage`/`retired`）、活文档抬头 19 份。
+- `docs/standard-conformance.md` §4 三行从「部分 / 不做（库外编排）」改为「符合」，并补回执结构、摘要注入、长度前缀三段说明；编排边界登记为 GAP-45（传输、时刻调度、策略注入、回执非第三方时间戳）。
+- 回应信改为三次驳回结构（新增 §1 12-18 驳回与 a–e 映射），`docs/review-checklist-202612.md`、`docs/submission-202612.md` 同步到 0.14.0 口径。
 ## [0.13.9] - 2026-12-16
 
 > 纯文档与门禁版本，不改库行为、不改 API、不改测试数：把 DG22（页面自检项数）连同其口径修正同步进制品，并补掉「范围改了、条数没改」这一类文字漂移。

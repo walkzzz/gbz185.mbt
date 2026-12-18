@@ -287,3 +287,72 @@ pub extend AgentDescription with Eq::{equal, not_equal}
 
 ///|
 pub extend AgentDescription with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
+/// 长度前缀编码：`len:payload`。拼接多字段时用它而不是裸分隔符——
+/// `["a|b", "c"]` 与 `["a", "b|c"]` 用 `|` 拼出来完全相同，摘要就会把两份不同的描述认成一份。
+/// Length-prefixed encoding (`len:payload`): used instead of a bare separator because
+/// `["a|b","c"]` and `["a","b|c"]` concatenate identically with `|`, which would make two
+/// different descriptions share one digest.
+fn canonical_field(buf : StringBuilder, s : String) -> Unit {
+  buf.write_string(s.length().to_string())
+  buf.write_string(":")
+  buf.write_string(s)
+}
+
+///|
+fn canonical_array(buf : StringBuilder, items : Array[String]) -> Unit {
+  canonical_field(buf, items.length().to_string())
+  for item in items {
+    canonical_field(buf, item)
+  }
+}
+
+///|
+fn canonical_opt(buf : StringBuilder, s : String?) -> Unit {
+  match s {
+    None => canonical_field(buf, "-")
+    Some(v) => {
+      canonical_field(buf, "+")
+      canonical_field(buf, v)
+    }
+  }
+}
+
+///|
+/// 描述摘要的规范串（GB/Z 185.4 §7 d) 发布回执里的摘要来源）。
+/// 覆盖表 1 的 15 个属性与每条技能的 8 个属性，声明顺序即语义（同内容不同顺序视为不同描述）。
+/// 摘要算法本身不在此处：库只产出确定性规范串，`H(...)` 由接入方注入（生产用 SM3）。
+/// Canonical byte string of a description (source of the digest in the §7 d) publication
+/// receipt). Covers all 15 Table-1 attributes plus each skill's 8 attributes; declaration
+/// order is semantic. The hash itself is injected by the host (SM3 in production).
+pub fn canonical_description_text(desc : AgentDescription) -> String {
+  let buf = StringBuilder()
+  canonical_field(buf, "gbz185.4/description@1")
+  canonical_field(buf, desc.agent_id)
+  canonical_field(buf, desc.name)
+  canonical_opt(buf, desc.alias_name)
+  canonical_field(buf, desc.version)
+  canonical_field(buf, desc.description)
+  canonical_opt(buf, desc.icon_address)
+  canonical_field(buf, desc.provider)
+  canonical_opt(buf, desc.access_address)
+  canonical_array(buf, desc.access_method)
+  canonical_opt(buf, desc.serving_area)
+  canonical_opt(buf, desc.authentication)
+  canonical_array(buf, desc.capabilities)
+  canonical_array(buf, desc.default_input_types)
+  canonical_array(buf, desc.default_output_types)
+  canonical_field(buf, desc.skills.length().to_string())
+  for skill in desc.skills {
+    canonical_field(buf, skill.skill_id)
+    canonical_field(buf, skill.skill_name)
+    canonical_field(buf, skill.skill_description)
+    canonical_array(buf, skill.tags)
+    canonical_array(buf, skill.examples)
+    canonical_array(buf, skill.input_types)
+    canonical_array(buf, skill.output_types)
+    canonical_array(buf, skill.dependencies)
+  }
+  buf.to_string()
+}

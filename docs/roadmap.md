@@ -1,9 +1,23 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.13.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
+
+## 0.14.0 — 185.4 §7/§8 不再是「不做」：把描述发布与变更做进库（2026-12-18）
+
+第三次驳回指的不是代码缺陷，而是**交付范围声明**：`docs/standard-conformance.md` 把 185.4 §7 描述发布、§8 描述变更写成「不做（库外编排）」，等于宣称七部分协议栈里有两节必要行为不在交付内。声明层面无法靠改写措辞解决——要么真的做，要么承认不完整。
+
+于是本轮补实现（新增，不改既有语义）：
+
+- **发布态机**：`Submitted → Checked → Published → Live`，另有 `Superseded / Withdrawn / Rejected` 终态；`submit / verify(gate) / publish / activate / withdraw` 五步，非法迁移逐条拒绝（14 个 `PublishRejection` 变体 → `DESC-7001..7014`）。
+- **在途与上线分槽**：`entries`（在途）与 `live_map`（上线）分开，灰度期旧版仍可发现；`activate` 换槽先落 `supersede` 审计；`withdraw` 清空上线槽位——撤回即不可发现。
+- **回执**：`PublishReceipt` 记录 urn / version / digest / issuer / publisher / publishedAt / effectiveAt / auditSeq，可 JSON 往返，能作为「谁在何时发布了什么摘要」的证据。
+- **变更流程**：`request_change → decide_change → apply_change`，拒绝须给理由、决策后不可再决策、撤回型变更走真实撤回（失败则停在 `Approved`，不伪造 `Applied`）。
+- **规范串**：`canonical_description_text` 用长度前缀编码覆盖表 1 的 15 属性 + 技能 8 属性，缺失与空串不等价、`["a|b"]` 与 `["a","b"]` 不再撞摘要；摘要算法仍由宿主注入。
+
+配套 46 例测试（发布 34 + 变更 8 + 规范串 4）、变异 M104–M112、`registry/publication.mbt` 覆盖率 100%；编排边界（传输、时刻调度、发布授权、摘要算法、回执非第三方时间戳）登记为 GAP-45，不再写成「不做」。
 
 ## 0.10.0 — 协议语义：委托签发侧的边界（2026-12-15）
 ## 0.11.0 — 时间窗口的另一向 + 链的资源上界（2026-12-15）
@@ -32,7 +46,7 @@ DG22（页面自检项数）由协作者提交进仓库，但两笔提交都写�
 3. `wire` 的 `json_optional_string` 只测了 null 与缺键，没测非对象负载：它必须报 `BadType(...,"object")`，否则类型错误会被说成「字段缺失」，返回一个看着合法的 `None`。
 4. `identity` 的 `aic_parse` 尾点判定写的是「点数 == 段数」——只有在 `split` 丢弃尾部空段的实现下才成立。这条在当前工具链上永远不触发（所以是 0 覆盖），但删掉它就等于赌上游 `split` 的行为。改成 `rest.has_suffix(".")` 直陈语义，删掉点数计数循环，用例可直接钉住。
 
-结果：`control`/`wire`/`identity`/`discovery` 四包全部 **100.0%**，核心 **2456/2463 = 99.7%**；12 包里 8 个到 100%，余 7 点全部是已登记不可达（`registry` 3、`tooling` 2、`sm` 1、`signer` 1）。`signer` 那 1 点本轮新登记为 **GAP-44**：`verify_claims` 是 trait 的 `Bool` 契约，不能为了覆盖率改成 `raise`。
+结果：`control`/`wire`/`identity`/`discovery` 四包全部 **100.0%**，核心 **2456/2463 = 99.7%**；12 包里 8 个到 100%，余 7 点全部是已登记不可达（`registry` 3、`tooling` 2、`sm` 1、`signer` 1）。`signer` 那 1 点本轮新登记为 **GAP-44**：`verify_claims` 是 trait 的 `Bool` 契约，不能为了覆盖率改成 `raise`。 <!-- metrics:history 0.13.7 -->
 
 ## 0.13.6 — AIP 域：三处死代码与一处不该有的 panic（2026-12-16）
 

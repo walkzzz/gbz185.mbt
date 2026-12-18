@@ -4,6 +4,7 @@ package "walkzzz/gbz185.mbt/registry"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "walkzzz/gbz185.mbt/capability",
   "walkzzz/gbz185.mbt/discovery",
   "walkzzz/gbz185.mbt/identity",
   "walkzzz/gbz185.mbt/wire",
@@ -13,6 +14,8 @@ import {
 pub fn audit_genesis() -> String
 
 pub let challenge_prefix : String
+
+pub fn check_description(@capability.AgentDescription) -> Result[Unit, PublishRejection]
 
 pub fn issue_delegation(String, String, Array[String], &AssertionSigner, now~ : Int64, ttl? : Int64) -> DelegationLink
 
@@ -124,6 +127,37 @@ pub(all) enum ChallengeRejection {
   ChallengeSessionMismatch
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum ChangeKind {
+  Modify
+  Republish
+  Withdraw
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeRequest {
+  id : String
+  urn : String
+  base_version : String
+  kind : ChangeKind
+  summary : String
+  requester : String
+  submitted_at : Int64
+  state : ChangeState
+  decided_at : Int64?
+  decision_reason : String
+}
+pub fn ChangeRequest::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn ChangeRequest::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ChangeState {
+  Requested
+  Approved
+  Rejected
+  Applied
+}
+
 pub(all) struct CredentialVerdict {
   // private fields
 }
@@ -153,6 +187,101 @@ pub(all) enum DelegationRejection {
   UnknownDelegator
   DelegationNotYetValid
   ChainTooLong
+}
+
+pub struct DescriptionPublisher {
+  // private fields
+}
+pub fn DescriptionPublisher::activate(Self, &EventDigest, urn~ : String, now~ : Int64) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::apply_change(Self, &EventDigest, id~ : String, now~ : Int64) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::audit_entries(Self) -> Array[AuditEntry]
+pub fn DescriptionPublisher::audit_head(Self) -> String
+pub fn DescriptionPublisher::audit_intact(Self, &EventDigest) -> Bool
+pub fn DescriptionPublisher::change(Self, String) -> ChangeRequest?
+pub fn DescriptionPublisher::changes(Self) -> Array[ChangeRequest]
+pub fn DescriptionPublisher::decide_change(Self, &EventDigest, id~ : String, approve~ : Bool, now~ : Int64, reason? : String) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::entry(Self, String) -> Publication?
+pub fn DescriptionPublisher::issuer(Self) -> String
+pub fn DescriptionPublisher::live(Self, String) -> Publication?
+pub fn DescriptionPublisher::new(issuer? : String) -> Self
+pub fn DescriptionPublisher::publish(Self, &EventDigest, urn~ : String, version~ : String, now~ : Int64) -> Result[PublishReceipt, PublishRejection]
+pub fn DescriptionPublisher::receipt_count(Self) -> Int32
+pub fn DescriptionPublisher::request_change(Self, &EventDigest, urn~ : String, kind~ : ChangeKind, summary~ : String, requester~ : String, now~ : Int64) -> Result[String, PublishRejection]
+pub fn DescriptionPublisher::submit(Self, &EventDigest, desc~ : @capability.AgentDescription, publisher~ : String, now~ : Int64, effective_at~ : Int64) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::verify(Self, &EventDigest, &PublisherGate, urn~ : String, version~ : String, now~ : Int64) -> Result[Unit, PublishRejection]
+pub fn DescriptionPublisher::withdraw(Self, &EventDigest, urn~ : String, now~ : Int64, reason~ : String) -> Result[Unit, PublishRejection]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Publication {
+  urn : String
+  version : String
+  digest : String
+  publisher : String
+  state : PublishState
+  submitted_at : Int64
+  effective_at : Int64
+  published_at : Int64?
+  receipt_seq : Int32
+}
+pub fn Publication::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn Publication::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PublishAction {
+  Submit
+  Verify
+  Publish
+  Reject
+  Activate
+  Supersede
+  Withdraw
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublishReceipt {
+  urn : String
+  version : String
+  digest : String
+  issuer : String
+  publisher : String
+  published_at : Int64
+  effective_at : Int64
+  audit_seq : Int32
+}
+pub fn PublishReceipt::from_json(@json.Json) -> Self raise @wire.JsonWireError
+pub fn PublishReceipt::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PublishRejection {
+  IdentityNotActive(String)
+  NotAuthorized(String, String)
+  DescriptionIncomplete(String)
+  DuplicateVersion(String, String)
+  SameAsLiveVersion(String, String)
+  InvalidEffectiveTime(Int64, Int64)
+  VersionMismatch(String, String)
+  UnknownPublication(String)
+  UnknownChange(String)
+  InvalidTransition(PublishState, PublishAction)
+  NotYetEffective(Int64)
+  ReasonRequired
+  ChangeNotApproved(String)
+  AlreadyDecided(String)
+}
+pub fn PublishRejection::output(Self, &Logger) -> Unit
+pub fn PublishRejection::to_string(Self) -> String
+pub impl Show for PublishRejection
+pub impl @wire.ProtocolError for PublishRejection
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PublishState {
+  Submitted
+  Checked
+  Published
+  Live
+  Superseded
+  Withdrawn
+  Rejected
 }
 
 #derive(Eq, @debug.Debug)
@@ -230,4 +359,8 @@ pub(open) trait DelegationKeyRing {
 
 pub(open) trait EventDigest {
   fn digest(Self, String) -> String
+}
+
+pub(open) trait PublisherGate {
+  fn admit(Self, String, String) -> Result[Unit, PublishRejection]
 }

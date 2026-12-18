@@ -733,8 +733,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M102",
     file: "sm/sm2.mbt",
-    old_sub: "guard k.length() == 32 else { raise InvalidKey(\"rand must return 32 bytes\") }",
-    new_sub: "guard k.length() != 0 else { raise InvalidKey(\"rand must return 32 bytes\") }",
+    old_sub: "    guard k.length() == 32 else {\n      raise InvalidKey(\"rand must return 32 bytes\")\n    }",
+    new_sub: "    guard k.length() != 0 else {\n      raise InvalidKey(\"rand must return 32 bytes\")\n    }",
     desc: "nonce shape guard relaxed to non-empty (31-byte nonce reaches the primitive)",
   },
   {
@@ -743,6 +743,69 @@ let mutations : Array[Mutation] = [
     old_sub: "if bytes_nonzero(k) && bytes_lt(k, sm2_k_max) {",
     new_sub: "if bytes_lt(k, sm2_k_max) {",
     desc: "zero nonce no longer redrawn (all-zero k handed to the primitive)",
+  },
+  {
+    id: "M104",
+    file: "registry/publication.mbt",
+    old_sub: "if effective_at < now {",
+    new_sub: "if effective_at < now - 1L {",
+    desc: "publish effective-time lower bound loosened (a past effective time is accepted)",
+  },
+  {
+    id: "M105",
+    file: "registry/publication.mbt",
+    old_sub: "          if prev.version == version {",
+    new_sub: "          if false {",
+    desc: "withdrawn version silently reusable (duplicate check disabled outside the in-flight arm)",
+  },
+  {
+    id: "M106",
+    file: "registry/publication.mbt",
+    old_sub: "      current = { ..current, state: Rejected, }",
+    new_sub: "      current = { ..current, state: Checked, }",
+    desc: "gate rejection lands in Checked instead of Rejected (denied publisher continues)",
+  },
+  {
+    id: "M107",
+    file: "registry/publication.mbt",
+    old_sub: "if now < current.effective_at {",
+    new_sub: "if now < current.effective_at - 1L {",
+    desc: "activation allowed slightly before the effective instant",
+  },
+  {
+    id: "M108",
+    file: "registry/publication.mbt",
+    old_sub: "if old.version != current.version {",
+    new_sub: "if old.version == current.version {",
+    desc: "supersede audited only for the same version (the old live steps down silently)",
+  },
+  {
+    id: "M109",
+    file: "registry/publication.mbt",
+    old_sub: "let _ = self.live_map.remove(urn)",
+    new_sub: "let _ = self.live_map.get(urn)",
+    desc: "withdrawal leaves the live slot intact (still discoverable)",
+  },
+  {
+    id: "M110",
+    file: "registry/publication.mbt",
+    old_sub: "  if !approve && is_blank(reason) {",
+    new_sub: "  if approve && is_blank(reason) {",
+    desc: "reason required on approval instead of on rejection",
+  },
+  {
+    id: "M111",
+    file: "registry/publication.mbt",
+    old_sub: "    state: if approve {\n      Approved\n    } else {\n      Rejected\n    },",
+    new_sub: "    state: if approve {\n      Rejected\n    } else {\n      Approved\n    },",
+    desc: "change decision states swapped",
+  },
+  {
+    id: "M112",
+    file: "capability/capability.mbt",
+    old_sub: "  canonical_array(buf, desc.capabilities)\n",
+    new_sub: "",
+    desc: "canonical text omits the capabilities field (declared capabilities never reach the digest)",
   },
 ]
 
@@ -790,7 +853,7 @@ async fn main {
     "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
     "sm/errors.mbt", "registry/audit.mbt", "registry/delegation.mbt", "registry/scope.mbt",
     "registry/challenge.mbt", "tooling/toolcall.mbt", "wire/helpers.mbt",
-    "signer/sm2_signer.mbt",
+    "signer/sm2_signer.mbt", "registry/publication.mbt",
   ]
   let sources : Map[String, String] = Map([])
   for f in files {

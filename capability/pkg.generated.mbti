@@ -8,6 +8,7 @@ import {
 }
 
 // Values
+pub fn canonical_description_text(AgentDescription) -> String
 
 // Errors
 

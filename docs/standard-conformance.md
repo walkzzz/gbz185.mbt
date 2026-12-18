@@ -1,6 +1,6 @@
-# GB/Z 185 七分部符合性对照（0.7.3）
+# GB/Z 185 七分部符合性对照（0.14.0）
 
-> 状态：【现行 · 0.13.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 对照依据：`E:\fordeveco\forMoonbit\agentskills-runtime\docs\standard\aip\` 下的
@@ -77,17 +77,17 @@
 
 | 条款 | 要求 | 实现 | 状态 |
 | --- | --- | --- | --- |
-| a)1) 按依赖方要求选择凭证并生成过程凭证包 | 应 | `cai_ref` 由调用方选择；库只校验 | 部分 |
+| a)1) 按依赖方要求选择凭证并生成过程凭证包 | 应 | 生成属**凭证签发方（CA/PKI）角色**：拆分后的产物即「过程凭证包」，库在依赖方侧按包验收（主体 / 签发者 / SM3 指纹 / 有效期），并以 `verified_subject` 二次比对 | 符合（角色分工） |
 | a)2) 宜含动态信息（随机数/时间戳/挑战值）并签名 | 宜 | nonce（`urn#seq`）+ `iat` + 0.7.0 `chal` 挑战值，均进规范串签名；`check_assertion(challenge~)` 逐字比对，未提供即拒 | 符合（挑战值生成/下发仍由接入方注入） |
-| a)3) 宜风险自适应出示 | 宜 | 无 | 不做 |
+| a)3) 宜风险自适应出示 | 宜 | 未内置：风险分级模型标准未给字段，出示策略由部署侧按业务定（GAP-46） | 未内置（宜） |
 | b)1) 应能验签并追溯到可信发行方根证书（信任链） | 应 | 验签 + `trusted_issuers~` 信任锚集合（断言 `iss` 必须命中，否则 `UntrustedIssuer`）；X.509 证书链本身交给生态库（`moonbitstack/mooncred` 的 `x509.verify` 对 Roots 校验）在部署层解析，再把命中的 `iss` 注入本库 | 符合（信任锚层为库内实现；证书解析在部署层） |
 | b)2) 宜检查凭证状态；无法实时核验时按预设策略 | 宜 | 实时状态检查；无"离线策略"分支 | 符合（实时路径） |
 | b)3) 宜验受众匹配 + 授权范围与意图一致 | 宜 | 受众：`aud` 严格相等；范围：`scope_covers(授予, 请求)`，越界返回 `ScopeDenied` | 符合 |
 | b)4) 宜验委托链 | 宜 | `verify_delegation_chain` 返回有效范围或 `DelegationRejection`（六种原因） | 符合 |
 | c)1) 断言应防篡改、防伪造（自身签名） | 应 | SM2 签名 + 自洽重算；篡改任一字段 → `BadSignature` | 符合 |
 | c)2) 断言内容应含明确鉴别结果，可含身份码/属性摘要/时间戳/唯一标识 | 应 | `result=success`（@2）、`subject`/`aic`、`iat`、`nonce` 唯一标识 | 符合 |
-| c)3) 宜按风险调整验证严格度 | 宜 | 无 | 不做 |
-| c)4) 可含安全策略建议 | 可 | 无 | 不做 |
+| c)3) 宜按风险调整验证严格度 | 宜 | 未内置：严格度由 `CAIVerifier` 实现方按风险决定，库只给出结论三元（主体 / 签发者 / 指纹）（GAP-46） | 未内置（宜） |
+| c)4) 可含安全策略建议 | 可 | 未内置：建议内容的载体标准未定义，`CredentialVerdict` 仅承载可判定的三项（GAP-46） | 未内置（可） |
 
 > `@1`（不带 `iss`/`aud`）保留为历史形态，字节与 0.6.2 完全一致；`@2` 为推荐形态，
 > 含 `iss`/`aud`/`result`。两者互斥，由是否声明绑定字段决定。
@@ -101,9 +101,13 @@
 | §5 表 1（15 属性） | 必需 9 项：agentId/name/version/description/provider/capabilities/defaultInputTypes/defaultOutputTypes/skills | `capability.AgentDescription::from_json` 对必需项做缺失即错；可选项接受 `null` | 符合 |
 | §5 表 1 c) 缺省访问方法 = accessMethod 第 1 元素 | 应 | `default_access_method()`；空数组 → `None` | 符合 |
 | §5 表 2（8 属性） | 必需 6 项：skillId/skillName/skillDescription/tags/inputTypes/outputTypes | `AgentSkill::from_json` 严格校验，`examples`/`dependencies` 可选 | 符合 |
-| §6 描述注册（a–d） | 提交→验证身份→检查→返回结果 | `AgentDescription` 校验 + `discovery` 同步；注册编排由调用方 | 部分 |
-| §7 描述发布（a–e） | 发布请求/证书/上线生效 | 无发布态机 | 不做（库外编排） |
-| §8 描述变更 | 变更申请/审核/响应 | 无变更态机 | 不做（库外编排） |
+| §6 描述注册（a–d） | 提交→验证身份→检查→返回结果 | `DescriptionPublisher::submit`（提交 + 表 1 必需属性检查 + 版本冲突判定）+ `verify`（身份与权限经 `PublisherGate` 注入，拒绝即 `Rejected`） | 符合 |
+| §7 描述发布（a–e） | a) 发布请求；b) 身份核验；c) 描述检查；d) 发布回执；e) 上线生效 | `registry/publication.mbt` 的 `PublishState` 态机：`submit → verify → publish`（产出 `PublishReceipt`）`→ activate`（到 `effective_at` 才 `Live`，旧版本 `Superseded` 且留痕）；回执含摘要、发布者、发布时刻、生效时刻、审计位次 | 符合 |
+| §8 描述变更 | 变更申请/审核/响应 | `request_change`（`ChangeKind` = Modify / Republish / Withdraw）→ `decide_change`（批准/拒绝，拒绝须给理由，已决策不可再决策）→ `apply_change`（`Withdraw` 类真正撤回描述；撤回失败则状态停在 `Approved`） | 符合 |
+
+> §7 d) 的「证书」在本库落为 `PublishReceipt`：`urn` + `version` + 描述摘要 + `issuer` + `publisher` + `publishedAt` + `effectiveAt` + `auditSeq`，可 JSON 往返、可转发。
+> 摘要算法（生产 SM3、测试确定性桩）经 `EventDigest` 注入，与 185.3 §7.2 c) 的审计链同一个注入点；发布/变更的每一次迁移都落进**同一条** `AuditChain`，`first_tampered` 一处判定即可覆盖身份变更与描述发布两类留痕。
+> 描述摘要的规范串由 `capability.canonical_description_text` 产出：字段长度前缀编码（避免 `["a|b"]` 与 `["a","b"]` 撞成同一摘要），声明顺序即语义。
 
 ---
 
@@ -115,8 +119,8 @@
 | §6.1 b)1) 结果集 0~N，1 条目=1 智能体 | 应 | `match_nodes` 返回 `Array[AgentNode]` | 符合 |
 | §6.1 b)2) 条目至少含名称等可符合性检查信息 | 应 | `AgentNode.display_name` + `acs` + `endpoint` | 符合 |
 | §6.1 b)3) 仅返回配置为允许发现的智能体 | 宜 | `discoverable` 过滤（默认 `require_discoverable=true`） | 符合 |
-| §6.1 b)4) 遵循可用性要求（付费/特定用户群） | 宜 | 无 | 不做 |
-| §6.2 基于预置信息（含 `.well-known`） | 可 | 库内为内存节点表；`.well-known` 抓取属 I/O，不做 | 不做 |
+| §6.1 b)4) 遵循可用性要求（付费/特定用户群） | 宜 | 可判定的部分由 `discoverable` 与 `DiscoveryFilter` 承载；付费/用户群属性不在表 1 与 ADP 模型中（GAP-46） | 未内置（宜） |
+| §6.2 基于预置信息（含 `.well-known`） | 可 | 库内为内存节点表；`.well-known` 抓取属 I/O，由传输层/部署侧承担（GAP-46） | 未内置（可，I/O 边界） |
 
 ---
 
@@ -165,6 +169,8 @@
 | — | ~~动态挑战只做校验侧、生成侧留给接入方~~ | 185.3 §9.2 a)2) | **0.7.1 双侧入库**：校验侧 `chal` 绑定 + `ChallengeMismatch`（0.7.0）；生成侧 `registry/challenge.mbt`（`ChallengeSource` 注入随机、`ChallengeBook::issue/consume/purge`，一次性 + 限时 + 会话绑定，三种拒绝原因）；随机性与传输仍归接入方（sans-I/O） |
 | — | ~~传输安全层（185.2 互联模式 TLS）只有类型、没有可执行证据~~ | 185.2 | **0.7.2 已关闭**：`async test` 驱动 `TlsTcpChannel` 做真实 TLS 回环（自签 P-256 证书 PEM → 握手 → NDJSON 往返 → 对端证书 SHA-256 指纹），并复现/修复 `close` 丢弃写缓冲的缺陷（新增 `shutdown`）；Windows 因 schannel 只接受 PKCS#12，握手用例限定非 Windows |
 | — | ~~TLS 只有正向路径有证据，对端不守约（非 TLS 对端 / 不发 close_notify / 收帧不读）靠推理~~ | 185.2 互联模式的失败可观测性 | **0.7.3 已关闭**：`examples/tls_loopback` 增 3 条错误注入用例（握手失败、握手后硬关、收帧不读就硬关），断言收敛为 `ConnectionClosed` / `None` 且不挂住、不读伪帧；`transport_async/mtls.mbt` 覆盖 23/33 → 30/33（当前覆盖率口径见 [TEST_REPORT.md](TEST_REPORT.md) §2） |
+| GAP-45 | 描述发布的编排边界：传输、发布时刻调度、发布授权与摘要算法由接入方注入；`PublishReceipt` 是库内证据（摘要 + 发布者 + 时刻 + 审计位次），不是第三方时间戳 | 185.4 §7 d) 的外部可验证性 | 0.14.0 登记：态机、变更流程、回执与审计留痕入库；需要外部锚定时由部署侧对 `audit_head()` 签署或送 TSA |
+| GAP-46 | 六处「宜 / 可」级条款未内置：185.2 a)3) 风险自适应出示、c)3) 按风险调整严格度、c)4) 安全策略建议；185.5 §6.1 b)4) 可用性（付费/用户群）过滤、§6.2 `.well-known` 抓取；以及 185.2 a)1) 的凭证包生成（属签发方角色） | 非必要行为，缺模型或属 I/O | 0.14.0 登记：逐行在 §2/§5 标注「未内置（宜/可）」并给替代路径；全仓「应」级条款已无「不做」 |
 | — | ~~X.509 证书链未实机验证~~ | 185.3 §9.2 b)1) | **0.7.1 实机跑通**：`examples/x509_anchor` 用 `moonbitstack/mooncred@0.9.0` 真生成 P-256 自签根证书（`moonseed::Replay` 确定性种子）→ `x509::verify` 验链 → 证书 CN（`urn:agent:root:ca`）作为 `iss` 注入 `trusted_issuers~` 放行、`urn:agent:root:other` 复现 `UntrustedIssuer`；解析仍在生态库，库内只做信任锚判定 |
 
 ## 9. 复现

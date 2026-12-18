@@ -67,4 +67,4 @@ wsl -e bash -c "cd /mnt/e/AA_WP/forMoonHankson/gbz185.mbt && ~/.moon/bin/moon pr
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（ull_summary），排除 transport_async/playground/examples；数字只改 docs/metrics.json，其余文档引用它，由 check_docs.mjs 校验（DG2–DG5）。
 - 文档状态：docs/ 每份文档前 10 行必须有 > 状态：【现行|快照 · 版本】｜责任：…；历史数字行加 <!-- metrics:history 版本 -->；新增文档须登记进 docs/README.md（DG7/DG8）。
-- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 103 个变异点全部有对应断言）。
+- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 112 个变异点全部有对应断言）。

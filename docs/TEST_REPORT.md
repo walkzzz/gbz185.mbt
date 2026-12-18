@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.13.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -89,9 +89,12 @@
 | 0.13.7 AIC 尾点（`...478BDF.` 必须拒；去掉尾点的同一串合法） | `identity/identity_test.mbt` 增补 | 1 |
 | 0.13.7 可选字符串助手对非对象（必须 `BadType(...,"object")`，对象缺键才是 `None`） | `wire/wire_errors_test.mbt` 增补 | 1 |
 | 0.13.7 发现过滤器子串语义（有描述但不含词 → `false`；换命中词 → `true`） | `discovery/discovery_filter_test.mbt` 增补 | 1 |
-**合计（native，实测）** | | **433 / 433 全绿**（2026-12-16） |
+| 0.14.0 描述发布态机（185.4 §7 a–e：提交/核验/回执/生效/退位；每条非法迁移、每种拒绝原因、回执 JSON、摘要由注入算法决定、撤回即不可发现） | `registry/publication_test.mbt` 新增 | 34 |
+| 0.14.0 描述变更流程（185.4 §8：申请→审核→回应；拒绝须给理由、已决策不可再决策、撤回型变更真正撤回、撤回失败状态停在 Approved） | `registry/publication_test.mbt` 新增 | 8 |
+| 0.14.0 描述摘要规范串（可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与摘要、声明顺序敏感） | `capability/canonical_test.mbt` 新增 | 4 |
+**合计（native，实测）** | | **471 / 471 全绿**（2026-12-18） |
 
-js / wasm / wasm-gc：各 **366 / 366**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **416 / 416**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -151,7 +154,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（103 点，全部 KILLED）
+## 3. 变异测试（112 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -258,9 +261,18 @@ moon coverage report -f full_summary
 | M101 | nonce 重抽预算砍到 1 次（一次熵源抖动即签名失败） | sm | KILLED |
 | M102 | nonce 形状守卫放宽成「非空」（31 字节 nonce 直达底层） | sm | KILLED |
 | M103 | 去掉非零 nonce 的重抽判据（全零 k 交给底层） | sm | KILLED |
+| M104 | 发布生效时刻下界放宽（过去的时刻也被接受） | registry/publication | KILLED |
+| M105 | 撤回后复用同版本不再被拦（非在途臂的重复版本判定被短路） | registry/publication | KILLED |
+| M106 | gate 拒绝落进 Checked（被拒的发布者还能继续） | registry/publication | KILLED |
+| M107 | 上线允许早于生效时刻 | registry/publication | KILLED |
+| M108 | 只在同版本时留「旧版退位」（旧版静默消失） | registry/publication | KILLED |
+| M109 | 撤回不清空上线槽位（撤了还能被发现） | registry/publication | KILLED |
+| M110 | 理由校验挂到「批准」而不是「拒绝」 | registry/publication | KILLED |
+| M111 | 变更决策的两种状态对调 | registry/publication | KILLED |
+| M112 | 规范串漏掉 capabilities 字段（声明能力不进摘要） | capability | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.13.0 现行）：killed=103 / survived=0（击杀率 100%）**；基线恢复后 407/407 绿（2026-12-15；M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.14.0 现行）：killed=112 / survived=0（击杀率 100%）**；基线恢复后 471/471 绿（2026-12-18；M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

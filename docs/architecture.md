@@ -1,6 +1,6 @@
 # 架构设计（gbz185.mbt 0.7.3）
 
-> 状态：【现行 · 0.13.9】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.14.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 范围：`walkzzz/gbz185.mbt` —— GB/Z 185-2026《人工智能 智能体互联》第 1-7 部分协议栈。
@@ -14,8 +14,8 @@
   185.7  tooling/         ToolDescriptor 单源模型 · ToolRegistry · 调用日志
   185.6  aip/             AipEnvelope · AipProtocol · AipSession · RouteTable · fanout
   185.5  discovery/       AgentNode · AgentNode::matches · match_nodes
-  185.4  capability/      AgentCapabilitySet · covers / covers_any / missing
-  185.3  registry/        TokenRegistry · CAIVerifier 注入 · 生命周期 · 审计
+  185.4  capability/      AgentCapabilitySet · covers / covers_any / missing · 描述摘要规范串
+  185.3  registry/        TokenRegistry · CAIVerifier 注入 · 生命周期 · 审计 · 描述发布/变更态机（185.4 §7/§8）
   185.2  identity/        AIC 校验 · IdentityStatus · AgentIdentity
   185.1  arch.mbt（根包）  双模式 · 全局模型 · 互联角色
  ────────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@
   增强层  control/         三层回路 · 控制卡 · 错误预算 · 重试熔断 · 证据包
 ```
 
-依赖方向固定：`aip → discovery → capability → identity → wire`；`registry → discovery`；`tooling → wire`；`transport_async → aip + wire`；`control → verify + wire`（增强层单向，协议包不依赖 control）。**不存在反向依赖**，因此核心包可在 js / wasm / wasm-gc / native 四目标编译。
+依赖方向固定：`aip → discovery → capability → identity → wire`；`registry → discovery → capability`（发布态机需要描述模型与审计链）；`tooling → wire`；`transport_async → aip + wire`；`control → verify + wire`（增强层单向，协议包不依赖 control）。**不存在反向依赖**，因此核心包可在 js / wasm / wasm-gc / native 四目标编译。
 
 ## 2. 关键设计决策
 
@@ -33,7 +33,7 @@
 | --- | --- | --- |
 | **sans-I/O 核心** | 协议核心不感知时钟与网络；时间戳、传输由调用方注入 | 调用方须自备时钟与 I/O |
 | **wire 统一错误契约** | `ProtocolError`（part / code / message）由各包 suberror 实现 | 新增包须实现三方法 |
-| **trait/闭包注入** | `CAIVerifier`（凭证校验）、`ToolCallable`（工具实现）均为 `pub(open)` 注入点 | 核心零 mooncakes 依赖 |
+| **trait/闭包注入** | `CAIVerifier`（凭证校验）、`ToolCallable`（工具实现）、`PublisherGate`（发布者身份/权限）、`EventDigest`（摘要算法）均为 `pub(open)` 注入点 | 核心零 mooncakes 依赖；摘要算法与授权策略由宿主决定 |
 | **Int64 数字字段显式 `Json::number`** | 避免 Int64 默认序列化为字符串造成 JS 端类型漂移 | 反序列化统一走 `json_int64_field` |
 | **消息标识单源** | `AipEnvelope::message_id` 定义 `sender#seq`；接收侧 `AipMessage` 复用 | 禁止在别处拼接 ID |
 | **mbti 契约入库** | `moon info` 生成 `.mbti` 并提交，CI 检查漂移 | 任何公开签名变更须同提交 |
