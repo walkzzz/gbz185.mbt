@@ -686,3 +686,50 @@ test "delegation: 超过 max_hops 判 ChainTooLong（不验签也要先挡）" {
   )
   assert_true(ok is Ok(_))
 }
+
+///|
+test "delegation claims: 范围逗号与委托主体换行按同一规则转义" {
+  let a = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["a,b"],
+    DgSigner::{ },
+    now=0L,
+    ttl=10L,
+  )
+  let b = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["a", "b"],
+    DgSigner::{ },
+    now=0L,
+    ttl=10L,
+  )
+  assert_true(a.claims() != b.claims())
+  assert_true(a.claims().contains("scope=a\\,b\n"))
+  let weird = @registry.issue_delegation(
+    "urn:agent:root\\x\r\ndelegatee=evil",
+    "urn:agent:leaf",
+    [],
+    DgSigner::{ },
+    now=0L,
+    ttl=10L,
+  )
+  // 固定 5 行：header/delegator/delegatee/scope/iat/exp → 实际 6 行
+  assert_eq(weird.claims().split("\n").count(), 6)
+  assert_true(
+    weird
+    .claims()
+    .contains("delegator=urn:agent:root\\\\x\\r\\ndelegatee=evil\n"),
+  )
+  // 普通值的历史字节保持不变
+  let normal = @registry.issue_delegation(
+    "urn:agent:root",
+    "urn:agent:leaf",
+    ["cap:read"],
+    DgSigner::{ },
+    now=0L,
+    ttl=100L,
+  )
+  assert_true(normal.claims().has_prefix("gbz185.3/delegation@1\n"))
+}
