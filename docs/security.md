@@ -1,4 +1,4 @@
-# 安全说明（gbz185.mbt 0.8.2）
+# 安全说明（gbz185.mbt 0.15.0）
 
 > 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
@@ -18,7 +18,10 @@
 | 资源耗尽 | 注册表 / 工具表 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity` |
 | 传输窃听/中间人 | transport_async | TLS + 对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
 | JS 精度漂移 | wire 数字字段 | Int64 → `Json::number(to_double())` 显式转换；`verify.in_js_safe_domain`（2^53） |
-| wire 格式注入 | 185.6 / 185.7 编解码 | 0.4.0 起字段级严格校验：整型三分型、标准字段对象严格校验（`json_object_field_strict`）、信封 `seq ≥ 1`、`AipSession::recv` 版本 guard；非法形态以字段级错误拒绝 |
+| wire 格式注入 | 185.6 / 185.7 编解码 | 0.4.0 起字段级严格校验：整型三分型、标准字段对象严格校验（`json_object_field_strict`）、信封 `seq ≥ 1`、`AipSession::recv` 版本 guard；非法形态以字段级错误拒绝。0.15.0 加固：`json_string_field` 类型错报 `BadType`、`json_bool_field` 缺失报 `MissingField`；发布模块 Int32 序号做范围检查再窄化（越界 `BadValue`，不静默截断） |
+| 规范串注入/歧义 | 185.3 §9 断言与委托 | 0.15.0 加固：断言/委托自由文本字段转义反斜杠与 CR/LF，范围元素额外转义逗号后再拼接，保证签名覆盖串单射；普通值字节不变（兼容 `@1`–`@4` 与 `delegation@1`）；变异点 M119–M121 |
+| 发布证书存储键碰撞 | 185.4 §7 a) | 0.15.0 加固：证书按长度前缀键存储，`("urn:a","b@v")` 与 `("urn:a@b","v")` 不再共享槽位；变异点 M125 |
+| 挑战随机源退化 | 185.3 §9.2 a)2) | 0.15.0 加固：`ChallengeBook::issue` 对不足 16 字节的材料标记条目不可用，`consume` 一律 `ChallengeExpired`、`purge` 回收；变异点 M126 |
 
 ## 2. 信任边界
 
