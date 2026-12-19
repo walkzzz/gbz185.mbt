@@ -369,7 +369,7 @@ pub fn PublishReceipt::from_json(
     publisher: @wire.json_string_field(j, "publisher"),
     published_at: @wire.json_int64_field(j, "publishedAt"),
     effective_at: @wire.json_int64_field(j, "effectiveAt"),
-    audit_seq: @wire.json_int64_field(j, "auditSeq").to_int(),
+    audit_seq: json_int32_field(j, "auditSeq"),
   }
 }
 
@@ -537,7 +537,7 @@ pub fn Publication::from_json(
     submitted_at: @wire.json_int64_field(j, "submittedAt"),
     effective_at: @wire.json_int64_field(j, "effectiveAt"),
     published_at: @wire.json_optional_int64(j, "publishedAt"),
-    receipt_seq: @wire.json_int64_field(j, "receiptSeq").to_int(),
+    receipt_seq: json_int32_field(j, "receiptSeq"),
     request: match @wire.json_optional_object(j, "publishRequest") {
       None => None
       Some(v) => Some(PublishRequest::from_json(v))
@@ -596,6 +596,30 @@ pub fn ChangeRequest::from_json(
       Some(v) => Some(PublishRequest::from_json(v))
     },
   }
+}
+
+///|
+/// 严格 Int32 字段：先按 Int64 读整值，再做范围检查，绝不静默截断。
+/// 以前的 `json_int64_field(...).to_int()` 会把 `4294967296` 读成 `0`，
+/// 让审计位次/回执序号可以被畸形 JSON 悄悄改写。
+/// Strict Int32 field: read as Int64 first, then range-check; never truncate silently.
+/// The old `json_int64_field(...).to_int()` turned `4294967296` into `0`, letting
+/// malformed JSON silently rewrite audit/receipt sequence numbers.
+fn json_int32_field(j : Json, key : String) -> Int32 raise @wire.JsonWireError {
+  let n = @wire.json_int64_field(j, key)
+  if n < -2147483648L || n > 2147483647L {
+    raise BadValue(key, n.to_string())
+  }
+  n.to_int()
+}
+
+///|
+/// 发布证书存储键：长度前缀编码 urn，使 `(urn, version)` 对单射
+/// （`urn="a", version="b@v"` 与 `urn="a@b", version="v"` 不再落到同一个键）。
+/// Length-prefixed key for `(urn, version)`: distinct pairs can no longer collide
+/// (old `urn + "@" + version` mapped `("a","b@v")` and `("a@b","v")` to one slot).
+fn warrant_key(urn : String, version : String) -> String {
+  urn.length().to_string() + ":" + urn + version
 }
 
 ///|
@@ -696,7 +720,7 @@ pub fn DescriptionPublisher::warrant_of(
   urn : String,
   version : String,
 ) -> PublishWarrant? {
-  self.warrants.get(urn + "@" + version)
+  self.warrants.get(warrant_key(urn, version))
 }
 
 ///|
@@ -912,7 +936,7 @@ pub fn DescriptionPublisher::request_warrant(
     issued_at: now,
     key_digest,
   }
-  self.warrants[urn + "@" + version] = warrant
+  self.warrants[warrant_key(urn, version)] = warrant
   let _ = self.audit.append(
     digest,
     audit_body(urn, version, Warrant, Submitted, now, current.digest),
