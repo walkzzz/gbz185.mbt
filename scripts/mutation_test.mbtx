@@ -467,8 +467,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M64",
     file: "registry/challenge.mbt",
-    old_sub: "      if now >= entry.expires_at {",
-    new_sub: "      if false {",
+    old_sub: "      if !entry.valid || now >= entry.expires_at {",
+    new_sub: "      if !entry.valid {",
     desc: "challenge TTL check removed (expired challenge accepted)",
   },
   {
@@ -848,6 +848,62 @@ let mutations : Array[Mutation] = [
     old_sub: "        Some(_) => ()\n        None => return Err(ChangeNotEffective(id))",
     new_sub: "        Some(_) => ()\n        None => ()",
     desc: "§8 d) Republish counts as applied with nothing live",
+  },
+  {
+    id: "M119",
+    file: "registry/scope.mbt",
+    old_sub: "    buf.write_string(scope_escape(s))",
+    new_sub: "    buf.write_string(s)",
+    desc: "scope elements no longer escaped (comma/newline canonical ambiguity returns)",
+  },
+  {
+    id: "M120",
+    file: "registry/assertion.mbt",
+    old_sub: "  let e_session = claim_escape(session_id)",
+    new_sub: "  let e_session = session_id",
+    desc: "assertion session field not escaped (newline can forge another claim line)",
+  },
+  {
+    id: "M121",
+    file: "registry/delegation.mbt",
+    old_sub: "claim_escape(delegator)",
+    new_sub: "delegator",
+    desc: "delegation delegator field not escaped (newline can forge another claim line)",
+  },
+  {
+    id: "M122",
+    file: "wire/helpers.mbt",
+    old_sub: "        Some(_) => raise BadType(key, \"string\")\n        None => raise MissingField(key)",
+    new_sub: "        Some(_) => raise MissingField(key)\n        None => raise MissingField(key)",
+    desc: "string field misclassifies a wrong type as missing (tri-class contract broken)",
+  },
+  {
+    id: "M123",
+    file: "wire/helpers.mbt",
+    old_sub: "        Some(_) => raise BadType(key, \"boolean\")\n        None => raise MissingField(key)",
+    new_sub: "        Some(_) => raise BadType(key, \"boolean\")\n        None => raise BadType(key, \"boolean\")",
+    desc: "bool field misclassifies absence as a type error (tri-class contract broken)",
+  },
+  {
+    id: "M124",
+    file: "registry/publication.mbt",
+    old_sub: "  if n < -2147483648L || n > 2147483647L {",
+    new_sub: "  if false {",
+    desc: "Int32 wire field range check removed (out-of-range sequence silently truncates)",
+  },
+  {
+    id: "M125",
+    file: "registry/publication.mbt",
+    old_sub: "  urn.length().to_string() + \":\" + urn + version",
+    new_sub: "  urn + \"@\" + version",
+    desc: "warrant key reverts to ambiguous @ concatenation (urn/version collision)",
+  },
+  {
+    id: "M126",
+    file: "registry/challenge.mbt",
+    old_sub: "    valid: material.length() >= 16,",
+    new_sub: "    valid: true,",
+    desc: "short random material accepted as a usable challenge (entropy floor removed)",
   },
 ]
 
