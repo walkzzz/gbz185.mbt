@@ -180,3 +180,56 @@ test "@2 字节不变：只带 iss/aud 时不升 @3" {
   assert_false(a.claims().contains("scope="))
   assert_false(a.claims().contains("chal="))
 }
+
+///|
+test "assertion claims: 字段内换行被转义，不能伪造后续 key=value 行" {
+  let urn = "urn:agent:claim-escape"
+  let reg = @registry.TokenRegistry::new()
+  let _ = @registry.TokenRegistry::register(reg, sc_node(urn), ScAccept::{ }) catch {
+    _ => panic()
+  }
+  let a = @registry.TokenRegistry::issue_assertion(
+    reg,
+    urn,
+    "cai:ok",
+    ScAccept::{ },
+    ScSigner::{ },
+    session_id="s\\x\r\nnonce=forged",
+    now=0L,
+    ttl=10L,
+    issuer="iss\nscope=*",
+    audience="aud",
+  ) catch {
+    _ => panic()
+  }
+  // @2 固定 11 行：header/subject/aic/iss/aud/session/nonce/iat/exp/epoch/result
+  assert_eq(a.claims().split("\n").count(), 11)
+  assert_true(a.claims().contains("session=s\\\\x\\r\\nnonce=forged\n"))
+  assert_true(a.claims().contains("iss=iss\\nscope=*\n"))
+  // 转义后校验侧重算规范串仍逐字一致
+  assert_true(
+    reg.check_assertion(
+      a,
+      ScSigner::{ },
+      now=1L,
+      issuer="iss\nscope=*",
+      audience="aud",
+    )
+    is Ok(_),
+  )
+  // 不同的 scope 数组必须给出不同的签名覆盖串（即使逗号碰撞曾被忽略）
+  let b = @registry.TokenRegistry::issue_assertion(
+    reg,
+    urn,
+    "cai:ok",
+    ScAccept::{ },
+    ScSigner::{ },
+    session_id="s",
+    now=0L,
+    ttl=10L,
+    scope=["a,b"],
+  ) catch {
+    _ => panic()
+  }
+  assert_true(b.claims().contains("scope=a\\,b\n"))
+}

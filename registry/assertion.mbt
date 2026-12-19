@@ -107,18 +107,30 @@ fn assertion_claims(
   challenge : String,
   credential : String,
 ) -> String {
-  let tail = "session=\{session_id}\nnonce=\{nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
+  // 每个自由文本字段都转义后再进规范串：字段内的换行/回车不能伪造下一行
+  // `key=value`，否则两个不同的字段元组可以产出同一份签名覆盖串。
+  // Escape every free-text field: a newline/CR inside a value must not forge the next
+  // `key=value` line, or two distinct field tuples could share one signed claim string.
+  let e_urn = claim_escape(urn)
+  let e_aic = claim_escape(aic)
+  let e_session = claim_escape(session_id)
+  let e_nonce = claim_escape(nonce)
+  let e_issuer = claim_escape(issuer)
+  let e_audience = claim_escape(audience)
+  let e_challenge = claim_escape(challenge)
+  let e_credential = claim_escape(credential)
+  let tail = "session=\{e_session}\nnonce=\{e_nonce}\niat=\{issued_at}\nexp=\{expires_at}\nepoch=\{epoch}"
   if credential != "" {
-    "gbz185.3/assertion@4\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\nscope=\{scope_text(scope)}\nchal=\{challenge}\ncred=\{credential}\n\{tail}\nresult=success"
+    "gbz185.3/assertion@4\nsubject=\{e_urn}\naic=\{e_aic}\niss=\{e_issuer}\naud=\{e_audience}\nscope=\{scope_text(scope)}\nchal=\{e_challenge}\ncred=\{e_credential}\n\{tail}\nresult=success"
   } else if issuer == "" &&
     audience == "" &&
     scope.length() == 0 &&
     challenge == "" {
-    "gbz185.3/assertion@1\nsubject=\{urn}\naic=\{aic}\n\{tail}"
+    "gbz185.3/assertion@1\nsubject=\{e_urn}\naic=\{e_aic}\n\{tail}"
   } else if scope.length() == 0 && challenge == "" {
-    "gbz185.3/assertion@2\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\n\{tail}\nresult=success"
+    "gbz185.3/assertion@2\nsubject=\{e_urn}\naic=\{e_aic}\niss=\{e_issuer}\naud=\{e_audience}\n\{tail}\nresult=success"
   } else {
-    "gbz185.3/assertion@3\nsubject=\{urn}\naic=\{aic}\niss=\{issuer}\naud=\{audience}\nscope=\{scope_text(scope)}\nchal=\{challenge}\n\{tail}\nresult=success"
+    "gbz185.3/assertion@3\nsubject=\{e_urn}\naic=\{e_aic}\niss=\{e_issuer}\naud=\{e_audience}\nscope=\{scope_text(scope)}\nchal=\{e_challenge}\n\{tail}\nresult=success"
   }
 }
 

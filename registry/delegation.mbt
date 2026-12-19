@@ -47,7 +47,11 @@ fn delegation_claims(
   issued_at : Int64,
   expires_at : Int64,
 ) -> String {
-  "gbz185.3/delegation@1\ndelegator=\{delegator}\ndelegatee=\{delegatee}\nscope=\{scope_text(scope)}\niat=\{issued_at}\nexp=\{expires_at}"
+  // 与断言规范串同口径：delegator/delegatee 里的换行不能伪造后续字段；
+  // scope_text 自身负责逗号/换行转义。普通值逐字不变，保持历史字节兼容。
+  // Same escaping rule as assertion claims: newlines in delegator/delegatee cannot forge
+  // following fields; scope_text escapes its own commas/newlines. Normal values stay byte-identical.
+  "gbz185.3/delegation@1\ndelegator=\{claim_escape(delegator)}\ndelegatee=\{claim_escape(delegatee)}\nscope=\{scope_text(scope)}\niat=\{issued_at}\nexp=\{expires_at}"
 }
 
 ///|
