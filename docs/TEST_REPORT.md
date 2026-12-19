@@ -95,9 +95,10 @@
 | 0.15.0 变更申请载荷与生效判据（§8 a)：缺注册信息被拒、发布信息读回；§8 d)：新版未上线/已下线一律 `ChangeNotEffective`） | `registry/publication_test.mbt` 新增 | 4 |
 | 0.15.0 证书审计与拒绝契约（Warrant 动作进同一条链；19 种拒绝的码值与人读文本；证书签发的三条拒绝路径） | `registry/publication_test.mbt` 新增 | 3 |
 | 0.14.0 描述摘要规范串（可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与摘要、声明顺序敏感） | `capability/canonical_test.mbt` 新增 | 4 |
-**合计（native，实测）** | | **487 / 487 全绿**（2026-12-18） |
+| 0.15.0 加固（授权规范串转义、wire 三分型、Int32 范围检查、证书存储键、挑战熵下限） | `wire/wire_errors_test.mbt` 增补 + `registry/scope_test.mbt` / `assertion_scope_test.mbt` / `delegation_test.mbt` / `challenge_test.mbt` / `publication_test.mbt` 新增 | 7 |
+**合计（native，实测）** | | **497 / 497 全绿**（2026-12-18） |
 
-js / wasm / wasm-gc：各 **428 / 428**（差额 54，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **440 / 440**（差额 57，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -151,7 +152,7 @@ moon coverage report -f full_summary
 
 排除 `playground`（0/256，交互演示不进测试）后为 **2439/2639 = 92.4%**。<!-- metrics:history 0.7.3 -->
 
-剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（58/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，0.7.3 又压掉握手失败/对端关闭/收帧不读三条错误路径，仅剩证书异常等防御臂）、`examples`（90/170，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 10、`delegation` 7）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt` 未覆盖点为 0–1 个防御臂；`registry/scope.mbt` 自 0.8.2 起 12/12（原 1 个未覆盖臂即通配越权分支）。见 known-gaps GAP-9 / GAP-16 / GAP-19。
+剩余未覆盖插桩点集中在：`playground`（0/256，交互演示未进测试）、`transport_async`（58/86，0.7.2 起 async test 已能驱动 TCP/TLS 回环，0.7.3 又压掉握手失败/对端关闭/收帧不读三条错误路径，仅剩证书异常等防御臂）、`examples`（90/170，演示分支）、`sm`（108/120，防御分支）、以及 `toolcall` 15 / `registry` 17（含 `assertion` 10、`delegation` 7）/ `codec` 12 的错误渲染与前置校验后不可达臂；`registry/challenge.mbt` 未覆盖点为 0–1 个防御臂；`registry/scope.mbt` 自 0.8.2 起 100%（原 1 个未覆盖臂即通配越权分支；0.15.0 加固后 42/42）。见 known-gaps GAP-9 / GAP-16 / GAP-19。
 
 口径说明：分母为插桩点（非物理行）；`moon coverage report -f full_summary` 全量输出中取 11 个核心包（arch/wire/identity/registry/capability/discovery/aip/tooling/verify/sm/control）求和，`transport_async`（Windows 下 moon coverage 对含连字符包名的路径拼接缺陷）、`playground`、`examples` 不计入求和。旧文档「94.8%（78/1503）」分母不可复现，已废弃。
 
@@ -159,7 +160,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（118 点，全部 KILLED）
+## 3. 变异测试（126 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -281,9 +282,17 @@ moon coverage report -f full_summary
 | M116 | 变更申请允许不带注册信息 | registry/publication | KILLED |
 | M117 | Modify 变更在旧版仍在线时就算生效 | registry/publication | KILLED |
 | M118 | Republish 变更在无在线版本时也算生效 | registry/publication | KILLED |
+| M119 | 范围元素不再转义（逗号/换行歧义回归） | registry/scope | KILLED |
+| M120 | 断言 session 字段不转义（可伪造规范串行） | registry/assertion | KILLED |
+| M121 | 委托 delegator 字段不转义（可伪造规范串行） | registry/delegation | KILLED |
+| M122 | string 字段类型错被当作缺失 | wire/helpers | KILLED |
+| M123 | bool 字段缺失被当作类型错 | wire/helpers | KILLED |
+| M124 | Int32 范围检查移除（越界静默截断） | registry/publication | KILLED |
+| M125 | 证书键退回 `@` 拼接（urn/version 碰撞） | registry/publication | KILLED |
+| M126 | 短随机材料被当作可用挑战（熵下限移除） | registry/challenge | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.15.0 现行）：killed=118 / survived=0（击杀率 100%）**；基线恢复后 487/487 绿（2026-12-18；M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.15.0 现行）：killed=126 / survived=0（击杀率 100%）**；基线恢复后 497/497 绿（2026-12-18；M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

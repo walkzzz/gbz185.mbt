@@ -318,3 +318,59 @@ test "optional string helper on a non-object reports object, not absence" {
   // 对照：对象里确实没有这个键，才返回 None。
   assert_true(@wire.json_optional_string(Json::empty_object(), "k") is None)
 }
+
+///|
+test "string and bool fields distinguish missing from wrong-type (tri-class)" {
+  // 字段存在但类型错 → BadType（不能伪装成“缺失”）
+  let wrong_values : Array[Json] = [
+    { "k": Json::null() },
+    { "k": 1.0 },
+    { "k": true },
+    { "k": [Json::string("x")] },
+    { "k": { "a": "b" } },
+  ]
+  for j in wrong_values {
+    let got = try {
+      let _ = @wire.json_string_field(j, "k")
+      "no-error"
+    } catch {
+      BadType(f, want) => "\{f}:\{want}"
+      _ => "unexpected"
+    }
+    assert_eq(got, "k:string")
+  }
+  let missing_str = try {
+    let _ = @wire.json_string_field(Json::empty_object(), "k")
+    "no-error"
+  } catch {
+    MissingField(f) => f
+    _ => "unexpected"
+  }
+  assert_eq(missing_str, "k")
+  // 布尔字段：缺失 → MissingField，存在但类型错 → BadType
+  let missing_bool = try {
+    let _ = @wire.json_bool_field(Json::empty_object(), "k")
+    "no-error"
+  } catch {
+    MissingField(f) => f
+    _ => "unexpected"
+  }
+  assert_eq(missing_bool, "k")
+  let wrong_bool = try {
+    let _ = @wire.json_bool_field({ "k": "true" }, "k")
+    "no-error"
+  } catch {
+    BadType(f, want) => "\{f}:\{want}"
+    _ => "unexpected"
+  }
+  assert_eq(wrong_bool, "k:boolean")
+  // 非对象根仍是 BadType(object)，与上面两类不混
+  let wrong_root = try {
+    let _ = @wire.json_bool_field(Json::number(1.0), "k")
+    "no-error"
+  } catch {
+    BadType(f, want) => "\{f}:\{want}"
+    _ => "unexpected"
+  }
+  assert_eq(wrong_root, "k:object")
+}
