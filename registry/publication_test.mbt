@@ -1482,3 +1482,106 @@ test "publication: 从未上线时 Modify 变更不算生效" {
     _ => die("无上线版本时不应算生效")
   }
 }
+
+///|
+test "publication: 证书存储键按长度前缀区分，@ 拼接不再碰撞" {
+  // 旧键 urn + "@" + version：("urn:a","b@v") 与 ("urn:a@b","v") 同为 "urn:a@b@v"
+  let p = @registry.DescriptionPublisher::new()
+  let d = FxDigest::{ }
+  match
+    p.submit(
+      d,
+      desc=pid("urn:a", "b@v"),
+      publisher="ops",
+      now=0L,
+      effective_at=0L,
+    ) {
+    Ok(_) => ()
+    Err(_) => die("第一份提交应通过")
+  }
+  match
+    p.submit(
+      d,
+      desc=pid("urn:a@b", "v"),
+      publisher="ops",
+      now=0L,
+      effective_at=0L,
+    ) {
+    Ok(_) => ()
+    Err(_) => die("第二份提交应通过")
+  }
+  match
+    p.request_warrant(d, urn="urn:a", version="b@v", publisher="ops", now=1L) {
+    Ok(w) => assert_eq(w.urn, "urn:a")
+    Err(_) => die("第一份证书应签发")
+  }
+  match
+    p.request_warrant(d, urn="urn:a@b", version="v", publisher="ops", now=2L) {
+    Ok(w) => assert_eq(w.urn, "urn:a@b")
+    Err(_) => die("第二份证书应签发")
+  }
+  let w1 = p.warrant_of("urn:a", "b@v").unwrap()
+  let w2 = p.warrant_of("urn:a@b", "v").unwrap()
+  assert_eq(w1.urn, "urn:a")
+  assert_eq(w1.version, "b@v")
+  assert_eq(w2.urn, "urn:a@b")
+  assert_eq(w2.version, "v")
+  assert_true(p.warrant_of("urn:a", "v") is None)
+}
+
+///|
+test "publication: Int32 序号越界报 BadValue，不静默截断" {
+  let receipt_ok : Json = {
+    "urn": "urn:agent:x",
+    "version": "1",
+    "digest": "d",
+    "issuer": "iss",
+    "publisher": "ops",
+    "publishedAt": 1,
+    "effectiveAt": 2,
+    "auditSeq": Json::number(2147483648.0),
+  }
+  let receipt_err = try {
+    let _ = @registry.PublishReceipt::from_json(receipt_ok)
+    "no-error"
+  } catch {
+    BadValue(f, _) => f
+    _ => "unexpected"
+  }
+  assert_eq(receipt_err, "auditSeq")
+  let receipt_edge : Json = {
+    "urn": "urn:agent:x",
+    "version": "1",
+    "digest": "d",
+    "issuer": "iss",
+    "publisher": "ops",
+    "publishedAt": 1,
+    "effectiveAt": 2,
+    "auditSeq": Json::number(2147483647.0),
+  }
+  let edge = @registry.PublishReceipt::from_json(receipt_edge) catch {
+    _ => die("Int32 上界应接受")
+  }
+  assert_eq(edge.audit_seq, 2147483647)
+  let pub_ok : Json = {
+    "urn": "urn:agent:x",
+    "version": "1",
+    "digest": "d",
+    "publisher": "ops",
+    "state": "submitted",
+    "submittedAt": 0,
+    "effectiveAt": 0,
+    "publishedAt": null,
+    "receiptSeq": Json::number(-2147483649.0),
+    "publishRequest": null,
+    "warrant": null,
+  }
+  let pub_err = try {
+    let _ = @registry.Publication::from_json(pub_ok)
+    "no-error"
+  } catch {
+    BadValue(f, _) => f
+    _ => "unexpected"
+  }
+  assert_eq(pub_err, "receiptSeq")
+}
