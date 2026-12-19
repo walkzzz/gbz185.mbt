@@ -49,3 +49,22 @@ test "scope_text: 逗号分隔且保持给定顺序" {
     "cap:write,cap:read",
   )
 }
+
+///|
+test "scope_text: 元素转义后不同数组不再撞成同一规范文本" {
+  // 旧的裸逗号拼接：["a,b"] 与 ["a","b"] 都得到 "a,b"
+  assert_true(@registry.scope_text(["a,b"]) != @registry.scope_text(["a", "b"]))
+  // 换行/回车不能进入规范文本的换行分隔结构
+  assert_false(@registry.scope_text(["a\nb"]).contains("\n"))
+  assert_false(@registry.scope_text(["a\rb"]).contains("\r"))
+  assert_true(
+    @registry.scope_text(["a\nb"]) != @registry.scope_text(["a", "b"]),
+  )
+  // 反斜杠本身被转义，编码是单射的：字面 "\," 与转义出的 "\,"
+  assert_true(@registry.scope_text(["a\\,b"]) != @registry.scope_text(["a,b"]))
+  // 普通能力标识逐字不变（历史签名兼容）
+  assert_eq(
+    @registry.scope_text(["cap:read", "cap:write"]),
+    "cap:read,cap:write",
+  )
+}

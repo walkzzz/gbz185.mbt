@@ -96,3 +96,37 @@ test "challenge: 未知挑战即使会话/时间都对也拒绝" {
   )
   assert_eq(book.consumed_count(), 0)
 }
+
+///|
+struct ChShortSource {
+  len : Int32
+}
+
+///|
+impl @registry.ChallengeSource for ChShortSource with fn next(self) {
+  Bytes::makei(self.len, fn(_i) { (0).to_byte() })
+}
+
+///|
+test "challenge: 随机材料不足 16 字节 fail-closed（不可被消耗）" {
+  let book = @registry.ChallengeBook::new()
+  let src = ChShortSource::{ len: 15, }
+  let c = book.issue(src, session="s1", now=1000L)
+  assert_eq(book.issued_count(), 1)
+  // 即使时钟回拨，也不得把短材料挑战当成有效挑战
+  assert_true(ch_is_expired(book.consume(c, session="s1", now=1000L)))
+  let c2 = book.issue(src, session="s1", now=1000L)
+  assert_true(ch_is_expired(book.consume(c2, session="s1", now=0L)))
+  // 不可用条目按回收口径直接清理，不留在表里
+  let _c3 = book.issue(src, session="s1", now=1000L)
+  assert_eq(book.purge(now=0L), 1)
+  assert_eq(book.len(), 0)
+  // 空材料同样拒绝，且不影响后续正常 16 字节源
+  let empty = ChShortSource::{ len: 0, }
+  let c4 = book.issue(empty, session="s1", now=1000L)
+  assert_true(ch_is_expired(book.consume(c4, session="s1", now=1000L)))
+  let good = ChSeqSource::{ i: 3, }
+  let ok = book.issue(good, session="s1", now=1000L)
+  assert_true(book.consume(ok, session="s1", now=1001L) is Ok(_))
+  assert_eq(book.consumed_count(), 1)
+}

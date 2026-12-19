@@ -84,7 +84,8 @@ pub fn json_string_field(j : Json, key : String) -> String raise JsonWireError {
     Object(fields) =>
       match fields.get(key) {
         Some(String(s)) => s
-        _ => raise MissingField(key)
+        Some(_) => raise BadType(key, "string")
+        None => raise MissingField(key)
       }
     _ => raise BadType(key, "object")
   }
@@ -97,7 +98,8 @@ pub fn json_bool_field(j : Json, key : String) -> Bool raise JsonWireError {
       match fields.get(key) {
         Some(True) => true
         Some(False) => false
-        _ => raise BadType(key, "boolean")
+        Some(_) => raise BadType(key, "boolean")
+        None => raise MissingField(key)
       }
     _ => raise BadType(key, "object")
   }

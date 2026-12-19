@@ -33,6 +33,9 @@ pub let challenge_prefix : String = "chal:"
 priv struct ChallengeEntry {
   session : String
   expires_at : Int64
+  /// 随机材料是否达到最小熵要求（不足 16 字节 = 不可用，fail-closed）
+  /// Whether the source material met the minimum-entropy floor (under 16 bytes = unusable).
+  valid : Bool
 }
 
 ///|
@@ -65,6 +68,13 @@ fn hex_of(bytes : Bytes) -> String {
 ///|
 /// 签发一个挑战值：`chal:<hex(随机材料)>-<序号>`。
 /// 序号保证同一随机源下也不重复；随机材料须不少于 16 字节。
+/// 不足 16 字节的随机源按 fail-closed 处理：仍返回挑战值并推进序号，但该条目
+/// 标记为不可用，`consume` 一律 `ChallengeExpired`、`purge` 可直接回收。
+/// 这样「随机源退化」不会被当成可用的短挑战放行。
+/// Issue a challenge `chal:<hex(material)>-<seq>`. The sequence keeps values unique even
+/// from a deterministic source; the material must be at least 16 bytes. A short source is
+/// fail-closed: the value is still returned and the counter advances, but the entry is
+/// marked unusable so `consume` always yields `ChallengeExpired` and `purge` reclaims it.
 pub fn ChallengeBook::issue(
   self : ChallengeBook,
   source : &ChallengeSource,
@@ -77,7 +87,11 @@ pub fn ChallengeBook::issue(
     hex_of(material) +
     "-" +
     self.issued.to_string()
-  self.entries[challenge] = { session, expires_at: now + ttl, }
+  self.entries[challenge] = {
+    session,
+    expires_at: now + ttl,
+    valid: material.length() >= 16,
+  }
   self.issued = self.issued + 1
   challenge
 }
@@ -93,7 +107,7 @@ pub fn ChallengeBook::consume(
   match self.entries.get(challenge) {
     None => Err(ChallengeUnknown)
     Some(entry) =>
-      if now >= entry.expires_at {
+      if !entry.valid || now >= entry.expires_at {
         let _ = self.entries.remove(challenge)
         Err(ChallengeExpired)
       } else if entry.session != session {
@@ -111,7 +125,7 @@ pub fn ChallengeBook::consume(
 pub fn ChallengeBook::purge(self : ChallengeBook, now~ : Int64) -> Int32 {
   let mut dropped = 0
   for challenge, entry in self.entries {
-    if now >= entry.expires_at {
+    if !entry.valid || now >= entry.expires_at {
       let _ = self.entries.remove(challenge)
       dropped = dropped + 1
     }
