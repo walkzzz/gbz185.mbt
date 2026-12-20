@@ -441,3 +441,18 @@ test "protocol: receive rejects empty sender urn without writing watermark" {
   assert_true(rejected)
   assert_eq(@aip.AipProtocol::inbox_watermark(proto, ""), 0L)
 }
+
+///|
+test "protocol: self_urn exposes the configured node urn" {
+  let me = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:me",
+    "Me",
+    Active,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(me)
+  assert_eq(@aip.AipProtocol::self_urn(proto), "urn:agent:me")
+}

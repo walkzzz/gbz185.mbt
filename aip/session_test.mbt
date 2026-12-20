@@ -158,3 +158,45 @@ test "session: recv rejects envelope addressed to a third party" {
   }
   assert_true(rejected)
 }
+
+///|
+test "session: empty identifiers fail closed for send and recv" {
+  let env : @aip.AipEnvelope = {
+    envelope_version: @aip.envelope_version(),
+    sender_urn: "urn:agent:b",
+    recipient_urn: "urn:agent:a",
+    seq: 1L,
+    timestamp: 0L,
+    kind: Event,
+    payload: ("x" : Json),
+  }
+  let cases : Array[(String, String, String)] = [
+    ("", "urn:agent:a", "urn:agent:b"),
+    ("sess", "", "urn:agent:b"),
+    ("sess", "urn:agent:a", ""),
+  ]
+  for c in cases {
+    let (sid, self_urn, peer_urn) = c
+    let session = @aip.AipSession::open(sid, self_urn, peer_urn)
+    let mut send_rejected = false
+    try {
+      let _ = session.send(Event, ("x" : Json))
+      panic()
+    } catch {
+      Envelope(msg) =>
+        send_rejected = msg.contains("session identifiers must be non-empty")
+      _ => panic()
+    }
+    assert_true(send_rejected)
+    let mut recv_rejected = false
+    try {
+      let _ = session.recv(env)
+      panic()
+    } catch {
+      Envelope(msg) =>
+        recv_rejected = msg.contains("session identifiers must be non-empty")
+      _ => panic()
+    }
+    assert_true(recv_rejected)
+  }
+}
