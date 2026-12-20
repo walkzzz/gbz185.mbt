@@ -63,6 +63,9 @@ pub fn RouteTable::new() -> RouteTable {
 ///|
 /// 注册群组（重复注册幂等）
 pub fn RouteTable::add_group(self : RouteTable, group_urn : String) -> Unit {
+  if group_urn == "" {
+    return
+  }
   match self.groups.get(group_urn) {
     Some(_) => ()
     None => self.groups[group_urn] = []
@@ -76,6 +79,9 @@ pub fn RouteTable::join(
   group_urn : String,
   member_urn : String,
 ) -> Unit {
+  if group_urn == "" || member_urn == "" {
+    return
+  }
   // 先取后建：新建的空数组直接拿来 push，避免「建完再查一次」留下一个
   // 永远走不到的 `None => ()`（add_group 刚保证过键存在）。
   let members = match self.groups.get(group_urn) {
@@ -146,6 +152,9 @@ pub fn RouteTable::add_peer(
   peer_urn : String,
   endpoint : String,
 ) -> Unit {
+  if peer_urn == "" || endpoint == "" {
+    return
+  }
   self.peers[peer_urn] = endpoint
 }
 
@@ -195,7 +204,7 @@ pub fn fanout(
 ) -> Array[AipEnvelope] {
   let out : Array[AipEnvelope] = []
   for m in members {
-    if m != base.sender_urn {
+    if m != "" && m != base.sender_urn {
       out.push({ ..base, recipient_urn: m, })
     }
   }

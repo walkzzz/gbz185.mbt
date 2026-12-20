@@ -76,7 +76,7 @@ pub fn AuditChain::head(self : AuditChain) -> String {
 
 ///|
 pub fn AuditChain::entries(self : AuditChain) -> Array[AuditEntry] {
-  self.entries
+  self.entries[:].to_owned()
 }
 
 ///|
