@@ -161,3 +161,36 @@ test "route table: add_group 幂等且不清空已有成员" {
     "urn:agent:a",
   ])
 }
+
+///|
+test "route: empty urns are ignored and fanout skips empty members" {
+  let table = @aip.RouteTable::new()
+  @aip.RouteTable::add_group(table, "")
+  @aip.RouteTable::join(table, "", "urn:agent:a")
+  @aip.RouteTable::join(table, "urn:agent:group:ops", "")
+  @aip.RouteTable::add_peer(table, "", "tcp://x")
+  @aip.RouteTable::add_peer(table, "urn:agent:x", "")
+  assert_eq(@aip.RouteTable::group_count(table), 0)
+  assert_true(@aip.RouteTable::peer_endpoint(table, "urn:agent:x") is None)
+  assert_true(@aip.RouteTable::peer_endpoint(table, "") is None)
+  @aip.RouteTable::join(table, "urn:agent:group:ops", "urn:agent:a")
+  assert_eq(@aip.RouteTable::members(table, "urn:agent:group:ops"), [
+    "urn:agent:a",
+  ])
+  let base : @aip.AipEnvelope = {
+    envelope_version: @aip.envelope_version(),
+    sender_urn: "urn:agent:s",
+    recipient_urn: "urn:agent:group:ops",
+    seq: 1L,
+    timestamp: 0L,
+    kind: Event,
+    payload: Json::empty_object(),
+  }
+  let out = @aip.fanout(
+    base,
+    ["", "urn:agent:a", "urn:agent:s", "urn:agent:b"][:],
+  )
+  assert_eq(out.length(), 2)
+  assert_eq(out[0].recipient_urn, "urn:agent:a")
+  assert_eq(out[1].recipient_urn, "urn:agent:b")
+}

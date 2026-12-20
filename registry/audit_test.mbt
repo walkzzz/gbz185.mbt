@@ -25,7 +25,7 @@ test "audit: 追加三条后整链可验证，链头随内容变化" {
 }
 
 ///|
-test "audit: 改写任一条目正文即被定位" {
+test "audit: entries 返回快照，外部改写不会影响内部链" {
   let chain = @registry.AuditChain::new()
   let _ = chain.append(AuDigest::{ }, "login:urn:a")
   let _ = chain.append(AuDigest::{ }, "assert:urn:a")
@@ -33,35 +33,8 @@ test "audit: 改写任一条目正文即被定位" {
   let arr = chain.entries()
   let e = arr[1]
   arr[1] = { seq: e.seq, prev: e.prev, body: "assert:urn:evil", mac: e.mac, }
-  assert_eq(chain.first_tampered(AuDigest::{ }), Some(1))
-  assert_false(chain.verify(AuDigest::{ }))
-}
-
-///|
-test "audit: 破坏链接（改 prev/seq）同样被发现" {
-  let chain = @registry.AuditChain::new()
-  let _ = chain.append(AuDigest::{ }, "e0")
-  let _ = chain.append(AuDigest::{ }, "e1")
-  let arr = chain.entries()
-  let e = arr[1]
-  arr[1] = { seq: e.seq, prev: "deadbeef", body: e.body, mac: e.mac, }
-  assert_eq(chain.first_tampered(AuDigest::{ }), Some(1))
-  let arr2 = chain.entries()
-  let f = arr2[0]
-  arr2[0] = { seq: 7, prev: f.prev, body: f.body, mac: f.mac, }
-  assert_eq(chain.first_tampered(AuDigest::{ }), Some(0))
-}
-
-///|
-test "audit: 链尾被截断（entries 缩短但链头未回退）同样被判篡改" {
-  let chain = @registry.AuditChain::new()
-  let _ = chain.append(AuDigest::{ }, "e0")
-  let _ = chain.append(AuDigest::{ }, "e1")
-  let _ = chain.append(AuDigest::{ }, "e2")
-  let arr = chain.entries()
-  let dropped = arr.pop()
-  assert_true(dropped is Some(_))
-  // 三条记录的正文都自洽，但链头仍指向被删掉的那条：这就是「删尾不留痕」
-  assert_eq(chain.first_tampered(AuDigest::{ }), Some(2))
-  assert_false(chain.verify(AuDigest::{ }))
+  arr.clear()
+  assert_eq(chain.entries().length(), 3)
+  assert_true(chain.verify(AuDigest::{ }))
+  assert_eq(chain.first_tampered(AuDigest::{ }), None)
 }

@@ -130,3 +130,17 @@ test "challenge: 随机材料不足 16 字节 fail-closed（不可被消耗）" 
   assert_true(book.consume(ok, session="s1", now=1001L) is Ok(_))
   assert_eq(book.consumed_count(), 1)
 }
+
+///|
+test "challenge: non-positive ttl fail-closed even with clock rollback" {
+  let book = @registry.ChallengeBook::new()
+  let src = ChSeqSource::{ i: 0, }
+  let zero = book.issue(src, session="s1", now=1000L, ttl=0L)
+  assert_true(ch_is_expired(book.consume(zero, session="s1", now=0L)))
+  let neg = book.issue(src, session="s1", now=1000L, ttl=-10L)
+  assert_true(ch_is_expired(book.consume(neg, session="s1", now=0L)))
+  let _bad = book.issue(src, session="s1", now=1000L, ttl=-5L)
+  assert_eq(book.purge(now=0L), 1)
+  assert_eq(book.len(), 0)
+  assert_eq(book.issued_count(), 3)
+}

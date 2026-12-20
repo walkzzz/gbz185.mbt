@@ -54,3 +54,26 @@ test "delegation: 访问器与签发入参一致（缺省 ttl 走 300）" {
   assert_eq(link.expires_at(), 300L)
   assert_eq(link.scope().length(), 2)
 }
+
+///|
+test "delegation: empty root or subject cannot be verified" {
+  let signer = DgAccSigner::{ }
+  assert_true(
+    @registry.verify_delegation_chain("", "", [], signer, now=10L)
+    is Err(BrokenChain),
+  )
+  assert_true(
+    @registry.verify_delegation_chain("urn:root", "", [], signer, now=10L)
+    is Err(BrokenChain),
+  )
+  assert_true(
+    @registry.verify_delegation_chain(
+      "urn:root",
+      "urn:root",
+      [],
+      signer,
+      now=10L,
+    )
+    is Ok(_),
+  )
+}

@@ -133,3 +133,13 @@ pub impl @aip.SessionAuthorizer for AllowAll with fn authorize(
 ) -> Bool {
   true
 }
+
+///|
+test "authorized sessions: empty session id is never granted" {
+  let auth = @aip.AuthorizedSessions::new()
+  auth.grant("")
+  auth.grant("", expires_at=100L)
+  assert_eq(auth.count(), 0)
+  assert_false(auth.is_granted(""))
+  assert_false(auth.is_granted("", now=10L))
+}
