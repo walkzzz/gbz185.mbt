@@ -97,9 +97,10 @@
 | 0.14.0 描述摘要规范串（可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与摘要、声明顺序敏感） | `capability/canonical_test.mbt` 新增 | 4 |
 | 0.15.0 加固（授权规范串转义、wire 三分型、Int32 范围检查、证书存储键、挑战熵下限） | `wire/wire_errors_test.mbt` 增补 + `registry/scope_test.mbt` / `assertion_scope_test.mbt` / `delegation_test.mbt` / `challenge_test.mbt` / `publication_test.mbt` 新增 | 7 |
 | 0.15.0 第二轮加固（安全整数域、空种子不中止、AIP 对端/发送者容量、空 URN 过滤） | `wire/wire_errors_test.mbt` / `wire/wire_test.mbt` / `aip/protocol_deep_test.mbt` 新增 | 4 |
-**合计（native，实测）** | | **501 / 501 全绿**（2026-12-18） |
+| 0.15.0 第三轮加固（注册响应 AIC 校验、接收空发送者 URN 拒绝、MQ 队列表容量上限与扇出原子预检） | `aip/protocol_deep_test.mbt` / `aip/mq_test.mbt` 增补 | 3 |
+**合计（native，实测）** | | **504 / 504 全绿**（2026-12-20） |
 
-js / wasm / wasm-gc：各 **444 / 444**（差额 57，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **447 / 447**（差额 57，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -161,7 +162,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（131 点，全部 KILLED）
+## 3. 变异测试（135 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -296,9 +297,13 @@ moon coverage report -f full_summary
 | M129 | 发现对端表上限移除（Map 无界增长） | aip/protocol | KILLED |
 | M130 | 发送者水位表上限移除（新发送者无界增长） | aip/protocol | KILLED |
 | M131 | 空 URN 发现节点不再跳过（占用对端槽位） | aip/protocol | KILLED |
+| M132 | 注册响应 AIC 校验移除（畸形/空 AIC 激活身份） | aip/protocol | KILLED |
+| M133 | 空发送者 URN 守卫移除（空发送者占用水位表） | aip/protocol | KILLED |
+| M134 | MQ 队列表容量守卫移除（任意 recipient 扩张队列映射） | aip/mq | KILLED |
+| M135 | 扇出队列表预检移除（批次部分入队后才触顶） | aip/mq | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.15.0 现行）：killed=131 / survived=0（击杀率 100%）**；基线恢复后 501/501 绿（2026-12-18；M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.15.0 现行）：killed=135 / survived=0（击杀率 100%）**；基线恢复后 504/504 绿（2026-12-20；M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 
