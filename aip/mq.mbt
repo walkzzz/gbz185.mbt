@@ -85,6 +85,7 @@ pub extend DeadLetterEntry with @moonbitlang/core/debug.Debug::{to_repr}
 pub struct MqBroker {
   queues : Map[String, MqQueue]
   max_queue_length : Int32
+  max_queues : Int32
   dead_letters : Array[DeadLetterEntry]
 }
 
@@ -92,9 +93,28 @@ pub struct MqBroker {
 pub extend MqBroker with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
-/// 创建 broker（每收件人队列容量 max_queue_length，默认 1024，与注册表容量同量级）
-pub fn MqBroker::new(max_queue_length~ : Int32 = 1024) -> MqBroker {
-  { queues: Map([]), max_queue_length, dead_letters: [], }
+/// 创建 broker（每收件人队列容量 max_queue_length / 队列表上限 max_queues，默认各 1024，与注册表容量同量级）
+pub fn MqBroker::new(
+  max_queue_length~ : Int32 = 1024,
+  max_queues~ : Int32 = 1024,
+) -> MqBroker {
+  { queues: Map([]), max_queue_length, max_queues, dead_letters: [], }
+}
+
+///|
+/// 收件人队列表容量上限（无界队列映射会因任意 recipient_urn 耗尽内存）
+pub fn MqBroker::max_queues(self : MqBroker) -> Int32 {
+  self.max_queues
+}
+
+///|
+/// 新建队列前的容量检查（publish / requeue / fanout 共用 fail-closed 判据）
+fn MqBroker::ensure_queue_slot(self : MqBroker) -> Unit raise AipError {
+  guard self.max_queues > 0 && self.queues.length() < self.max_queues else {
+    raise Mq(
+      "queue table full: \{self.queues.length()} queues (max \{self.max_queues})",
+    )
+  }
 }
 
 ///|
@@ -160,6 +180,7 @@ pub fn MqBroker::publish(
           "queue full for \{env.recipient_urn}: \{0} >= \{self.max_queue_length}",
         )
       }
+      self.ensure_queue_slot()
       self.queues[env.recipient_urn] = {
         recipient_urn: env.recipient_urn,
         items: [env],
@@ -218,6 +239,7 @@ pub fn MqBroker::requeue(
           "queue full for \{recipient_urn}: \{0} >= \{self.max_queue_length}",
         )
       }
+      self.ensure_queue_slot()
       self.queues[recipient_urn] = { recipient_urn, items: [env], head: 0, }
     }
   }
@@ -261,6 +283,18 @@ pub fn MqBroker::publish_fanout(
     }
   }
   let envelopes = fanout(base, unique)
+  let mut new_queues = 0
+  for env in envelopes {
+    match self.queues.get(env.recipient_urn) {
+      None => new_queues += 1
+      Some(_) => ()
+    }
+  }
+  if new_queues > 0 && self.queues.length() + new_queues > self.max_queues {
+    raise Mq(
+      "fanout rejected: queue table full (\{self.queues.length()} + \{new_queues} > \{self.max_queues})",
+    )
+  }
   for env in envelopes {
     if !@verify.mq_publish_within_capacity(
         self.pending_count(env.recipient_urn),

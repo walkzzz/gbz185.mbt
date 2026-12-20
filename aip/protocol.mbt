@@ -127,6 +127,11 @@ pub fn AipProtocol::handle_register_response(
     Some(a) => a
     None => identity.aic
   }
+  // GB/Z 185.2 §5.1：注册响应给出的（或沿用的）AIC 必须是合法点分标识符；
+  // 缺失/空串/畸形 AIC 不能进入 Active 身份（fail-closed）。
+  guard @identity.aic_validate(aic) else {
+    raise Registry("invalid or missing aic in register response")
+  }
   let registered_at = match identity.registered_at {
     Some(t) => Some(t)
     None => Some(0L)
@@ -245,6 +250,7 @@ pub fn AipProtocol::receive(
   guard env.envelope_version == envelope_version() else {
     raise Envelope("unsupported envelope version \{env.envelope_version}")
   }
+  guard env.sender_urn != "" else { raise Envelope("empty sender urn") }
   guard env.recipient_urn == self.self_node.urn else {
     raise Envelope("envelope not addressed to self")
   }

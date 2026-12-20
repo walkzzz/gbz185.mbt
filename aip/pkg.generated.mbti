@@ -279,6 +279,7 @@ pub fn MessageKind::to_wire(Self) -> String
 pub struct MqBroker {
   queues : Map[String, MqQueue]
   max_queue_length : Int32
+  max_queues : Int32
   dead_letters : Array[DeadLetterEntry]
 }
 pub fn MqBroker::dead_letter(Self, String, AipEnvelope, String) -> Unit
@@ -286,7 +287,8 @@ pub fn MqBroker::dead_letter_count(Self) -> Int32
 pub fn MqBroker::dead_letters(Self) -> Array[DeadLetterEntry]
 pub fn MqBroker::front(Self, String) -> AipEnvelope?
 pub fn MqBroker::max_queue_length(Self) -> Int32
-pub fn MqBroker::new(max_queue_length? : Int32) -> Self
+pub fn MqBroker::max_queues(Self) -> Int32
+pub fn MqBroker::new(max_queue_length? : Int32, max_queues? : Int32) -> Self
 pub fn MqBroker::pending_count(Self, String) -> Int32
 pub fn MqBroker::pop_next(Self, String) -> AipEnvelope?
 pub fn MqBroker::publish(Self, AipEnvelope) -> Unit raise AipError
