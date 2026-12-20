@@ -285,3 +285,62 @@ test "mq queue_urns is deterministic shortlex order" {
   ignore(b.pop_next("urn:agent:a"))
   assert_eq(b.pop_next("urn:agent:a"), None)
 }
+
+///|
+test "mq queue table cap bounds new recipients and rejects fanout atomically" {
+  let b = @aip.MqBroker::new(max_queues=1)
+  assert_eq(b.max_queues(), 1)
+  @aip.MqBroker::publish(b, mk_env("urn:agent:s", "urn:agent:a", 1L))
+  try {
+    @aip.MqBroker::publish(b, mk_env("urn:agent:s", "urn:agent:b", 1L))
+    panic()
+  } catch {
+    Mq(msg) => assert_true(msg.contains("queue table full"))
+    _ => panic()
+  }
+  assert_eq(b.queue_urns(), ["urn:agent:a"])
+  // requeue to a new recipient is also rejected
+  try {
+    @aip.MqBroker::requeue(
+      b,
+      "urn:agent:c",
+      mk_env("urn:agent:s", "urn:agent:c", 1L),
+    )
+    panic()
+  } catch {
+    Mq(_) => ()
+    _ => panic()
+  }
+  assert_eq(b.queue_urns(), ["urn:agent:a"])
+  // existing queue still accepts new messages
+  @aip.MqBroker::publish(b, mk_env("urn:agent:s", "urn:agent:a", 2L))
+  assert_eq(b.pending_count("urn:agent:a"), 2)
+  // zero-capacity queue table rejects any new recipient
+  let b0 = @aip.MqBroker::new(max_queues=0)
+  assert_eq(b0.max_queues(), 0)
+  try {
+    @aip.MqBroker::publish(b0, mk_env("urn:agent:s", "urn:agent:a", 1L))
+    panic()
+  } catch {
+    Mq(_) => ()
+    _ => panic()
+  }
+  assert_eq(b0.queue_urns(), [])
+  // fanout prechecks queue-table capacity atomically
+  let bf = @aip.MqBroker::new(max_queues=2)
+  @aip.MqBroker::publish(bf, mk_env("urn:agent:s", "urn:agent:m1", 9L))
+  let base = mk_env("urn:agent:s", "urn:agent:group:ops", 1L)
+  try {
+    let _ = @aip.MqBroker::publish_fanout(bf, base, [
+      "urn:agent:m1", "urn:agent:m2", "urn:agent:m3",
+    ])
+    panic()
+  } catch {
+    Mq(msg) => assert_true(msg.contains("queue table full"))
+    _ => panic()
+  }
+  assert_eq(bf.pending_count("urn:agent:m1"), 1)
+  assert_eq(bf.pending_count("urn:agent:m2"), 0)
+  assert_eq(bf.pending_count("urn:agent:m3"), 0)
+  assert_eq(bf.queue_urns(), ["urn:agent:m1"])
+}

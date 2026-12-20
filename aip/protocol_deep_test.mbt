@@ -349,3 +349,95 @@ test "protocol: receive bounds sender watermark table but accepts known senders"
   assert_eq(@aip.AipProtocol::inbox_watermark(proto, "urn:agent:s1024"), 0L)
   assert_eq(@aip.AipProtocol::inbox_watermark(proto, "urn:agent:s0"), 2L)
 }
+
+///|
+test "protocol: register response rejects malformed or empty aic" {
+  let node = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:a",
+    "A",
+    NoIdentity,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(node)
+  let mut malformed_rejected = false
+  try {
+    let _ = @aip.AipProtocol::handle_register_response(proto, {
+      accepted: true,
+      aic: Some("not an aic"),
+      reason: None,
+    })
+    panic()
+  } catch {
+    Registry(_) => malformed_rejected = true
+    _ => panic()
+  }
+  assert_true(malformed_rejected)
+  assert_true(@aip.AipProtocol::identity(proto).identity_status is NoIdentity)
+  assert_true(!@aip.AipProtocol::is_registered(proto))
+  // aic: None with an existing empty AIC must also fail closed
+  let mut missing_rejected = false
+  try {
+    let _ = @aip.AipProtocol::handle_register_response(proto, {
+      accepted: true,
+      aic: None,
+      reason: None,
+    })
+    panic()
+  } catch {
+    Registry(_) => missing_rejected = true
+    _ => panic()
+  }
+  assert_true(missing_rejected)
+  assert_eq(@aip.AipProtocol::identity(proto).aic, "")
+  assert_true(!@aip.AipProtocol::is_registered(proto))
+  let mut empty_rejected = false
+  try {
+    let _ = @aip.AipProtocol::handle_register_response(proto, {
+      accepted: true,
+      aic: Some(""),
+      reason: None,
+    })
+    panic()
+  } catch {
+    Registry(_) => empty_rejected = true
+    _ => panic()
+  }
+  assert_true(empty_rejected)
+  // valid response still activates
+  @aip.AipProtocol::handle_register_response(proto, {
+    accepted: true,
+    aic: Some("1.2.156.185.2.1.7"),
+    reason: None,
+  }) catch {
+    _ => panic()
+  }
+  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.185.2.1.7")
+  assert_true(@aip.AipProtocol::is_registered(proto))
+}
+
+///|
+test "protocol: receive rejects empty sender urn without writing watermark" {
+  let me = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:me",
+    "Me",
+    Active,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(me)
+  let mut rejected = false
+  try {
+    let _ = @aip.AipProtocol::receive(proto, pd_cap_env("", 1L))
+    panic()
+  } catch {
+    Envelope(msg) => rejected = msg.contains("empty sender urn")
+    _ => ()
+  }
+  assert_true(rejected)
+  assert_eq(@aip.AipProtocol::inbox_watermark(proto, ""), 0L)
+}
