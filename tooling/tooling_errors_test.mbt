@@ -234,3 +234,41 @@ test "tool descriptor from_json rejects non-object schemas (strict object)" {
   }
   assert_eq(bad_output, "toolOutputParam")
 }
+
+///|
+test "mcp binding rejects empty server in validate and from_json" {
+  let desc : @tooling.ToolDescriptor = {
+    name: "net_fetch",
+    description: "fetch a URL",
+    input_schema: { "type": "object" },
+    version: "1.0",
+    output_schema: { "type": "object" },
+    binding: McpBinding(""),
+  }
+  assert_false(desc.validate())
+  let kind : String = try {
+    let _ = @tooling.ToolDescriptor::from_json({
+      "name": "t",
+      "description": "d",
+      "input_schema": {},
+      "toolVersion": "1.0",
+      "toolOutputParam": {},
+      "binding": { "kind": "mcp", "server": "" },
+    })
+    "unexpected"
+  } catch {
+    BadValue(field, _) => field
+    _ => "other"
+  }
+  assert_eq(kind, "binding.server")
+  let reg = @tooling.ToolRegistry::new()
+  let mut rejected = false
+  try {
+    reg.register(desc, fn(_inv) { Completed(Json::null()) })
+    panic()
+  } catch {
+    InvalidDescriptor(_) => rejected = true
+    _ => panic()
+  }
+  assert_true(rejected)
+}

@@ -104,3 +104,8 @@ test "seed32_bytes empty string yields 32 zero bytes without aborting" {
   assert_eq(ab[2].to_int(), 97)
   assert_eq(ab, @wire.seed32_bytes("ab"))
 }
+
+///|
+test "wire: aip protocol name constant" {
+  assert_eq(@wire.aip_protocol_name(), "aip")
+}

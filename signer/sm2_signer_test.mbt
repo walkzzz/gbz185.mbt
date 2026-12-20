@@ -130,3 +130,12 @@ test "sm2 signer: 底层错误退化为空串与 false，且空签名永不通�
   assert_false(@registry.AssertionSigner::verify(good, sample_claims, bad_mac))
   assert_false(@registry.AssertionSigner::verify(good, sample_claims, ""))
 }
+
+///|
+test "sm2 signer: direct sign_claims/verify_claims API" {
+  let signer = sm2_signer()
+  let mac = signer.sign_claims(sample_claims)
+  assert_eq(mac.length(), 128)
+  assert_true(signer.verify_claims(sample_claims, mac))
+  assert_false(signer.verify_claims(sample_claims + "x", mac))
+}

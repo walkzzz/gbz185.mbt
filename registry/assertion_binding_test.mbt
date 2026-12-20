@@ -62,6 +62,10 @@ test "assertion embeds credential fingerprint and exposes it as claims version 4
   assert_eq(a.issued_at(), 100L)
   assert_eq(a.epoch(), 0)
   assert_eq(a.scope(), ["cap:read"])
+  // 访问器返回副本：外部改写快照不能改变断言内部范围
+  let leaked_scope = a.scope()
+  leaked_scope.push("cap:admin")
+  assert_eq(a.scope(), ["cap:read"])
   assert_eq(a.challenge(), "chal-1")
   assert_eq(a.subject_urn(), urn)
   assert_true(a.mac().has_prefix("mac:"))

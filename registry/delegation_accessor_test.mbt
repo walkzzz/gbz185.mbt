@@ -32,6 +32,10 @@ test "delegation: 访问器逐个读回签发时给出的主体与范围" {
   assert_eq(link.delegator(), "urn:agent:acc_root")
   assert_eq(link.delegatee(), "urn:agent:acc_leaf")
   assert_eq(link.scope(), ["cap:read"])
+  // 访问器返回副本：外部改写快照不能改变委托内部范围
+  let leaked_scope = link.scope()
+  leaked_scope.push("cap:admin")
+  assert_eq(link.scope(), ["cap:read"])
   // 有效期与签名串同样要能读回：签发侧 signer 决定 mac 的形态
   assert_eq(link.expires_at(), 110L)
   assert_true(link.claims().length() > 0)
