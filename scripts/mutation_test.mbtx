@@ -940,6 +940,34 @@ let mutations : Array[Mutation] = [
     new_sub: "    if false {",
     desc: "empty-URN discovery node no longer skipped (consumes a peer slot)",
   },
+  {
+    id: "M132",
+    file: "aip/protocol.mbt",
+    old_sub: "  guard @identity.aic_validate(aic) else {",
+    new_sub: "  guard aic.length() >= 0 else {",
+    desc: "register response AIC validation removed (malformed/empty AIC activates identity)",
+  },
+  {
+    id: "M133",
+    file: "aip/protocol.mbt",
+    old_sub: "  guard env.sender_urn != \"\" else {",
+    new_sub: "  guard env.sender_urn.length() >= 0 else {",
+    desc: "empty-sender URN guard removed (empty sender occupies watermark table)",
+  },
+  {
+    id: "M134",
+    file: "aip/mq.mbt",
+    old_sub: "  guard self.max_queues > 0 && self.queues.length() < self.max_queues else {",
+    new_sub: "  guard self.max_queues > -1 else {",
+    desc: "MQ queue-table capacity guard removed (arbitrary recipient_urn grows queue map)",
+  },
+  {
+    id: "M135",
+    file: "aip/mq.mbt",
+    old_sub: "  if new_queues > 0 && self.queues.length() + new_queues > self.max_queues {",
+    new_sub: "  if new_queues < 0 {",
+    desc: "fanout queue-table precheck removed (batch partially enqueued before table cap)",
+  },
 ]
 
 ///|
