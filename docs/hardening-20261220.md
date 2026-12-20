@@ -26,11 +26,11 @@
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | **514/514 全绿** |
-| `moon test --target wasm` | **456/456 通过**（便携目标同源口径） |
+| `moon test --target native` | **519/519 全绿** |
+| `moon test --target wasm` | **461/461 通过**（便携目标同源口径） |
 | 新增变异点 M132–M135 | 逐点 **KILLED** |
-| 变异矩阵合计 | **150/150 KILLED** |
-| 核心覆盖率（逐包 trace 求和） | **3104/3111 = 99.8%**；`wire/wire` **201/201**、`aip/aip` **598/598**（`aip/mq.mbt` **100/100**） |
+| 变异矩阵合计 | **158/158 KILLED** |
+| 核心覆盖率（逐包 trace 求和） | **3111/3118 = 99.8%**；`wire/wire` **201/201**、`aip/aip` **603/603**（`aip/mq.mbt` **100/100**） |
 
 ## 4. 兼容性与残余风险
 

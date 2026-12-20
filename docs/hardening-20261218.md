@@ -13,7 +13,7 @@
 | H3 | 发布 JSON 的 Int32 字段直接 `to_int()` | 越界值静默回绕/截断（如 `4294967296` 读成 `0`），审计位次与回执序号可被畸形 JSON 改写 | `registry/publication.mbt` |
 | H4 | 发布证书存储键用 `urn + "@" + version` | `("urn:a","b@v")` 与 `("urn:a@b","v")` 落到同一键，`warrant_of` 可返回另一份证书 | `registry/publication.mbt` |
 | H5 | 挑战签发未落实 16 字节熵下限 | 退化/空随机源仍能签发可成功消耗的短挑战，与文档承诺的「随机材料须不少于 16 字节」不符 | `registry/challenge.mbt` |
-| H6 | 质量口径漂移 | 实测 native 514、便携 456、差额 58，而文档仍停在旧值；部分旧口径隐藏在 README 英文段与落地页统计块 | `docs/metrics.json`、活动文档 |
+| H6 | 质量口径漂移 | 实测 native 519、便携 461、差额 58，而文档仍停在旧值；部分旧口径隐藏在 README 英文段与落地页统计块 | `docs/metrics.json`、活动文档 |
 
 ## 2. 加固动作
 
@@ -29,10 +29,10 @@
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | **514/514 全绿** |
-| `moon test --target js` / `wasm` / `wasm-gc` | 各 **456/456** |
-| `moon run scripts/mutation_test.mbtx`（M119–M150 四轮新增点逐点复验） | **150/150 KILLED**（四轮新增点逐点复验，基线自动还原） |
-| 核心覆盖率（逐包 trace 求和） | **3104/3111 = 99.8%**；`registry/scope.mbt` **42/42**、`registry/assertion.mbt` **143/143**、`registry/delegation.mbt` **61/61**、`registry/publication.mbt` **464/464**、`registry/challenge.mbt` **31/31**、`wire/wire` **201/201**、`aip/aip` **598/598** |
+| `moon test --target native` | **519/519 全绿** |
+| `moon test --target js` / `wasm` / `wasm-gc` | 各 **461/461** |
+| `moon run scripts/mutation_test.mbtx`（M119–M158 五轮新增点逐点复验） | **158/158 KILLED**（五轮新增点逐点复验，基线自动还原） |
+| 核心覆盖率（逐包 trace 求和） | **3111/3118 = 99.8%**；`registry/scope.mbt` **42/42**、`registry/assertion.mbt` **143/143**、`registry/delegation.mbt` **62/62**、`registry/publication.mbt` **464/464**、`registry/challenge.mbt` **31/31**、`wire/wire` **201/201**、`aip/aip` **603/603** |
 | 文档治理 | `node scripts/check_docs.mjs` DG1–DG22 约束下的活动文档与 `docs/metrics.json` 对齐 |
 
 复现命令：
