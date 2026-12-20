@@ -88,3 +88,19 @@ test "wire error contract via ProtocolError (特征系统)" {
   assert_eq(err.code(), "WIRE-1001")
   assert_eq(err.message(), "missing field aic")
 }
+
+///|
+test "seed32_bytes empty string yields 32 zero bytes without aborting" {
+  let empty = @wire.seed32_bytes("")
+  assert_eq(empty.length(), 32)
+  for i in 0..<32 {
+    assert_eq(empty[i].to_int(), 0)
+  }
+  // 非空输入仍按循环填充
+  let ab = @wire.seed32_bytes("ab")
+  assert_eq(ab.length(), 32)
+  assert_eq(ab[0].to_int(), 97)
+  assert_eq(ab[1].to_int(), 98)
+  assert_eq(ab[2].to_int(), 97)
+  assert_eq(ab, @wire.seed32_bytes("ab"))
+}

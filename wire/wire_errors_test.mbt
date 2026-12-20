@@ -374,3 +374,51 @@ test "string and bool fields distinguish missing from wrong-type (tri-class)" {
   }
   assert_eq(wrong_root, "k:object")
 }
+
+///|
+test "int64 fields reject non-finite and out-of-safe-domain numbers" {
+  let inf = 1.0 / 0.0
+  let nan = 0.0 / 0.0
+  let cases : Array[Json] = [
+    Json::number(inf),
+    Json::number(-inf),
+    Json::number(nan),
+    Json::number(1.0e16),
+    Json::number(1.0e300),
+    Json::number(-1.0e300),
+    Json::number(9007199254740992.0),
+    Json::number(-9007199254740992.0),
+  ]
+  for j in cases {
+    let got = try {
+      let _ = @wire.json_int64_field({ "k": j }, "k")
+      "no-error"
+    } catch {
+      BadType(f, want) => "\{f}:\{want}"
+      _ => "unexpected"
+    }
+    assert_eq(got, "k:integer")
+    let got_opt = try {
+      let _ = @wire.json_optional_int64({ "k": j }, "k")
+      "no-error"
+    } catch {
+      BadType(f, want) => "\{f}:\{want}"
+      _ => "unexpected"
+    }
+    assert_eq(got_opt, "k:integer")
+  }
+  // 安全域边界仍可解码：±(2^53 - 1)
+  let max_safe = 9007199254740991.0
+  assert_eq(
+    @wire.json_int64_field({ "k": Json::number(max_safe) }, "k") catch {
+      _ => panic()
+    },
+    9007199254740991L,
+  )
+  assert_eq(
+    @wire.json_optional_int64({ "k": Json::number(-max_safe) }, "k") catch {
+      _ => panic()
+    },
+    Some(-9007199254740991L),
+  )
+}
