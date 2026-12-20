@@ -5,6 +5,15 @@
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
+## 0.15.0 第三轮加固 — 注册身份与队列边界（2026-12-20）
+
+在第二轮数值域与协议容量之后，第三轮聚焦「注册响应可信度、接收空发送者与 MQ 队列表容量」，细节见 [hardening-20261220.md](hardening-20261220.md)。
+
+- **注册响应 AIC 校验**：`handle_register_response` 对分配或沿用的 AIC 做结构校验，畸形/空串 AIC 抛 `Registry` 且不激活身份（含 `aic: None` 且现有 AIC 为空的 fail-closed 路径）。
+- **接收空发送者拒绝**：`AipProtocol::receive` 在防重放查表前拒绝空 `sender_urn`，避免空 URN 占用水位表。
+- **MQ 队列表容量**：`MqBroker` 新增 `max_queues`（默认 1024；`publish` / `requeue` 拒绝新收件人、`publish_fanout` 原子预检），防止任意 recipient 扩张队列映射。
+- **证据**：新增 3 例回归用例与变异点 M132–M135（全部 KILLED）；重算测试/覆盖/变异口径并回写 `docs/metrics.json`。
+
 ## 0.15.0 第二轮加固 — 数值域、空种子与协议容量（2026-12-19）
 
 在第一轮规范串/边界加固之后，第二轮聚焦「解码数值域与无界状态」，细节见 [hardening-20261219.md](hardening-20261219.md)。
