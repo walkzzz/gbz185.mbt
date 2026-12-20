@@ -1073,6 +1073,62 @@ let mutations : Array[Mutation] = [
     new_sub: "  if false {",
     desc: "budget elapsed accumulator overflow guard removed (wraps negative)",
   },
+  {
+    id: "M151",
+    file: "registry/challenge.mbt",
+    old_sub: "    valid: material.length() >= 16 && ttl > 0L,",
+    new_sub: "    valid: material.length() >= 16,",
+    desc: "non-positive challenge TTL accepted as usable (clock rollback fail-open)",
+  },
+  {
+    id: "M152",
+    file: "aip/auth.mbt",
+    old_sub: "  if session_id == \"\" {\n    return\n  }\n  self.granted[session_id] = expires_at",
+    new_sub: "  self.granted[session_id] = expires_at",
+    desc: "empty session id grant guard removed (empty authorization entry)",
+  },
+  {
+    id: "M153",
+    file: "registry/audit.mbt",
+    old_sub: "  self.entries[:].to_owned()",
+    new_sub: "  self.entries",
+    desc: "audit entries snapshot copy removed (external array mutates chain)",
+  },
+  {
+    id: "M154",
+    file: "aip/route.mbt",
+    old_sub: "  if group_urn == \"\" || member_urn == \"\" {",
+    new_sub: "  if false {",
+    desc: "route join empty-URN guard removed (empty group/member pollution)",
+  },
+  {
+    id: "M155",
+    file: "aip/route.mbt",
+    old_sub: "    if m != \"\" && m != base.sender_urn {",
+    new_sub: "    if m != base.sender_urn {",
+    desc: "fanout empty-member skip removed (empty recipient envelope)",
+  },
+  {
+    id: "M156",
+    file: "aip/route.mbt",
+    old_sub: "  if peer_urn == \"\" || endpoint == \"\" {",
+    new_sub: "  if false {",
+    desc: "route add_peer empty-URN/endpoint guard removed",
+  },
+  {
+    id: "M157",
+    file: "aip/route.mbt",
+    old_sub: "  if group_urn == \"\" {\n    return\n  }\n  match self.groups.get(group_urn) {",
+    new_sub: "  match self.groups.get(group_urn) {",
+    desc: "route add_group empty-URN guard removed",
+  },
+  {
+    id: "M158",
+    file: "registry/delegation.mbt",
+    old_sub: "  if root == \"\" || subject == \"\" {",
+    new_sub: "  if false {",
+    desc: "delegation empty root/subject guard removed (empty zero-hop chain passes)",
+  },
 ]
 
 ///|
