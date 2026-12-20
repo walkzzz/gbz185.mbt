@@ -5,9 +5,9 @@
   "published": "0.15.0",
   "date": "2026-12-18",
   "tests": {
-    "native": 504,
-    "portable": 447,
-    "delta": 57,
+    "native": 514,
+    "portable": 456,
+    "delta": 58,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
   "prove": {
@@ -15,8 +15,8 @@
     "proved": 29
   },
   "mutation": {
-    "total": 135,
-    "killed": 135
+    "total": 150,
+    "killed": 150
   },
   "pages": {
     "checks": 163,
@@ -30,26 +30,26 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 3040,
-    "total": 3047,
+    "hit": 3104,
+    "total": 3111,
     "pct": 99.8,
     "files": [
       {
         "path": "aip/aip",
-        "hit": 594,
-        "total": 594,
+        "hit": 598,
+        "total": 598,
         "pct": 100
       },
       {
         "path": "registry/assertion.mbt",
-        "hit": 142,
-        "total": 142,
+        "hit": 143,
+        "total": 143,
         "pct": 100
       },
       {
         "path": "registry/delegation.mbt",
-        "hit": 60,
-        "total": 60,
+        "hit": 61,
+        "total": 61,
         "pct": 100
       },
       {
@@ -66,8 +66,8 @@
       },
       {
         "path": "control/control",
-        "hit": 363,
-        "total": 363,
+        "hit": 402,
+        "total": 402,
         "pct": 100
       },
       {
@@ -102,14 +102,14 @@
       },
       {
         "path": "tooling",
-        "hit": 298,
-        "total": 300,
-        "pct": 99.3
+        "hit": 306,
+        "total": 308,
+        "pct": 99.4
       },
       {
         "path": "registry/publication.mbt",
-        "hit": 463,
-        "total": 463,
+        "hit": 464,
+        "total": 464,
         "pct": 100
       },
       {
@@ -137,6 +137,7 @@
   },
   "retired": {
     "tests": [
+      504,
       501,
       497,
       487,
@@ -156,6 +157,7 @@
       349
     ],
     "mutation": [
+      135,
       131,
       126,
       118,
@@ -185,6 +187,10 @@
       98.8
     ],
     "coverage_pairs": [
+      [
+        3040,
+        3047
+      ],
       [
         3022,
         3029
