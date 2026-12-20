@@ -108,8 +108,8 @@
 | 项 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | 504/504（2026-12-20 实测；便携目标 447×3） |
-| `moon test --target js/wasm/wasm-gc` | 447/447 × 3（三目标各自实跑，2026-12-20） |
+| `moon test --target native` | 514/514（2026-12-20 实测；便携目标 456×3） |
+| `moon test --target js/wasm/wasm-gc` | 456/456 × 3（三目标各自实跑，2026-12-20） |
 | 覆盖率（native 插桩点，11 核心包含 control） | 见 [TEST_REPORT.md](TEST_REPORT.md) §2 |
-| 变异 | 135 点全 KILLED（M132–M135 覆盖注册响应 AIC 校验、接收空发送者 URN、MQ 队列表容量上限与扇出原子预检；M119–M126 覆盖授权规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限；M104–M118 覆盖 185.4 §7/§8 发布证书/态机/变更判据与规范串；M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
+| 变异 | 150 点全 KILLED（M136–M150 覆盖快照隔离、会话空标识、MCP 空 server、证据包空值/重复项与预算数值饱和；M132–M135 覆盖注册响应 AIC 校验、接收空发送者 URN、MQ 队列表容量上限与扇出原子预检；M119–M126 覆盖授权规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限；M104–M118 覆盖 185.4 §7/§8 发布证书/态机/变更判据与规范串；M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
 | 形式化 | 证明义务 29 条全机器证明（`1 of 1 packages proved`，GAP-1 已关闭） |
