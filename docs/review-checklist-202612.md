@@ -31,7 +31,7 @@
 | 0.8 | §8 b/c) `decide_change`（拒绝须理由、已决策不可再决策）→ `apply_change`（撤回类走真实撤回，失败停在 `Approved`） | 同上 | 同上 | 变更全路径用例 |
 | 0.9 | §8 d) 变更生效判据：`Modify` 需 live 版本真换掉、`Republish` 需原版本仍在线，否则 `ChangeNotEffective` | 同上 `apply_change` | 同上 | 2 例（含「从未上线」路径） |
 | 0.10 | 拒绝面接 `wire` 契约：19 个 `PublishRejection` → `DESC-7001`..`DESC-7019`，part = `gbz185.4`，每条都有码值与人读文本 | `registry/publication.mbt` | 同上 | 码值表 + 19 种 message/code 用例 |
-| 0.11 | 变异点 **M104–M118**：态机四类守卫、变更决策与理由、规范串分隔符、证书必填 / 摘要比对 / 签发方校验、变更载荷空判、`Modify` / `Republish` 生效判据 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **126/126 KILLED** |
+| 0.11 | 变异点 **M104–M118**：态机四类守卫、变更决策与理由、规范串分隔符、证书必填 / 摘要比对 / 签发方校验、变更载荷空判、`Modify` / `Republish` 生效判据 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **131/131 KILLED** |
 | 0.12 | 发布证据：tag `v0.15.0`、mooncakes `@0.15.0`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.0` |
 
 **结论（0）**：§7/§8 两节从「不做」变成库内实现——证书、已注册信息完整性、六类附加信息、态机、回执、变更载荷与生效判据齐备，`registry/publication_test.mbt` **52 例** + 规范串 4 例，M104–M118 十五个变异点守护，该文件覆盖率 **463/463 = 100.0%**；仍留在库外的只有编排（传输、时刻调度、发布授权与摘要算法注入），登记为 GAP-45，属既有 sans-I/O 边界，不再写成「不做」。
@@ -47,7 +47,7 @@
 | 1.1 | 子集合 `"*"` 不再跳过，改为 fail-closed（通配双向显式） | `registry/scope.mbt` `scope_subset` | `moon test registry --target native` | `registry/scope_test.mbt`（父方向 / 子方向 / 混合三组） |
 | 1.2 | 代数穷举：256 组子集对 + 4096 组三元（自反 / 传递 / 通配支配 / 授予单调） | `registry/scope.mbt` | 同上 | `registry/scope_algebra_test.mbt` |
 | 1.3 | 三处判定的越权负例（断言 / 会话 / 委托） | `registry/assertion.mbt`、`registry/delegation.mbt`、`aip/auth.mbt` | `moon test registry aip --target native` | `assertion_scope_test.mbt`、`delegation_test.mbt` |
-| 1.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **126/126 KILLED** |
+| 1.4 | 变异点 **M68**：把「跳过子集合 `"*"`」写回去必须被杀死 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **131/131 KILLED** |
 | 1.5 | 发布证据：tag `v0.15.0`（0.8.2 为修复首发）、mooncakes `@0.15.0` | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.0` |
 
 **结论（1）**：越权入口已封死；判据只有一个实现点（三处共用），不存在「一处修、两处漏」的残留。
@@ -94,11 +94,11 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 4.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `unnecessary_annotation`） |
-| 4.2 | `moon test --target native` | **497/497 passed** |
-| 4.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **440/440 passed** |
+| 4.2 | `moon test --target native` | **501/501 passed** |
+| 4.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **444/444 passed** |
 | 4.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关 |
-| 4.5 | `moon run scripts/mutation_test.mbtx` | **126/126 KILLED**，`survived = 0`，基线自动还原 |
-| 4.6 | `node scripts/coverage.mjs` | 核心包 **3004/3011 = 99.8%**（逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19）；`registry/publication.mbt` **463/463 = 100.0%** |
+| 4.5 | `moon run scripts/mutation_test.mbtx` | **131/131 KILLED**，`survived = 0`，基线自动还原 |
+| 4.6 | `node scripts/coverage.mjs` | 核心包 **3022/3029 = 99.8%**（逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19）；`registry/publication.mbt` **463/463 = 100.0%** |
 | 4.7 | `node scripts/check_pages.mjs` | `PASS · 163 checks` |
 | 4.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 4.9 | `node scripts/check_docs.mjs` | DG1–DG22，22 条全绿 |
@@ -127,7 +127,7 @@
 
 ```bash
 moon check --deny-warn --target all --warn-list +73   # 4.1 零警告
-moon test --target native                             # 4.2 497/497
+moon test --target native                             # 4.2 501/501
 moon test --target native -p registry                 # 零、一 两节驳回意见闭环（发布 52 例 + 通配越权）
 moon test examples/sm2_assertion --target native      # 二、三 两节闭环（断言 → 会话门禁端到端）
 ```
