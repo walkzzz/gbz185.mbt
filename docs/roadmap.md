@@ -5,6 +5,15 @@
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
+## 0.15.0 第四轮测试系统加固 — 全仓库快照隔离与度量可信（2026-12-20）
+
+按《测试系统理论》对全仓库做 L1–L4 审计，细节见 [test-system-audit-20261220.md](test-system-audit-20261220.md)。
+
+- **L1 契约与快照隔离**：注册表存入/读取时拷贝 `AgentNode.acs` 数组；`AuthAssertion::scope`、`DelegationLink::scope`、`DescriptionPublisher::changes` 返回副本，堵住绕过审计与世代推进的直接改写；会话空标识与 MCP 空 server 一律 fail-closed。
+- **L2 度量可信**：证据包拒绝空白标量、空白条目与重复替代方案（防止 Goodhart 刷满）；`ErrorBudget` 乘除/累加饱和，`burn_per_mille` 不再回绕成负数。
+- **L3/L4 门禁与反馈**：变异矩阵纳入 `aip/session.mbt` 与 `control/evidence.mbt`，新增 M136–M150；变异器对未加载源文件显式报 HARNESS-ERROR；补齐 6 个核心公开函数直接断言。
+- **证据**：新增 10 例回归用例；测试 **514/514**（便携 **456/456**）、变异 **150/150 KILLED**、核心覆盖 **3104/3111 = 99.8%**，口径回写 `docs/metrics.json`。
+
 ## 0.15.0 第三轮加固 — 注册身份与队列边界（2026-12-20）
 
 在第二轮数值域与协议容量之后，第三轮聚焦「注册响应可信度、接收空发送者与 MQ 队列表容量」，细节见 [hardening-20261220.md](hardening-20261220.md)。
