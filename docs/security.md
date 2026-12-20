@@ -9,13 +9,13 @@
 | --- | --- | --- |
 | 报文重放 | 185.6 交互 | 每发送者单调序号；`verify.inbox_advance`（Z3 证明）在 `receive` 真实裁决 |
 | 序号回退/溢出 | 185.3 分配 / 185.6 接收 | `verify.next_seq` 严格递增证明；`clamp_i64` 硬边界；`inbox_update` 单调不变量 |
-| 身份冒充 | 185.2 / 185.3 | AIC 结构校验；注册中心分配 AIC；凭证校验 `CAIVerifier` 注入；`register` / `update` / `renew` / `authenticate` / `issue_assertion` 五处均要求「答复主体 == 本条目 URN」 |
+| 身份冒充 | 185.2 / 185.3 | AIC 结构校验；注册中心分配 AIC；`AipProtocol::handle_register_response` 对响应分配或沿用的 AIC 做结构校验，空串/畸形 AIC 拒绝激活（fail-closed，变异 M132）；凭证校验 `CAIVerifier` 注入；`register` / `update` / `renew` / `authenticate` / `issue_assertion` 五处均要求「答复主体 == 本条目 URN」 |
 | 断言重放 | 185.3 §9.2 | nonce 单次消耗；清理判据按 `expires_at < now - skew`，容忍窗口内不回收已用 nonce（0.8.2 修复） |
 | 注销后旧断言复活 | 185.3 生命周期 | 逐 URN 墓碑 `epoch_tombstones`：`unregister` 只写本 URN（取其 `auth_epoch`），重注册取「墓碑 + 1」，旧世代断言判 `StaleEpoch`；注销别的主体不影响本主体（0.8.2 修复） |
 | 授权范围越权 | 185.3 §9.2 b)3/b)4 | `scope_subset` fail-closed：子集合 `"*"` 必须父集合也显式 `"*"`；断言/会话/委托三处共用同一代数；256 组穷举回归 + 变异点 M68 |
 | 委托链签名主体错位 | 185.3 §9.2 b)3/b)4 | `verify_delegation_chain_bound` 逐跳按 `delegator` URN 向 `DelegationKeyRing` 取验签器；无该主体密钥判 `UnknownDelegator`（fail-closed），签名不符判 `DelegationBadSignature`；变异点 M71 / M72（0.9.0） |
 | 凭证泄露/过期 | 185.3 生命周期 | 有效期 `expires_at` + `renew`；过期鉴权失败并记 `AuthenticationDenied` |
-| 资源耗尽 | 注册表 / 工具表 / AIP 协议状态 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity`。0.15.0 第二轮加固：`AipProtocol` 对端目录与发送者水位表各上限 1024（超限丢弃新对端 / 拒绝新发送者，空 URN 忽略），避免发现响应或外部信封无限扩张 Map；变异 M129–M131 |
+| 资源耗尽 | 注册表 / 工具表 / AIP 协议状态 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity`。0.15.0 第二轮加固：`AipProtocol` 对端目录与发送者水位表各上限 1024（超限丢弃新对端 / 拒绝新发送者，空 URN 忽略），避免发现响应或外部信封无限扩张 Map；0.15.0 第三轮加固：`MqBroker` 队列表上限 `max_queues`（默认 1024，publish/requeue 拒绝新收件人、fanout 原子预检）、`receive` 拒绝空发送者 URN、注册响应校验 AIC；变异 M129–M135 |
 | 传输窃听/中间人 | transport_async | TLS + 对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
 | JS 精度漂移 / 畸形数值 | wire 数字字段 | Int64 → `Json::number(to_double())` 显式转换；`verify.in_js_safe_domain`（2^53）。0.15.0 第二轮加固：`reject_unsafe_integer` 在窄化前拒绝 NaN / ±Inf / `|n| ≥ 2^53`，不再让 `Double.to_int64()` 饱和或把 NaN 变 0；变异 M127 |
 | wire 格式注入 | 185.6 / 185.7 编解码 | 0.4.0 起字段级严格校验：整型三分型、标准字段对象严格校验（`json_object_field_strict`）、信封 `seq ≥ 1`、`AipSession::recv` 版本 guard；非法形态以字段级错误拒绝。0.15.0 加固：`json_string_field` 类型错报 `BadType`、`json_bool_field` 缺失报 `MissingField`；发布模块 Int32 序号做范围检查再窄化（越界 `BadValue`，不静默截断） |

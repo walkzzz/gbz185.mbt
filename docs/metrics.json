@@ -5,8 +5,8 @@
   "published": "0.15.0",
   "date": "2026-12-18",
   "tests": {
-    "native": 501,
-    "portable": 444,
+    "native": 504,
+    "portable": 447,
     "delta": 57,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -15,8 +15,8 @@
     "proved": 29
   },
   "mutation": {
-    "total": 131,
-    "killed": 131
+    "total": 135,
+    "killed": 135
   },
   "pages": {
     "checks": 163,
@@ -30,14 +30,14 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 3022,
-    "total": 3029,
+    "hit": 3040,
+    "total": 3047,
     "pct": 99.8,
     "files": [
       {
         "path": "aip/aip",
-        "hit": 576,
-        "total": 576,
+        "hit": 594,
+        "total": 594,
         "pct": 100
       },
       {
@@ -137,6 +137,7 @@
   },
   "retired": {
     "tests": [
+      501,
       497,
       487,
       471,
@@ -155,6 +156,7 @@
       349
     ],
     "mutation": [
+      131,
       126,
       118,
       112,
@@ -183,6 +185,10 @@
       98.8
     ],
     "coverage_pairs": [
+      [
+        3022,
+        3029
+      ],
       [
         3004,
         3011

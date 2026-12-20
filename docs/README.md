@@ -34,6 +34,7 @@
 | [test-audit-20261214.md](test-audit-20261214.md) | 授权链路测试系统审计：四层模型、状态向量、缺陷与盲区台账 | 安全复评 |
 | [hardening-20261218.md](hardening-20261218.md) | 0.15.0 加固记录：规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限 | 安全加固 / 复验 |
 | [hardening-20261219.md](hardening-20261219.md) | 0.15.0 第二轮加固：安全整数域、空种子守卫、AIP 对端/发送者容量 | 安全加固 / 复验 |
+| [hardening-20261220.md](hardening-20261220.md) | 0.15.0 第三轮加固：注册响应 AIC 校验、接收空发送者、MQ 队列表容量与扇出原子预检 | 安全加固 / 复验 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
 | [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.14.2 口径） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
