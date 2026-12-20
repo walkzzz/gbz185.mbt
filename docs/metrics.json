@@ -5,8 +5,8 @@
   "published": "0.15.0",
   "date": "2026-12-18",
   "tests": {
-    "native": 514,
-    "portable": 456,
+    "native": 519,
+    "portable": 461,
     "delta": 58,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
@@ -15,8 +15,8 @@
     "proved": 29
   },
   "mutation": {
-    "total": 150,
-    "killed": 150
+    "total": 158,
+    "killed": 158
   },
   "pages": {
     "checks": 163,
@@ -30,14 +30,14 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 3104,
-    "total": 3111,
+    "hit": 3111,
+    "total": 3118,
     "pct": 99.8,
     "files": [
       {
         "path": "aip/aip",
-        "hit": 598,
-        "total": 598,
+        "hit": 603,
+        "total": 603,
         "pct": 100
       },
       {
@@ -48,8 +48,8 @@
       },
       {
         "path": "registry/delegation.mbt",
-        "hit": 61,
-        "total": 61,
+        "hit": 62,
+        "total": 62,
         "pct": 100
       },
       {
@@ -114,8 +114,8 @@
       },
       {
         "path": "registry/audit.mbt",
-        "hit": 22,
-        "total": 22,
+        "hit": 23,
+        "total": 23,
         "pct": 100
       },
       {
@@ -137,6 +137,7 @@
   },
   "retired": {
     "tests": [
+      514,
       504,
       501,
       497,
@@ -157,6 +158,7 @@
       349
     ],
     "mutation": [
+      150,
       135,
       131,
       126,
@@ -187,6 +189,10 @@
       98.8
     ],
     "coverage_pairs": [
+      [
+        3104,
+        3111
+      ],
       [
         3040,
         3047
