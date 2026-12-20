@@ -70,11 +70,14 @@ fn hex_of(bytes : Bytes) -> String {
 /// 序号保证同一随机源下也不重复；随机材料须不少于 16 字节。
 /// 不足 16 字节的随机源按 fail-closed 处理：仍返回挑战值并推进序号，但该条目
 /// 标记为不可用，`consume` 一律 `ChallengeExpired`、`purge` 可直接回收。
-/// 这样「随机源退化」不会被当成可用的短挑战放行。
+/// 非正 TTL 同口径标记不可用：否则时钟回拨时负 TTL 挑战会落在未到期区间而被接受。
+/// 这样「随机源退化」与「非正 TTL」不会被当成可用挑战放行。
 /// Issue a challenge `chal:<hex(material)>-<seq>`. The sequence keeps values unique even
 /// from a deterministic source; the material must be at least 16 bytes. A short source is
 /// fail-closed: the value is still returned and the counter advances, but the entry is
 /// marked unusable so `consume` always yields `ChallengeExpired` and `purge` reclaims it.
+/// A non-positive TTL is marked unusable for the same reason (clock rollback could
+/// otherwise put a negative-TTL expiry in the future).
 pub fn ChallengeBook::issue(
   self : ChallengeBook,
   source : &ChallengeSource,
@@ -90,7 +93,7 @@ pub fn ChallengeBook::issue(
   self.entries[challenge] = {
     session,
     expires_at: now + ttl,
-    valid: material.length() >= 16,
+    valid: material.length() >= 16 && ttl > 0L,
   }
   self.issued = self.issued + 1
   challenge

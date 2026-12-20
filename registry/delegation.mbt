@@ -198,6 +198,9 @@ fn walk_chain(
   root_scope : Array[String],
   max_hops : Int32,
 ) -> Result[Array[String], DelegationRejection] {
+  if root == "" || subject == "" {
+    return Err(BrokenChain)
+  }
   if links.length() == 0 {
     return if root == subject { Ok([]) } else { Err(BrokenChain) }
   }
