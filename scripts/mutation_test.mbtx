@@ -180,8 +180,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M23",
     file: "aip/route.mbt",
-    old_sub: "if m != base.sender_urn {",
-    new_sub: "if true {",
+    old_sub: "if m != \"\" && m != base.sender_urn {",
+    new_sub: "if m != \"\" {",
     desc: "fanout sender exclusion disabled",
   },
   {
@@ -901,8 +901,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M126",
     file: "registry/challenge.mbt",
-    old_sub: "    valid: material.length() >= 16,",
-    new_sub: "    valid: true,",
+    old_sub: "    valid: material.length() >= 16 && ttl > 0L,",
+    new_sub: "    valid: ttl > 0L,",
     desc: "short random material accepted as a usable challenge (entropy floor removed)",
   },
   {
