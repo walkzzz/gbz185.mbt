@@ -615,6 +615,10 @@ test "publication: 变更申请 → 审核 → 回应" {
   let _ = p.apply_change(d, id~, now=8L)
   assert_eq(p.change(id).unwrap().state, Applied)
   assert_eq(p.changes().length(), 1)
+  // 变更清单是快照：外部清空/追加不能改动发布者内部状态
+  let leaked_changes = p.changes()
+  leaked_changes.clear()
+  assert_eq(p.changes().length(), 1)
 }
 
 ///|
@@ -1584,4 +1588,17 @@ test "publication: Int32 序号越界报 BadValue，不静默截断" {
     _ => "unexpected"
   }
   assert_eq(pub_err, "receiptSeq")
+}
+
+///|
+test "publication: check_description reports blank required fields" {
+  match @registry.check_description(pid("urn:agent:cd", "1")) {
+    Ok(_) => ()
+    Err(_) => panic()
+  }
+  let bad = { ..pid("urn:agent:cd", "1"), description: "   ", }
+  match @registry.check_description(bad) {
+    Err(DescriptionIncomplete(field)) => assert_eq(field, "description")
+    _ => panic()
+  }
 }
