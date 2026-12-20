@@ -232,7 +232,7 @@ pub fn TokenRegistry::lookup(
   urn : String,
 ) -> @discovery.AgentNode? {
   match self.entries.get(urn) {
-    Some(e) => Some(e.node)
+    Some(e) => Some(clone_node(e.node))
     None => None
   }
 }
@@ -310,7 +310,7 @@ pub fn TokenRegistry::list_active(
   let out : Array[@discovery.AgentNode] = []
   for urn in urns {
     match self.entries.get(urn) {
-      Some(e) => out.push(e.node)
+      Some(e) => out.push(clone_node(e.node))
       // 防御臂（GAP-43）：同 list_active——键在收集与读取之间不会消失，None 不可达但保留。
       None => ()
     }
@@ -374,7 +374,7 @@ pub fn TokenRegistry::find_by_capability(
   let out : Array[@discovery.AgentNode] = []
   for urn in urns {
     match self.entries.get(urn) {
-      Some(e) => out.push(e.node)
+      Some(e) => out.push(clone_node(e.node))
       // 防御臂（GAP-43）：urns 取自本表的键，遍历期间不修改表，因此 None 不可达；
       // 保留是为了「键消失即跳过」而不是 panic——已核实不可达，未做删除。
       None => ()
@@ -407,6 +407,23 @@ fn TokenRegistry::epoch_after_unregister(
   match self.epoch_tombstones.get(urn) {
     Some(last) => if last == 2147483647 { 2147483647 } else { last + 1 }
     None => 0
+  }
+}
+
+///|
+/// 节点快照隔离：AgentNode 的 ACS 数组是可变引用；注册表内部保存与对外返回都做
+/// 数组拷贝，避免调用方在注册/更新后改写能力集而绕过审计与世代推进。
+/// Snapshot isolation: clone the mutable ACS arrays on store and on read so callers
+/// cannot mutate a registered agent's capabilities without an audited update.
+fn clone_node(node : @discovery.AgentNode) -> @discovery.AgentNode {
+  {
+    ..node,
+    acs: {
+      capabilities: node.acs.capabilities[:].to_owned(),
+      default_input_types: node.acs.default_input_types[:].to_owned(),
+      default_output_types: node.acs.default_output_types[:].to_owned(),
+      constraints: node.acs.constraints[:].to_owned(),
+    },
   }
 }
 
@@ -480,7 +497,7 @@ pub fn TokenRegistry::register_with_validity(
     },
   }
   self.entries[node.urn] = {
-    node: registered_node,
+    node: clone_node(registered_node),
     state: Active,
     cai_ref: node.identity.cai_ref,
     expires_at: expires,
@@ -559,7 +576,7 @@ pub fn TokenRegistry::update(
           None => ()
         }
         let aic = e.node.identity.aic
-        e.node = {
+        e.node = clone_node({
           ..node,
           urn,
           identity: {
@@ -568,7 +585,7 @@ pub fn TokenRegistry::update(
             identity_status: Active,
             registered_at: Some(e.registered_at),
           },
-        }
+        })
         e.cai_ref = node.identity.cai_ref
         e.bump_epoch()
         self.events.push(Updated(urn))

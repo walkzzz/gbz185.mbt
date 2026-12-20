@@ -184,7 +184,7 @@ pub fn AuthAssertion::audience(self : AuthAssertion) -> String {
 ///|
 /// 授予范围（空数组表示未声明；声明后由 `check_assertion` 的 `scope~` 做覆盖判定）
 pub fn AuthAssertion::scope(self : AuthAssertion) -> Array[String] {
-  self.scope
+  self.scope[:].to_owned()
 }
 
 ///|
