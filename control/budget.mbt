@@ -42,8 +42,60 @@ pub fn SloSpec::new(
 /// 窗口内允许的坏时间（秒，向下取整：宁可少给预算，不多给）
 /// Bad seconds allowed in the window (floor division: under-grant, never over-grant).
 pub fn SloSpec::allowed_bad_seconds(self : SloSpec) -> Int64 {
-  self.window_seconds * (1000 - self.objective_per_mille).to_int64() / 1000L
+  let factor = (1000 - self.objective_per_mille).to_int64()
+  if factor <= 0L {
+    0L
+  } else if self.window_seconds > 9223372036854775807L / factor {
+    9223372036854775807L
+  } else {
+    self.window_seconds * factor / 1000L
+  }
 }
+
+///|
+/// 非负整数乘除饱和：min(floor(a*b/d), cap)，避免 Int64 溢出回绕成负值。
+/// Saturating non-negative mul-div: min(floor(a*b/d), cap), never wraps negative.
+fn mul_div_floor_cap(a : Int64, b : Int64, d : Int64, cap : Int64) -> Int64 {
+  if a <= 0L || b <= 0L || d <= 0L || cap <= 0L {
+    return 0L
+  }
+  let a_div = a / d
+  let a_mod = a % d
+  let mut q = 0L
+  let mut r = 0L
+  let mut bit = 62
+  while bit >= 0 {
+    let mut inc = 0L
+    if r > 0L && r >= d - r {
+      r = r - (d - r)
+      inc += 1L
+    } else {
+      r = r + r
+    }
+    if ((b >> bit) & 1L) == 1L {
+      if a_mod > 0L && r >= d - a_mod {
+        r = r - (d - a_mod)
+        inc += 1L
+      } else {
+        r = r + a_mod
+      }
+      inc += a_div
+    }
+    if inc > cap || q >= (cap - inc + 1L) / 2L {
+      return cap
+    }
+    q = q * 2L + inc
+    bit -= 1
+  }
+  q
+}
+
+///|
+/// 允许额上限与燃烧率上限（前者对齐 verify.budget_policy_rank 的前置上界）。
+let budget_allowed_cap : Int64 = 4000000000000000000L
+
+///|
+let burn_rate_cap : Int64 = 2147483647L
 
 ///|
 /// 预算动作（按严格程度排序；rank 越大越保守）
@@ -119,6 +171,18 @@ pub fn ErrorBudget::total_seconds(self : ErrorBudget) -> Int64 {
 }
 
 ///|
+/// 当前已用时间内允许的坏时间（饱和于证明函数前置上界 4e18）。
+/// Allowed bad time inside elapsed time (saturated at 4e18, the proof precondition cap).
+fn ErrorBudget::elapsed_allowed(self : ErrorBudget) -> Int64 {
+  mul_div_floor_cap(
+    self.total_seconds(),
+    self.elapsed_seconds,
+    self.spec.window_seconds,
+    budget_allowed_cap,
+  )
+}
+
+///|
 /// 剩余预算（钳制在 0；超支后仍保留“超支多少”的消耗记录，剩余不取负）
 /// Remaining budget, clamped at 0; overspend is still visible in consumption.
 pub fn ErrorBudget::remaining_seconds(self : ErrorBudget) -> Int64 {
@@ -150,7 +214,11 @@ pub fn ErrorBudget::record_bad(
   guard seconds >= 0L else {
     raise InvalidBudget("bad seconds must be >= 0, got \{seconds}")
   }
-  self.consumed_seconds += seconds
+  if self.consumed_seconds > 9223372036854775807L - seconds {
+    self.consumed_seconds = 9223372036854775807L
+  } else {
+    self.consumed_seconds += seconds
+  }
 }
 
 ///|
@@ -163,7 +231,11 @@ pub fn ErrorBudget::tick(
   guard seconds >= 0L else {
     raise InvalidBudget("elapsed seconds must be >= 0, got \{seconds}")
   }
-  self.elapsed_seconds += seconds
+  if self.elapsed_seconds > 9223372036854775807L - seconds {
+    self.elapsed_seconds = 9223372036854775807L
+  } else {
+    self.elapsed_seconds += seconds
+  }
 }
 
 ///|
@@ -178,7 +250,7 @@ pub fn ErrorBudget::burn_per_mille(self : ErrorBudget) -> Int32 {
       0
     }
   } else {
-    let allowed = total * self.elapsed_seconds / self.spec.window_seconds
+    let allowed = self.elapsed_allowed()
     if allowed <= 0L {
       if self.consumed_seconds > 0L {
         2000
@@ -186,7 +258,7 @@ pub fn ErrorBudget::burn_per_mille(self : ErrorBudget) -> Int32 {
         0
       }
     } else {
-      (self.consumed_seconds * 1000L / allowed).to_int()
+      mul_div_floor_cap(self.consumed_seconds, 1000L, allowed, burn_rate_cap).to_int()
     }
   }
 }
@@ -206,9 +278,7 @@ pub fn ErrorBudget::policy(self : ErrorBudget) -> BudgetAction {
   } else if self.elapsed_seconds <= 0L {
     Proceed
   } else {
-    let allowed = self.total_seconds() *
-      self.elapsed_seconds /
-      self.spec.window_seconds
+    let allowed = self.elapsed_allowed()
     match @verify.budget_policy_rank(self.consumed_seconds, allowed) {
       3 => Freeze
       2 => ThrottleRisky

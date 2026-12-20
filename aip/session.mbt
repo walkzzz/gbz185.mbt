@@ -93,6 +93,15 @@ pub fn AipSession::inbox_watermark(self : AipSession) -> Int64 {
 }
 
 ///|
+/// 会话标识完整性：空 session_id / 本端 URN / 对端 URN 不得发送或接收
+/// Session identifiers must be non-empty for send/recv.
+fn AipSession::ensure_identifiers(self : AipSession) -> Unit raise AipError {
+  guard self.session_id != "" && self.self_urn != "" && self.peer_urn != "" else {
+    raise Envelope("session identifiers must be non-empty")
+  }
+}
+
+///|
 /// 关闭会话（关闭后 send/recv 均被拒绝；幂等）
 pub fn AipSession::close(self : AipSession) -> Unit {
   self.state = Closed
@@ -110,6 +119,7 @@ pub fn AipSession::send(
   guard self.state is Open else {
     raise Envelope("session \{self.session_id} is closed")
   }
+  self.ensure_identifiers()
   self.outbox_seq = @verify.next_seq(self.outbox_seq)
   {
     envelope_version: envelope_version(),
@@ -131,6 +141,7 @@ pub fn AipSession::recv(
   guard self.state is Open else {
     raise Envelope("session \{self.session_id} is closed")
   }
+  self.ensure_identifiers()
   // 与 AipProtocol::receive 同口径：版本不匹配即拒绝（防重放校验之前）
   guard env.envelope_version == envelope_version() else {
     raise Envelope("unsupported envelope version \{env.envelope_version}")

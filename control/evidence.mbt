@@ -106,42 +106,76 @@ pub fn EvidencePack::set_review_due(self : EvidencePack, v : String) -> Unit {
 pub const EVIDENCE_SLOTS : Int32 = 11
 
 ///|
-/// 缺失位清单（固定顺序；替代方案要求 ≥2，含“保持现状/不建设”）
-/// Missing slots in fixed order; alternatives require at least two real options
-/// including "do nothing / keep the status quo".
+/// 空白判定：纯空白文本等于没写，不能用来刷满证据包
+/// Blank test: whitespace-only text counts as missing, not as evidence.
+fn evidence_blank(s : String) -> Bool {
+  for c in s {
+    if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn non_blank_count(items : Array[String]) -> Int32 {
+  let mut n = 0
+  for item in items {
+    if !evidence_blank(item) {
+      n += 1
+    }
+  }
+  n
+}
+
+///|
+fn distinct_non_blank_count(items : Array[String]) -> Int32 {
+  let seen : Array[String] = []
+  for item in items {
+    if !evidence_blank(item) && !seen.contains(item) {
+      seen.push(item)
+    }
+  }
+  seen.length()
+}
+
+///|
+/// 缺失位清单（固定顺序；替代方案要求 ≥2 个互不相同的非空选项，含“保持现状/不建设”）
+/// Missing slots in fixed order; alternatives require at least two distinct non-blank
+/// real options including "do nothing / keep the status quo".
 pub fn EvidencePack::missing(self : EvidencePack) -> Array[String] {
   let out : Array[String] = []
-  if self.decision == "" {
+  if evidence_blank(self.decision) {
     out.push("decision")
   }
-  if self.alternatives.length() < 2 {
+  if distinct_non_blank_count(self.alternatives) < 2 {
     out.push("alternatives")
   }
-  if self.stakeholders.length() == 0 {
+  if non_blank_count(self.stakeholders) == 0 {
     out.push("stakeholders")
   }
-  if self.assumptions.length() == 0 {
+  if non_blank_count(self.assumptions) == 0 {
     out.push("assumptions")
   }
-  if self.baseline == "" {
+  if evidence_blank(self.baseline) {
     out.push("baseline")
   }
-  if self.changes.length() == 0 {
+  if non_blank_count(self.changes) == 0 {
     out.push("changes")
   }
-  if self.tests.length() == 0 {
+  if non_blank_count(self.tests) == 0 {
     out.push("tests")
   }
-  if self.release_evidence.length() == 0 {
+  if non_blank_count(self.release_evidence) == 0 {
     out.push("release-evidence")
   }
-  if self.residual_risk == "" {
+  if evidence_blank(self.residual_risk) {
     out.push("residual-risk")
   }
-  if self.acceptor == "" {
+  if evidence_blank(self.acceptor) {
     out.push("acceptor")
   }
-  if self.review_due == "" {
+  if evidence_blank(self.review_due) {
     out.push("review-due")
   }
   out
