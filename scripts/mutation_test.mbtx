@@ -968,6 +968,111 @@ let mutations : Array[Mutation] = [
     new_sub: "  if new_queues < 0 {",
     desc: "fanout queue-table precheck removed (batch partially enqueued before table cap)",
   },
+  {
+    id: "M136",
+    file: "registry/registry.mbt",
+    old_sub: "      capabilities: node.acs.capabilities[:].to_owned(),",
+    new_sub: "      capabilities: node.acs.capabilities,",
+    desc: "registry ACS snapshot clone removed (caller mutates registered capabilities)",
+  },
+  {
+    id: "M137",
+    file: "registry/assertion.mbt",
+    old_sub: "  self.scope[:].to_owned()",
+    new_sub: "  self.scope",
+    desc: "assertion scope snapshot copy removed (caller mutates internal scope)",
+  },
+  {
+    id: "M138",
+    file: "registry/delegation.mbt",
+    old_sub: "  self.scope[:].to_owned()",
+    new_sub: "  self.scope",
+    desc: "delegation scope snapshot copy removed (caller mutates internal scope)",
+  },
+  {
+    id: "M139",
+    file: "registry/publication.mbt",
+    old_sub: "  self.changes[:].to_owned()",
+    new_sub: "  self.changes",
+    desc: "publisher changes snapshot copy removed (caller mutates change ledger)",
+  },
+  {
+    id: "M140",
+    file: "aip/session.mbt",
+    old_sub: "  guard self.session_id != \"\" && self.self_urn != \"\" && self.peer_urn != \"\" else {",
+    new_sub: "  guard self.session_id.length() >= 0 else {",
+    desc: "session identifier guard removed (empty identifiers send/recv)",
+  },
+  {
+    id: "M141",
+    file: "tooling/tooling.mbt",
+    old_sub: "    McpBinding(server) => if server.length() == 0 { return false }",
+    new_sub: "    McpBinding(server) => if server.length() < 0 { return false }",
+    desc: "empty MCP binding server accepted by descriptor validate",
+  },
+  {
+    id: "M142",
+    file: "tooling/tooling.mbt",
+    old_sub: "              if server.length() == 0 {\n                raise BadValue(\"binding.server\", server)\n              } else {\n                McpBinding(server)\n              }",
+    new_sub: "              McpBinding(server)",
+    desc: "empty MCP binding server accepted by from_json",
+  },
+  {
+    id: "M143",
+    file: "control/evidence.mbt",
+    old_sub: "  if evidence_blank(self.decision) {",
+    new_sub: "  if self.decision == \"\" {",
+    desc: "evidence blank decision guard weakened (whitespace counts as decision)",
+  },
+  {
+    id: "M144",
+    file: "control/evidence.mbt",
+    old_sub: "  if distinct_non_blank_count(self.alternatives) < 2 {",
+    new_sub: "  if self.alternatives.length() < 2 {",
+    desc: "evidence alternatives require distinct non-blank options removed",
+  },
+  {
+    id: "M145",
+    file: "control/evidence.mbt",
+    old_sub: "    if !evidence_blank(item) {",
+    new_sub: "    if item != \"\" {",
+    desc: "evidence array entries accept whitespace as present",
+  },
+  {
+    id: "M146",
+    file: "control/budget.mbt",
+    old_sub: "  } else if self.window_seconds > 9223372036854775807L / factor {",
+    new_sub: "  } else if false {",
+    desc: "SLO allowed-bad-seconds overflow guard removed (wraps negative)",
+  },
+  {
+    id: "M147",
+    file: "control/budget.mbt",
+    old_sub: "      mul_div_floor_cap(self.consumed_seconds, 1000L, allowed, burn_rate_cap).to_int()",
+    new_sub: "      (self.consumed_seconds * 1000L / allowed).to_int()",
+    desc: "burn rate saturation removed (large burn wraps negative int32)",
+  },
+  {
+    id: "M148",
+    file: "control/budget.mbt",
+    old_sub: "    if inc > cap || q >= (cap - inc + 1L) / 2L {\n      return cap\n    }\n    q = q * 2L + inc",
+    new_sub: "    q = q * 2L + inc",
+    desc: "mul-div saturation cap removed (overflowing result escapes)",
+  },
+  {
+    id: "M149",
+    file: "control/budget.mbt",
+    old_sub: "  if self.consumed_seconds > 9223372036854775807L - seconds {",
+    new_sub: "  if false {",
+    desc: "budget consumed accumulator overflow guard removed (wraps negative)",
+  },
+  {
+    id: "M150",
+    file: "control/budget.mbt",
+    old_sub: "  if self.elapsed_seconds > 9223372036854775807L - seconds {",
+    new_sub: "  if false {",
+    desc: "budget elapsed accumulator overflow guard removed (wraps negative)",
+  },
 ]
 
 ///|
@@ -1008,9 +1113,10 @@ async fn run_tests() -> Int32 {
 async fn main {
   let files = [
     "aip/protocol.mbt", "aip/codec.mbt", "aip/envelope.mbt", "aip/route.mbt", "aip/mq.mbt",
-    "aip/auth.mbt", "verify/core.mbt", "capability/capability.mbt", "identity/identity.mbt",
-    "registry/registry.mbt", "registry/assertion.mbt", "discovery/discovery.mbt",
-    "tooling/tooling.mbt", "control/card.mbt", "control/budget.mbt", "control/retry.mbt",
+    "aip/auth.mbt", "aip/session.mbt", "verify/core.mbt", "capability/capability.mbt",
+    "identity/identity.mbt", "registry/registry.mbt", "registry/assertion.mbt",
+    "discovery/discovery.mbt", "tooling/tooling.mbt", "control/card.mbt",
+    "control/budget.mbt", "control/evidence.mbt", "control/retry.mbt",
     "control/breaker.mbt", "control/independence.mbt", "sm/sm2.mbt", "sm/sm4.mbt",
     "sm/errors.mbt", "registry/audit.mbt", "registry/delegation.mbt", "registry/scope.mbt",
     "registry/challenge.mbt", "tooling/toolcall.mbt", "wire/helpers.mbt",
@@ -1037,7 +1143,13 @@ async fn main {
       continue
     }
     total_run += 1
-    let original = sources.get(m.file).unwrap_or("")
+    let original = match sources.get(m.file) {
+      Some(s) => s
+      None => {
+        results.push("\{m.id}: HARNESS-ERROR (source file not loaded: \{m.file})")
+        continue
+      }
+    }
     // 源文件在 Windows 检出为 CRLF，而变异模式串里的换行是 `\n`；
     // 不归一化的话多行 old_sub 永远匹配不上（M21 / M63 曾因此长期 NOT-APPLIED）。
     let normalized = replace_all(original, "\r\n", "\n")
