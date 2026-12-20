@@ -15,13 +15,14 @@
 | 授权范围越权 | 185.3 §9.2 b)3/b)4 | `scope_subset` fail-closed：子集合 `"*"` 必须父集合也显式 `"*"`；断言/会话/委托三处共用同一代数；256 组穷举回归 + 变异点 M68 |
 | 委托链签名主体错位 | 185.3 §9.2 b)3/b)4 | `verify_delegation_chain_bound` 逐跳按 `delegator` URN 向 `DelegationKeyRing` 取验签器；无该主体密钥判 `UnknownDelegator`（fail-closed），签名不符判 `DelegationBadSignature`；变异点 M71 / M72（0.9.0） |
 | 凭证泄露/过期 | 185.3 生命周期 | 有效期 `expires_at` + `renew`；过期鉴权失败并记 `AuthenticationDenied` |
-| 资源耗尽 | 注册表 / 工具表 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity` |
+| 资源耗尽 | 注册表 / 工具表 / AIP 协议状态 | `max_entries`（默认 1024）/ `max_tools`（默认 256）容量防护；`verify.register_within_capacity`。0.15.0 第二轮加固：`AipProtocol` 对端目录与发送者水位表各上限 1024（超限丢弃新对端 / 拒绝新发送者，空 URN 忽略），避免发现响应或外部信封无限扩张 Map；变异 M129–M131 |
 | 传输窃听/中间人 | transport_async | TLS + 对端证书 SHA-256 指纹钉扎（`peer_cert_fingerprint`） |
-| JS 精度漂移 | wire 数字字段 | Int64 → `Json::number(to_double())` 显式转换；`verify.in_js_safe_domain`（2^53） |
+| JS 精度漂移 / 畸形数值 | wire 数字字段 | Int64 → `Json::number(to_double())` 显式转换；`verify.in_js_safe_domain`（2^53）。0.15.0 第二轮加固：`reject_unsafe_integer` 在窄化前拒绝 NaN / ±Inf / `|n| ≥ 2^53`，不再让 `Double.to_int64()` 饱和或把 NaN 变 0；变异 M127 |
 | wire 格式注入 | 185.6 / 185.7 编解码 | 0.4.0 起字段级严格校验：整型三分型、标准字段对象严格校验（`json_object_field_strict`）、信封 `seq ≥ 1`、`AipSession::recv` 版本 guard；非法形态以字段级错误拒绝。0.15.0 加固：`json_string_field` 类型错报 `BadType`、`json_bool_field` 缺失报 `MissingField`；发布模块 Int32 序号做范围检查再窄化（越界 `BadValue`，不静默截断） |
 | 规范串注入/歧义 | 185.3 §9 断言与委托 | 0.15.0 加固：断言/委托自由文本字段转义反斜杠与 CR/LF，范围元素额外转义逗号后再拼接，保证签名覆盖串单射；普通值字节不变（兼容 `@1`–`@4` 与 `delegation@1`）；变异点 M119–M121 |
 | 发布证书存储键碰撞 | 185.4 §7 a) | 0.15.0 加固：证书按长度前缀键存储，`("urn:a","b@v")` 与 `("urn:a@b","v")` 不再共享槽位；变异点 M125 |
 | 挑战随机源退化 | 185.3 §9.2 a)2) | 0.15.0 加固：`ChallengeBook::issue` 对不足 16 字节的材料标记条目不可用，`consume` 一律 `ChallengeExpired`、`purge` 回收；变异点 M126 |
+| 空输入进程中止 | wire 公共辅助 / 解码入口 | 0.15.0 第二轮加固：`seed32_bytes("")` 显式返回 32 个 0 字节，不再对空数组取模触发 SIGFPE；`json_int64_field` / `json_optional_int64` 先过安全整数域守卫再窄化；变异 M127 / M128 |
 
 ## 2. 信任边界
 
@@ -40,7 +41,7 @@
 - **世代墓碑逐 URN 记录**：`epoch_tombstones` 只记本 URN 上次注销时的 epoch，重新注册取「墓碑 + 1」（饱和于 `2147483647`，该值被判 `StaleEpoch`）；注销别的 URN 不影响本 URN 的世代。饱和后该 URN 无法再鉴权——fail-closed，不是绕过路径。
 - **未携带 `cai_ref` 的节点默认不做凭证校验**：`register` / `register_with_validity` 的 `require_credential~ = true` 会把无凭证注册判 `CredentialDenied`；默认 `false` 保留向后兼容。`update` 不允许把已登记的凭证绑定清空（0.8.2 起），否则「先带证注册、再剥证续期」可绕过鉴权。
 - **委托链两条路径，语义不同**：`verify_delegation_chain_bound`（推荐）逐跳向 `DelegationKeyRing` 要「这个 `delegator` 的验签器」，无密钥判 `UnknownDelegator`——每跳签名主体被绑定；`verify_delegation_chain`（兼容）仍用一个 `&AssertionSigner` 验所有跳，只保证「签名对这把钥匙有效」，**不做主体绑定**，跨信任域请改用 bound 版本。两条路径都支持 `root_scope~`：传非空时首跳必须是「调用方认定的根范围」的子集（挡自封根）。根的信任锚（root 真实持有什么、其公钥是否可信）始终由调用方给定——库是 sans-I/O 协议层，不内含 PKI。
-- **`AipProtocol::receive` 不做授权判定**：授权只在 `AipSession::recv_authorized` 这一层；直接调用协议层 receive 视为已完成鉴权。`json_int64_field` 对小数按 `BadType(key, "integer")` 拒绝（2^53 以内），超出部分依赖 `verify.in_js_safe_domain`。
+- **`AipProtocol::receive` 不做授权判定**：授权只在 `AipSession::recv_authorized` 这一层；直接调用协议层 receive 视为已完成鉴权。`json_int64_field` 对非整值、NaN/±Inf 与 `|n| ≥ 2^53` 一律按 `BadType(key, "integer")` 拒绝（与 `verify.in_js_safe_domain` 同边界）。
 
 ## 4. 依赖与供应链
 
