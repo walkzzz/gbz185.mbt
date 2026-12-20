@@ -6,6 +6,17 @@
 // — local-mode sans-I/O (no clock/network); timestamps and transport are injected by callers or transport-async; the InterconnectProtocol trait lands in W12 with this package's .mbti as the frozen F17 contract.
 
 ///|
+/// 协议状态容量上限：对端目录与发送者防重放水位表都必须有界。
+/// 发现响应或外部信封可携带任意多的新 URN；无界 Map 会变成内存耗尽面。
+/// Capacity caps for protocol state: the peer directory and per-sender replay
+/// watermark map must stay bounded, otherwise remote discovery/envelopes can grow
+/// them without limit (memory exhaustion).
+let protocol_max_peers : Int32 = 1024
+
+///|
+let protocol_max_senders : Int32 = 1024
+
+///|
 #derive(Debug)
 pub struct AipProtocol {
   mut self_node : @discovery.AgentNode
@@ -126,6 +137,7 @@ pub fn AipProtocol::handle_register_response(
   }
 }
 
+///|
 /// GB/Z 185.5 ADP 客户端面：构造发现请求
 /// GB/Z 185.5 ADP client side: build a discover request
 
@@ -141,6 +153,9 @@ pub fn AipProtocol::handle_discover_response(
 ) -> Int32 {
   let mut added = 0
   for node in resp.nodes {
+    if node.urn == "" {
+      continue
+    }
     if node.urn == self.self_node.urn {
       continue
     }
@@ -153,10 +168,11 @@ pub fn AipProtocol::handle_discover_response(
           self.peers[node.urn] = node
           added += 1
         }
-      None => {
-        self.peers[node.urn] = node
-        added += 1
-      }
+      None =>
+        if self.peers.length() < protocol_max_peers {
+          self.peers[node.urn] = node
+          added += 1
+        }
     }
   }
   added
@@ -235,13 +251,23 @@ pub fn AipProtocol::receive(
   guard env.sender_urn != self.self_node.urn else {
     raise Envelope("self-addressed envelope")
   }
-  let last = match self.inbox_seq.get(env.sender_urn) {
+  let existing = self.inbox_seq.get(env.sender_urn)
+  let last = match existing {
     Some(s) => s
     None => 0L
   }
   // 防重放裁决使用形式化证明函数（verify/inbox_advance：res == (incoming > last) 由 Z3 证明）
   guard @verify.inbox_advance(last, env.seq) else {
     raise Envelope("stale or duplicate seq \{env.seq} <= \{last}")
+  }
+  match existing {
+    Some(_) => ()
+    None =>
+      if self.inbox_seq.length() >= protocol_max_senders {
+        raise Envelope(
+          "sender watermark table full \{self.inbox_seq.length()} (max \{protocol_max_senders})",
+        )
+      }
   }
   self.inbox_seq[env.sender_urn] = env.seq
   {

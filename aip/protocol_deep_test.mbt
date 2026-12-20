@@ -255,3 +255,97 @@ test "receive rejects envelopes not addressed to self and self-addressed envelop
   }
   assert_true(reject2)
 }
+
+///|
+fn pd_cap_env(sender : String, seq : Int64) -> @aip.AipEnvelope {
+  {
+    envelope_version: @aip.envelope_version(),
+    sender_urn: sender,
+    recipient_urn: "urn:agent:me",
+    seq,
+    timestamp: 0L,
+    kind: Event,
+    payload: Json::empty_object(),
+  }
+}
+
+///|
+test "protocol: discovery peer table is bounded and skips empty URNs" {
+  let me = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:me",
+    "Me",
+    NoIdentity,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(me)
+  let nodes : Array[@discovery.AgentNode] = []
+  nodes.push(
+    @discovery.AgentNode::from_frontmatter(
+      "",
+      "empty",
+      NoIdentity,
+      true,
+      [],
+      [],
+      [],
+    ),
+  )
+  for i in 0..<1025 {
+    nodes.push(
+      @discovery.AgentNode::from_frontmatter(
+        "urn:agent:p\{i}",
+        "P",
+        NoIdentity,
+        true,
+        [],
+        [],
+        [],
+      ),
+    )
+  }
+  let added = @aip.AipProtocol::handle_discover_response(proto, { nodes, })
+  assert_eq(added, 1024)
+  assert_eq(@aip.AipProtocol::peer_count(proto), 1024)
+  assert_true(@aip.AipProtocol::peer(proto, "") is None)
+  assert_true(@aip.AipProtocol::peer(proto, "urn:agent:p0") is Some(_))
+  assert_true(@aip.AipProtocol::peer(proto, "urn:agent:p1023") is Some(_))
+  assert_true(@aip.AipProtocol::peer(proto, "urn:agent:p1024") is None)
+}
+
+///|
+test "protocol: receive bounds sender watermark table but accepts known senders" {
+  let me = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:me",
+    "Me",
+    NoIdentity,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(me)
+  for i in 0..<1024 {
+    let _ = @aip.AipProtocol::receive(proto, pd_cap_env("urn:agent:s\{i}", 1L)) catch {
+      _ => panic()
+    }
+  }
+  // 表满后已有发送者仍可推进水位
+  let _ = @aip.AipProtocol::receive(proto, pd_cap_env("urn:agent:s0", 2L)) catch {
+    _ => panic()
+  }
+  // 新发送者被容量上限拒绝，且不写入水位表
+  let mut full = false
+  try {
+    let _ = @aip.AipProtocol::receive(proto, pd_cap_env("urn:agent:s1024", 1L))
+    panic()
+  } catch {
+    Envelope(msg) => full = msg.contains("sender watermark table full")
+    _ => ()
+  }
+  assert_true(full)
+  assert_eq(@aip.AipProtocol::inbox_watermark(proto, "urn:agent:s1024"), 0L)
+  assert_eq(@aip.AipProtocol::inbox_watermark(proto, "urn:agent:s0"), 2L)
+}

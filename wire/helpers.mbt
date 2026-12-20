@@ -53,8 +53,22 @@ pub fn json_string_array(
 }
 
 ///|
+/// 安全整数域判定：NaN / ±Inf 与 |n| ≥ 2^53 的数值不能进入整数解码。
+/// 否则 `Double.to_int64()` 会饱和成 Int64 边界（NaN 甚至变成 0），畸形 JSON
+/// 就能静默伪装成合法整数；落在域内的非整值再由 `reject_fractional` 拒绝。
+/// Safe-integer-domain guard: NaN / ±Inf and |n| ≥ 2^53 are rejected before
+/// `Double.to_int64()` can saturate (NaN becomes 0), so malformed JSON can never
+/// silently turn into a plausible integer. In-domain fractional values are still
+/// rejected by `reject_fractional`.
+fn reject_unsafe_integer(key : String, n : Double) -> Unit raise JsonWireError {
+  if !(n > -9007199254740992.0 && n < 9007199254740992.0) {
+    raise BadType(key, "integer")
+  }
+}
+
+///|
 /// 整值性判定：JSON 用 double 表示数字，`1.9` 这类小数必须拒绝而不是悄悄截断。
-/// 超出 2^53 后 double 已无法区分整数与小数，整值性交由 JS 安全域校验负责（`verify.in_js_safe_domain`）。
+/// 超出 2^53 后 double 已无法区分整数与小数，已由 `reject_unsafe_integer` 先行拒绝。
 fn reject_fractional(key : String, n : Double) -> Unit raise JsonWireError {
   let i = n.to_int64()
   if n >= -9007199254740992.0 && n <= 9007199254740992.0 && n != i.to_double() {
@@ -68,6 +82,7 @@ pub fn json_int64_field(j : Json, key : String) -> Int64 raise JsonWireError {
     Object(fields) =>
       match fields.get(key) {
         Some(Number(n, ..)) => {
+          reject_unsafe_integer(key, n)
           reject_fractional(key, n)
           n.to_int64()
         }
@@ -187,6 +202,7 @@ pub fn json_optional_int64(
     Object(fields) =>
       match fields.get(key) {
         Some(Number(n, ..)) => {
+          reject_unsafe_integer(key, n)
           reject_fractional(key, n)
           Some(n.to_int64())
         }
@@ -247,10 +263,19 @@ pub fn opt_bool_to_json(b : Bool?) -> Json {
 }
 
 ///|
-/// 任意字符串 → 32 字节 chacha8 种子（循环填充；小模型 mock 数据生成器用）
+/// 任意字符串 → 32 字节 chacha8 种子（循环填充；小模型 mock 数据生成器用）。
+/// 空串显式返回 32 个 0 字节——不能对空字节数组做取模（否则 SIGFPE 进程中止）。
+/// Any string → 32-byte chacha8 seed (cyclic fill for mock generators).
+/// Empty input returns 32 zero bytes explicitly; taking `% 0` would abort with SIGFPE.
 pub fn seed32_bytes(s : String) -> Bytes {
   let base = @ascii.encode(s)
   let out : Array[Byte] = []
+  if base.length() == 0 {
+    for _ in 0..<32 {
+      out.push((0).to_byte())
+    }
+    return Bytes::from_array(out)
+  }
   for i in 0..<32 {
     out.push(base[i % base.length()])
   }
