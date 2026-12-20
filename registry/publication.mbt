@@ -770,7 +770,7 @@ pub fn DescriptionPublisher::live(
 pub fn DescriptionPublisher::changes(
   self : DescriptionPublisher,
 ) -> Array[ChangeRequest] {
-  self.changes
+  self.changes[:].to_owned()
 }
 
 ///|
