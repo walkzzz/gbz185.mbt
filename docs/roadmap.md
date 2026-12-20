@@ -5,6 +5,16 @@
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
 
+## 0.15.0 第五轮加固 — 挑战时效、空会话授权与空标识边界（2026-12-20）
+
+接续测试系统审计，细节见 [hardening-20261220-r5.md](hardening-20261220-r5.md)。
+
+- **挑战 TTL**：`ChallengeBook::issue` 将非正 TTL 与短随机材料同口径标记不可用，避免时钟回拨放开负 TTL 挑战。
+- **空会话授权**：`AuthorizedSessions` 忽略空会话键并让 `is_granted("")` 恒 false。
+- **审计快照**：`AuditChain::entries` 返回副本；篡改定位测试迁到白盒直接改写内部数组。
+- **空标识边界**：路由表/扇出忽略空 URN/endpoint/成员；委托链拒绝空 root/subject。
+- **证据**：新增 5 例回归测试与变异点 M151–M158；测试 **519/519**（便携 **461/461**）、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**，回写 `docs/metrics.json`。
+
 ## 0.15.0 第四轮测试系统加固 — 全仓库快照隔离与度量可信（2026-12-20）
 
 按《测试系统理论》对全仓库做 L1–L4 审计，细节见 [test-system-audit-20261220.md](test-system-audit-20261220.md)。
@@ -12,7 +22,7 @@
 - **L1 契约与快照隔离**：注册表存入/读取时拷贝 `AgentNode.acs` 数组；`AuthAssertion::scope`、`DelegationLink::scope`、`DescriptionPublisher::changes` 返回副本，堵住绕过审计与世代推进的直接改写；会话空标识与 MCP 空 server 一律 fail-closed。
 - **L2 度量可信**：证据包拒绝空白标量、空白条目与重复替代方案（防止 Goodhart 刷满）；`ErrorBudget` 乘除/累加饱和，`burn_per_mille` 不再回绕成负数。
 - **L3/L4 门禁与反馈**：变异矩阵纳入 `aip/session.mbt` 与 `control/evidence.mbt`，新增 M136–M150；变异器对未加载源文件显式报 HARNESS-ERROR；补齐 6 个核心公开函数直接断言。
-- **证据**：新增 10 例回归用例；测试 **514/514**（便携 **456/456**）、变异 **150/150 KILLED**、核心覆盖 **3104/3111 = 99.8%**，口径回写 `docs/metrics.json`。
+- **证据**：新增 10 例回归用例；累计测试 **519/519**（便携 **461/461**）、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**，口径回写 `docs/metrics.json`。
 
 ## 0.15.0 第三轮加固 — 注册身份与队列边界（2026-12-20）
 
@@ -345,7 +355,7 @@ DG22（页面自检项数）由协作者提交进仓库，但两笔提交都写�
 - ✅ 7 例新测试：`check_assertion` 未知主体 / `authorize_session` 未知主体抛错 / `lock`·`renew`·`authenticate` 的 `NotActive` 与 `UnknownAgent` / 委托验签失败 / 审计链截尾；
 - ✅ 变异 85 → **90**：M86–M90 全部 KILLED（含「审计链尾被截断不再被发现」）；
 - ✅ native **377/377**、便携 **332×3**；核心覆盖 **2370/2450 = 96.7%**（`registry/registry.mbt` 471/495）；<!-- metrics:history 0.9.4 -->
-- ✅ `registry/audit.mbt` 22/22（截尾臂补上后满覆盖），`registry/registry.mbt` 236/247。
+- ✅ `registry/audit.mbt` 22/22（截尾臂补上后满覆盖），`registry/registry.mbt` 236/247。 <!-- metrics:history 0.9.4 -->
 
 ## 0.9.3 — CI `+73` 注解门禁修正（2026-12-15，已完成）
 
