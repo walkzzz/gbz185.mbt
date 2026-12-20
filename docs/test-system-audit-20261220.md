@@ -13,7 +13,7 @@
 | L3 决策层 | `moon check` / contract / prove / mutation / docs gates | 变异矩阵纳入 `aip/session.mbt` 与 `control/evidence.mbt`；新增 M136–M150 |
 | L4 进化层 | 缺陷 → 回归用例 → 变异点 → 文档/metrics 回写 | 变异器在源文件未加载时显式 `HARNESS-ERROR`，避免把配置漂移伪装成 NOT-APPLIED |
 
-状态向量实测：通过率 `p = 514/514`（native；便携 `456/456`），核心覆盖 `c = 3104/3111 = 99.8%`，变异 `m = 150/150 KILLED`。库形态没有线上发布流量，逃逸率 `e`、MTTR `τ` 与构建反馈时长 `t_fb` 暂无仓内数据；这属于观测边界（见 §5），不以通过率冒充。
+状态向量实测：通过率 `p = 519/519`（native；便携 `461/461`），核心覆盖 `c = 3111/3118 = 99.8%`，变异 `m = 158/158 KILLED`。库形态没有线上发布流量，逃逸率 `e`、MTTR `τ` 与构建反馈时长 `t_fb` 暂无仓内数据；这属于观测边界（见 §5），不以通过率冒充。
 
 ## 2. 全仓库薄弱项（按层识别）
 
@@ -42,11 +42,11 @@
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | **514/514 全绿** |
-| `moon test --target wasm` | **456/456 通过**（便携目标同源口径） |
-| 新增变异点 M136–M150 | 逐点 **KILLED** |
-| 变异矩阵合计 | **150/150 KILLED** |
-| 核心覆盖率（逐包 trace 求和） | **3104/3111 = 99.8%**；`aip/aip` **598/598**、`control/control` **402/402**、`registry/publication.mbt` **464/464**、`registry/assertion.mbt` **143/143**、`registry/delegation.mbt` **61/61**、`tooling` **306/308 = 99.4%**、`registry/registry` **244/247 = 98.8%** |
+| `moon test --target native` | **519/519 全绿** |
+| `moon test --target wasm` | **461/461 通过**（便携目标同源口径） |
+| 新增变异点 M136–M158 | 逐点 **KILLED** |
+| 变异矩阵合计 | **158/158 KILLED** |
+| 核心覆盖率（逐包 trace 求和） | **3111/3118 = 99.8%**；`aip/aip` **603/603**、`control/control` **402/402**、`registry/publication.mbt` **464/464**、`registry/assertion.mbt` **143/143**、`registry/delegation.mbt` **62/62**、`registry/audit.mbt` **23/23**、`tooling` **306/308 = 99.4%**、`registry/registry` **244/247 = 98.8%** |
 
 ## 5. 仍存边界与后续反馈项
 
@@ -55,4 +55,5 @@
 - **公开函数直接断言**：示例包中的 7 个示例辅助函数与上述队列方法未计入核心契约；核心公开函数中本轮补齐 6 个直接断言。
 - **变异矩阵仍非全文件**：当前纳入 31 个源文件（新增 `aip/session.mbt`、`control/evidence.mbt`），尚未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与示例/传输层；见 `docs/known-gaps.md` GAP-29。
 - **状态向量滞后/噪声分量**：`e`（逃逸率）、`τ`（MTTR）与 `t_fb`（构建反馈时长）尚无仓内采集，`f`（不稳定用例率）目前为 0（seed 固定），后续可在 CI 产物中记录耗时。
+- **第五轮继续加固**：挑战非正 TTL、空会话授权、审计链快照与路由/委托空标识边界见 [hardening-20261220-r5.md](hardening-20261220-r5.md)。
 - **理论层的结构缺失**：以库形态交付，没有线上用户与生产回滚面；L4 外环通过维护者审计、已知边界台账与 CI 门禁模拟，而不是宣称已具备生产组织治理。
