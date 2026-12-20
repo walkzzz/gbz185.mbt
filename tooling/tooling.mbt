@@ -66,6 +66,10 @@ pub fn ToolDescriptor::validate(self : ToolDescriptor) -> Bool {
   if self.version.length() == 0 {
     return false
   }
+  match self.binding {
+    McpBinding(server) => if server.length() == 0 { return false }
+    NativeBinding => ()
+  }
   match self.input_schema {
     Object(_) =>
       match self.output_schema {
@@ -119,7 +123,12 @@ pub fn ToolDescriptor::from_json(
       match fields.get("kind") {
         Some(String("mcp")) =>
           match fields.get("server") {
-            Some(String(server)) => McpBinding(server)
+            Some(String(server)) =>
+              if server.length() == 0 {
+                raise BadValue("binding.server", server)
+              } else {
+                McpBinding(server)
+              }
             _ => raise MissingField("binding.server")
           }
         Some(String("native")) => NativeBinding

@@ -103,7 +103,7 @@ pub fn DelegationLink::delegatee(self : DelegationLink) -> String {
 
 ///|
 pub fn DelegationLink::scope(self : DelegationLink) -> Array[String] {
-  self.scope
+  self.scope[:].to_owned()
 }
 
 ///|
