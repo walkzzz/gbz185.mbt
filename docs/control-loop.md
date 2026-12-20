@@ -108,8 +108,8 @@
 | 项 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | 497/497（2026-12-18 实测；便携目标 440×3） |
-| `moon test --target js/wasm/wasm-gc` | 440/440 × 3（三目标各自实跑，2026-12-18） |
+| `moon test --target native` | 501/501（2026-12-18 实测；便携目标 444×3） |
+| `moon test --target js/wasm/wasm-gc` | 444/444 × 3（三目标各自实跑，2026-12-18） |
 | 覆盖率（native 插桩点，11 核心包含 control） | 见 [TEST_REPORT.md](TEST_REPORT.md) §2 |
-| 变异 | 126 点全 KILLED（M119–M126 覆盖授权规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限；M104–M118 覆盖 185.4 §7/§8 发布证书/态机/变更判据与规范串；M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
+| 变异 | 131 点全 KILLED（M119–M126 覆盖授权规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限；M104–M118 覆盖 185.4 §7/§8 发布证书/态机/变更判据与规范串；M30–M39 覆盖控制卡四档/预算/重试/熔断/独立性，M40–M62 覆盖 §9 断言与会话门禁，M63–M65 覆盖挑战签发，见 `scripts/mutation_test.mbtx`） |
 | 形式化 | 证明义务 29 条全机器证明（`1 of 1 packages proved`，GAP-1 已关闭） |
