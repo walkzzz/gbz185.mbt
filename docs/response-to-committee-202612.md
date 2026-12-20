@@ -10,7 +10,7 @@
 2. **0.15.0 补的是四处字面缺口 + 一处类型承载约定**：§7 a) 发布证书（`PublishWarrant` + `request_warrant` + 发布时强校验）、§7 b) 已注册信息完整性（证书摘要须等于在途描述摘要）、§7 c) 六类发布附加信息（`PublishRequest`）、§8 a) 变更申请载荷（`registered_info` + 可选发布信息）、§8 d) 变更成功后新版本上线（`Modify`/`Republish` 需 live 版本真的换掉才算 `Applied`）。
 3. **前三次驳回的修复原样保留**：0.8.2 通配 fail-closed（12-14）、0.8.0 起凭证不再占位（12-11）、0.14.0 的发布/变更态机，回归用例仍在门禁内跑。
 4. **全仓「应」级条款没有一处「不做」**；余下 6 处「宜 / 可」级逐条列在 §7（GAP-46），类型承载约定登记为 GAP-47。
-5. **本轮实测**：native **497/497**、便携目标（js/wasm/wasm-gc）各 **440/440**、变异 **126/126 KILLED**、核心覆盖 **3004/3011 = 99.8%**（`registry/publication.mbt` **463/463 = 100.0%**）、`mooncakes` 将发布 `walkzzz/gbz185.mbt@0.15.0`、仓库 tag **`v0.15.0`**。
+5. **本轮实测**：native **501/501**、便携目标（js/wasm/wasm-gc）各 **444/444**、变异 **131/131 KILLED**、核心覆盖 **3022/3029 = 99.8%**（`registry/publication.mbt` **463/463 = 100.0%**）、`mooncakes` 将发布 `walkzzz/gbz185.mbt@0.15.0`、仓库 tag **`v0.15.0`**。
 
 ## 1. 最近一次驳回：185.4 §7/§8 被排除在交付范围之外
 
@@ -68,8 +68,8 @@
 | - | - |
 | `registry/publication_test.mbt` | 52 例：四步正路、每条非法迁移、19 种拒绝的码值与 `part`、证书签发与三条拒绝路径、证书/回执/发布记录/变更单四类 JSON 往返、审计整链、`supersede` 留痕、撤回与变更全路径、§7 c) 附加信息存证、§8 a) 载荷必填、§8 d) 生效判据 |
 | `capability/canonical_test.mbt` | 4 例：可选字段缺失 vs 空串、数组边界不产生歧义、长度前缀本身参与、技能字段参与且顺序敏感 |
-| 变异 M104–M118 | 0.14.0 的九点（生效时刻下界、撤回后复用、gate 拒绝落点、提前生效、退位范围、撤回清槽、理由校验方向、决策状态对调、摘要漏字段）+ 0.15.0 的六点（证书必填短路、证书摘要比对短路、签发方校验短路、变更载荷空判短路、`Modify` 生效判据短路、`Republish` 无 live 也放行）——全部 **KILLED**（126 点矩阵无一存活） |
-| 覆盖率 | `registry/publication.mbt` **463/463 = 100.0%**；核心合计 **3004/3011 = 99.8%**，余 7 点为已登记不可达防御臂（GAP-41/42/43/44） |
+| 变异 M104–M118 | 0.14.0 的九点（生效时刻下界、撤回后复用、gate 拒绝落点、提前生效、退位范围、撤回清槽、理由校验方向、决策状态对调、摘要漏字段）+ 0.15.0 的六点（证书必填短路、证书摘要比对短路、签发方校验短路、变更载荷空判短路、`Modify` 生效判据短路、`Republish` 无 live 也放行）——全部 **KILLED**（131 点矩阵无一存活） |
+| 覆盖率 | `registry/publication.mbt` **463/463 = 100.0%**；核心合计 **3022/3029 = 99.8%**，余 7 点为已登记不可达防御臂（GAP-41/42/43/44） |
 
 ## 2. 12-14 驳回：`"*"` 被跳过导致全量越权
 
@@ -142,9 +142,9 @@
 | 门禁 | 结果 | 命令 |
 | - | - | - |
 | 四目标零警告 | 通过 | `moon check --target all --warn-list +73 --deny-warn` |
-| 测试 | native **497/497**；js / wasm / wasm-gc 各 **440/440** | `moon test --target <t>` |
-| 覆盖率 | 核心包 **3004/3011 = 99.8%**（12 包里 9 个到 100%，`registry/publication.mbt` **463/463**）；`registry/scope.mbt` **42/42**、`registry/assertion.mbt` **142/142**、`registry/delegation.mbt` **60/60**、`control/control` **363/363**、`wire/wire` **191/191**、`identity/identity` **77/77**、`discovery/discovery` **76/76** 均 100.0%；余 7 点为已登记不可达（GAP-41/42/43/44） | `node scripts/coverage.mjs` |
-| 变异 | **126/126 KILLED**（survived=0） | `moon run scripts/mutation_test.mbtx` |
+| 测试 | native **501/501**；js / wasm / wasm-gc 各 **444/444** | `moon test --target <t>` |
+| 覆盖率 | 核心包 **3022/3029 = 99.8%**（12 包里 9 个到 100%，`registry/publication.mbt` **463/463**）；`registry/scope.mbt` **42/42**、`registry/assertion.mbt` **142/142**、`registry/delegation.mbt` **60/60**、`control/control` **363/363**、`wire/wire` **201/201**、`identity/identity` **77/77**、`discovery/discovery` **76/76** 均 100.0%；余 7 点为已登记不可达（GAP-41/42/43/44） | `node scripts/coverage.mjs` |
+| 变异 | **131/131 KILLED**（survived=0） | `moon run scripts/mutation_test.mbtx` |
 | 形式化证明 | 29 条义务 / 29 函数全证 | `moon prove`（WSL） |
 | 制品探针 | 从 mooncakes 拉 `0.15.0` 在独立模块中跑通 §7（证书 → 发布 → 上线）/ §8（变更 → 生效）路径，输出与源码见 [artifact-probe.md](artifact-probe.md) | `moon add walkzzz/gbz185.mbt@0.15.0` |
 | CI | 本次提交在 GitHub Actions 跑同一套门禁（check 四目标、js·wasm·wasm-gc、native ubuntu·windows、prove、coverage、mutation matrix、`.mbti` 漂移）；macOS 原生 job 因托管 runner 连续未分配改为 `workflow_dispatch` 按需（理由见 §7） | GitHub Actions |
@@ -163,7 +163,7 @@
 - **GAP-19**：`moon coverage report -f summary` 整仓合并仍报 `conflicting trace metadata`，核心口径由 `coverage.mjs` 逐包求和复算。
 - **GAP-20**：`sm/` 是 `mooncry` 薄包装，不承诺常量时间，未过国密认证。
 - **GAP-41 / GAP-42 / GAP-43 / GAP-44**：四处**不可达防御臂**（`sm4_cbc_decrypt` 的 `Err(_) => InvalidData`、`tooling` 两个报文级形状臂、`registry/registry.mbt` 三处 `None => ()` 与 `InvalidAic` 守卫、`signer` 的 `catch { _ => false }`）保留并在源码注明理由，该 7 个插桩点如实计入未覆盖，不造用例凑数。
-- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 29 个源文件、126 个点；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
+- **GAP-29（已收窄，未清零）**：变异矩阵覆盖 29 个源文件、131 个点；仍未覆盖编解码其余臂、`wire/errors.mbt`、`sm/` 常量时间与工具表其余约束。
 
 ## 8. 复审入口
 
@@ -186,8 +186,8 @@
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
 moon test --target native -p registry     # 期望全绿（描述发布/变更 52 例 + 通配越权 + 时间语义）
-moon test --target native                 # 期望 497/497
-moon run scripts/mutation_test.mbtx       # 期望 126/126 KILLED
+moon test --target native                 # 期望 501/501
+moon run scripts/mutation_test.mbtx       # 期望 131/131 KILLED
 node scripts/check_docs.mjs               # 期望 DG1–DG22 全绿
 ```
 
@@ -226,10 +226,10 @@ PublishReceipt 是发布结果回执，PublishWarrant 是发布证书，两者�
 
 证据（2026-12-18 本机实跑）：
   registry/publication_test.mbt 52 例（含证书 9 例、附加信息 1 例、变更载荷 2 例、生效判据 2 例、19 种拒绝的码值与人读文本、加固 2 例）
-  变异矩阵 126/126 KILLED（0.15.0 新增 M113–M118：证书必填短路、摘要比对短路、签发方校验短路、载荷空判短路、Modify 生效判据短路、Republish 无 live 也放行；加固新增 M119–M126：规范串转义、wire 三分型、Int32 范围、证书键、挑战熵下限）
+  变异矩阵 131/131 KILLED（0.15.0 新增 M113–M118：证书必填短路、摘要比对短路、签发方校验短路、载荷空判短路、Modify 生效判据短路、Republish 无 live 也放行；加固新增 M119–M126：规范串转义、wire 三分型、Int32 范围、证书键、挑战熵下限）
   registry/publication.mbt 覆盖率 463/463 = 100.0%
-  核心覆盖 3004/3011 = 99.8%（余 7 点为已登记不可达防御臂，台账 docs/known-gaps.md）
-  native 497/497；js/wasm/wasm-gc 各 440/440；moon check 四目标零警告；文档治理 DG1–DG22 全绿
+  核心覆盖 3022/3029 = 99.8%（余 7 点为已登记不可达防御臂，台账 docs/known-gaps.md）
+  native 501/501；js/wasm/wasm-gc 各 444/444；moon check 四目标零警告；文档治理 DG1–DG22 全绿
   mooncakes 已发布 0.15.0；仓库 tag v0.15.0；从 mooncakes 拉 0.15.0 在独立模块跑通证书→发布→上线与变更→生效，源码与输出在 docs/artifact-probe.md
 
 前三次驳回的修复原样保留：
@@ -240,7 +240,7 @@ PublishReceipt 是发布结果回执，PublishWarrant 是发布证书，两者�
 仍未内置的边界（主动登记，不掩饰）：
   全仓"应"级条款已无"不做"；余 6 处"宜/可"级写在 docs/known-gaps.md 的 GAP-46 并给替代路径；表 1 的"自定义数据类型"以字符串承载，登记为 GAP-47，状态写"符合（承载约定）"；传输/发布时刻调度/发布授权/摘要算法仍由接入方注入（GAP-45）。
 
-复验命令：git clone 后 moon test --target native 期望 497/497，moon run scripts/mutation_test.mbtx 期望 126/126 KILLED，node scripts/check_docs.mjs 期望 DG1–DG22 全绿；或 moon add walkzzz/gbz185.mbt@0.15.0 直接跑制品。
+复验命令：git clone 后 moon test --target native 期望 501/501，moon run scripts/mutation_test.mbtx 期望 131/131 KILLED，node scripts/check_docs.mjs 期望 DG1–DG22 全绿；或 moon add walkzzz/gbz185.mbt@0.15.0 直接跑制品。
 
 若仍有不满足之处，请指出具体条款号，我按条整改并在同一仓库留痕，谢谢。
 ```
