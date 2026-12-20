@@ -905,6 +905,41 @@ let mutations : Array[Mutation] = [
     new_sub: "    valid: true,",
     desc: "short random material accepted as a usable challenge (entropy floor removed)",
   },
+  {
+    id: "M127",
+    file: "wire/helpers.mbt",
+    old_sub: "  if !(n > -9007199254740992.0 && n < 9007199254740992.0) {",
+    new_sub: "  if false {",
+    desc: "safe-integer domain guard removed (NaN/Inf/out-of-range silently saturate into Int64)",
+  },
+  {
+    id: "M128",
+    file: "wire/helpers.mbt",
+    old_sub: "  if base.length() == 0 {",
+    new_sub: "  if false {",
+    desc: "empty seed guard removed (modulo zero aborts the process)",
+  },
+  {
+    id: "M129",
+    file: "aip/protocol.mbt",
+    old_sub: "        if self.peers.length() < protocol_max_peers {",
+    new_sub: "        if true {",
+    desc: "discovery peer table cap removed (peer map grows without bound)",
+  },
+  {
+    id: "M130",
+    file: "aip/protocol.mbt",
+    old_sub: "      if self.inbox_seq.length() >= protocol_max_senders {",
+    new_sub: "      if false {",
+    desc: "sender watermark table cap removed (new senders grow map without bound)",
+  },
+  {
+    id: "M131",
+    file: "aip/protocol.mbt",
+    old_sub: "    if node.urn == \"\" {",
+    new_sub: "    if false {",
+    desc: "empty-URN discovery node no longer skipped (consumes a peer slot)",
+  },
 ]
 
 ///|
