@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "project": "walkzzz/gbz185.mbt",
-  "version": "0.15.0",
-  "published": "0.15.0",
-  "date": "2026-12-18",
+  "version": "0.15.1",
+  "published": "0.15.1",
+  "date": "2026-12-21",
   "tests": {
-    "native": 519,
-    "portable": 461,
-    "delta": 58,
+    "native": 524,
+    "portable": 469,
+    "delta": 55,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
   "prove": {
@@ -15,8 +15,8 @@
     "proved": 29
   },
   "mutation": {
-    "total": 158,
-    "killed": 158
+    "total": 162,
+    "killed": 162
   },
   "pages": {
     "checks": 163,
@@ -30,86 +30,164 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 3111,
-    "total": 3118,
-    "pct": 99.8,
+    "hit": 3137,
+    "total": 3149,
+    "pct": 99.6,
     "files": [
       {
-        "path": "aip/aip",
-        "hit": 603,
-        "total": 603,
+        "path": "aip/auth.mbt",
+        "hit": 30,
+        "total": 30,
+        "pct": 100
+      },
+      {
+        "path": "aip/codec.mbt",
+        "hit": 65,
+        "total": 65,
+        "pct": 100
+      },
+      {
+        "path": "aip/content.mbt",
+        "hit": 118,
+        "total": 118,
+        "pct": 100
+      },
+      {
+        "path": "aip/envelope.mbt",
+        "hit": 16,
+        "total": 16,
+        "pct": 100
+      },
+      {
+        "path": "aip/errors.mbt",
+        "hit": 53,
+        "total": 53,
+        "pct": 100
+      },
+      {
+        "path": "aip/fake.mbt",
+        "hit": 4,
+        "total": 4,
+        "pct": 100
+      },
+      {
+        "path": "aip/messages.mbt",
+        "hit": 0,
+        "total": 0,
+        "pct": 100
+      },
+      {
+        "path": "aip/mock_data.mbt",
+        "hit": 20,
+        "total": 20,
+        "pct": 100
+      },
+      {
+        "path": "aip/mq.mbt",
+        "hit": 100,
+        "total": 100,
+        "pct": 100
+      },
+      {
+        "path": "aip/protocol.mbt",
+        "hit": 92,
+        "total": 92,
+        "pct": 100
+      },
+      {
+        "path": "aip/route.mbt",
+        "hit": 74,
+        "total": 74,
+        "pct": 100
+      },
+      {
+        "path": "aip/session.mbt",
+        "hit": 31,
+        "total": 31,
+        "pct": 100
+      },
+      {
+        "path": "arch.mbt",
+        "hit": 19,
+        "total": 19,
+        "pct": 100
+      },
+      {
+        "path": "capability/capability.mbt",
+        "hit": 122,
+        "total": 122,
+        "pct": 100
+      },
+      {
+        "path": "control/breaker.mbt",
+        "hit": 43,
+        "total": 43,
+        "pct": 100
+      },
+      {
+        "path": "control/budget.mbt",
+        "hit": 83,
+        "total": 83,
+        "pct": 100
+      },
+      {
+        "path": "control/card.mbt",
+        "hit": 112,
+        "total": 112,
+        "pct": 100
+      },
+      {
+        "path": "control/errors.mbt",
+        "hit": 34,
+        "total": 34,
+        "pct": 100
+      },
+      {
+        "path": "control/evidence.mbt",
+        "hit": 72,
+        "total": 72,
+        "pct": 100
+      },
+      {
+        "path": "control/independence.mbt",
+        "hit": 23,
+        "total": 23,
+        "pct": 100
+      },
+      {
+        "path": "control/retry.mbt",
+        "hit": 23,
+        "total": 23,
+        "pct": 100
+      },
+      {
+        "path": "control/tier.mbt",
+        "hit": 12,
+        "total": 12,
+        "pct": 100
+      },
+      {
+        "path": "discovery/discovery.mbt",
+        "hit": 55,
+        "total": 55,
+        "pct": 100
+      },
+      {
+        "path": "discovery/mock_data.mbt",
+        "hit": 21,
+        "total": 21,
+        "pct": 100
+      },
+      {
+        "path": "identity/identity.mbt",
+        "hit": 77,
+        "total": 77,
         "pct": 100
       },
       {
         "path": "registry/assertion.mbt",
         "hit": 143,
         "total": 143,
-        "pct": 100
-      },
-      {
-        "path": "registry/delegation.mbt",
-        "hit": 62,
-        "total": 62,
-        "pct": 100
-      },
-      {
-        "path": "registry/scope.mbt",
-        "hit": 42,
-        "total": 42,
-        "pct": 100
-      },
-      {
-        "path": "registry/registry",
-        "hit": 244,
-        "total": 247,
-        "pct": 98.8
-      },
-      {
-        "path": "control/control",
-        "hit": 402,
-        "total": 402,
-        "pct": 100
-      },
-      {
-        "path": "wire/wire",
-        "hit": 201,
-        "total": 201,
-        "pct": 100
-      },
-      {
-        "path": "signer/signer",
-        "hit": 50,
-        "total": 51,
-        "pct": 98
-      },
-      {
-        "path": "identity/identity",
-        "hit": 77,
-        "total": 77,
-        "pct": 100
-      },
-      {
-        "path": "discovery/discovery",
-        "hit": 76,
-        "total": 76,
-        "pct": 100
-      },
-      {
-        "path": "sm",
-        "hit": 180,
-        "total": 181,
-        "pct": 99.4
-      },
-      {
-        "path": "tooling",
-        "hit": 306,
-        "total": 308,
-        "pct": 99.4
-      },
-      {
-        "path": "registry/publication.mbt",
-        "hit": 464,
-        "total": 464,
         "pct": 100
       },
       {
@@ -122,6 +200,102 @@
         "path": "registry/challenge.mbt",
         "hit": 31,
         "total": 31,
+        "pct": 100
+      },
+      {
+        "path": "registry/delegation.mbt",
+        "hit": 62,
+        "total": 62,
+        "pct": 100
+      },
+      {
+        "path": "registry/publication.mbt",
+        "hit": 464,
+        "total": 464,
+        "pct": 100
+      },
+      {
+        "path": "registry/registry.mbt",
+        "hit": 280,
+        "total": 288,
+        "pct": 97.2
+      },
+      {
+        "path": "registry/scope.mbt",
+        "hit": 42,
+        "total": 42,
+        "pct": 100
+      },
+      {
+        "path": "signer/sm2_signer.mbt",
+        "hit": 47,
+        "total": 48,
+        "pct": 97.9
+      },
+      {
+        "path": "signer/sm3_digest.mbt",
+        "hit": 3,
+        "total": 3,
+        "pct": 100
+      },
+      {
+        "path": "sm/errors.mbt",
+        "hit": 50,
+        "total": 50,
+        "pct": 100
+      },
+      {
+        "path": "sm/sm2.mbt",
+        "hit": 66,
+        "total": 66,
+        "pct": 100
+      },
+      {
+        "path": "sm/sm3.mbt",
+        "hit": 3,
+        "total": 3,
+        "pct": 100
+      },
+      {
+        "path": "sm/sm4.mbt",
+        "hit": 61,
+        "total": 62,
+        "pct": 98.4
+      },
+      {
+        "path": "tooling/toolcall.mbt",
+        "hit": 186,
+        "total": 188,
+        "pct": 98.9
+      },
+      {
+        "path": "tooling/tooling.mbt",
+        "hit": 120,
+        "total": 120,
+        "pct": 100
+      },
+      {
+        "path": "verify/core.mbt",
+        "hit": 56,
+        "total": 56,
+        "pct": 100
+      },
+      {
+        "path": "wire/constants.mbt",
+        "hit": 4,
+        "total": 4,
+        "pct": 100
+      },
+      {
+        "path": "wire/errors.mbt",
+        "hit": 24,
+        "total": 24,
+        "pct": 100
+      },
+      {
+        "path": "wire/helpers.mbt",
+        "hit": 173,
+        "total": 173,
         "pct": 100
       }
     ]
@@ -155,7 +329,9 @@
       329,
       352,
       351,
-      349
+      349,
+      519,
+      461
     ],
     "mutation": [
       150,
@@ -172,7 +348,8 @@
       85,
       82,
       65,
-      39
+      39,
+      158
     ],
     "coverage_pct": [
       99.5,
@@ -186,9 +363,14 @@
       97,
       94.8,
       97.4,
-      98.8
+      98.8,
+      99.8
     ],
     "coverage_pairs": [
+      [
+        3111,
+        3118
+      ],
       [
         3104,
         3111

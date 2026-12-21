@@ -1,6 +1,6 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
@@ -13,7 +13,7 @@
 - **空会话授权**：`AuthorizedSessions` 忽略空会话键并让 `is_granted("")` 恒 false。
 - **审计快照**：`AuditChain::entries` 返回副本；篡改定位测试迁到白盒直接改写内部数组。
 - **空标识边界**：路由表/扇出忽略空 URN/endpoint/成员；委托链拒绝空 root/subject。
-- **证据**：新增 5 例回归测试与变异点 M151–M158；测试 **519/519**（便携 **461/461**）、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**，回写 `docs/metrics.json`。
+- **证据**：新增 5 例回归测试与变异点 M151–M158；测试 **519/519**（便携 **461/461**）、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**，回写 `docs/metrics.json`。 <!-- metrics:history 0.15.0 -->
 
 ## 0.15.0 第四轮测试系统加固 — 全仓库快照隔离与度量可信（2026-12-20）
 
@@ -22,7 +22,7 @@
 - **L1 契约与快照隔离**：注册表存入/读取时拷贝 `AgentNode.acs` 数组；`AuthAssertion::scope`、`DelegationLink::scope`、`DescriptionPublisher::changes` 返回副本，堵住绕过审计与世代推进的直接改写；会话空标识与 MCP 空 server 一律 fail-closed。
 - **L2 度量可信**：证据包拒绝空白标量、空白条目与重复替代方案（防止 Goodhart 刷满）；`ErrorBudget` 乘除/累加饱和，`burn_per_mille` 不再回绕成负数。
 - **L3/L4 门禁与反馈**：变异矩阵纳入 `aip/session.mbt` 与 `control/evidence.mbt`，新增 M136–M150；变异器对未加载源文件显式报 HARNESS-ERROR；补齐 6 个核心公开函数直接断言。
-- **证据**：新增 10 例回归用例；累计测试 **519/519**（便携 **461/461**）、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**，口径回写 `docs/metrics.json`。
+- **证据**：新增 10 例回归用例；累计测试 **519/519**（便携 **461/461**）、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**，口径回写 `docs/metrics.json`。 <!-- metrics:history 0.15.0 -->
 
 ## 0.15.0 第三轮加固 — 注册身份与队列边界（2026-12-20）
 
@@ -54,7 +54,7 @@
 
 ## 0.14.2 — 证据补强：证明发布物能用（2026-12-18）
 
-0.14.1 解决了「文档说两个数」，还有一个更根本的漏洞没堵：材料写「复验：`moon add walkzzz/gbz185.mbt@0.15.0`」，但从没人真跑过——`Server status: 200 OK` 只说明上传成功、构建通过，不说明别人拉下来能用。
+0.14.1 解决了「文档说两个数」，还有一个更根本的漏洞没堵：材料写「复验：`moon add walkzzz/gbz185.mbt@0.15.1`」，但从没人真跑过——`Server status: 200 OK` 只说明上传成功、构建通过，不说明别人拉下来能用。
 
 - **新增 [artifact-probe.md](artifact-probe.md)**：从 mooncakes 拉已发布版本，在独立模块里只经公开 API 跑通 185.4 §7/§8，输出固定在文内（回执 `digest=d213 audit_seq=2`、撤回后 `live=false`、§8 终态 `applied`）。这是「可复现」从口号变成一次真跑。
 - **修一处口径错**：`TEST_REPORT.md` §1 便携目标曾写 416/416，实际 471 − 54 = **433/433**（本轮 js / wasm / wasm-gc 三目标实跑）。<!-- metrics:history 0.14.2 -->

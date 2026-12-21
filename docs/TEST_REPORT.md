@@ -1,6 +1,6 @@
 # GB/Z 185 协议栈测试报告
 
-> 状态：【现行 · 0.15.0】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 日期：2026-12-14 · 负责人：walkzzz · 范围：walkzzz/gbz185.mbt（GB/Z 185.1-185.7 全栈，13 包）
@@ -100,9 +100,10 @@
 | 0.15.0 第三轮加固（注册响应 AIC 校验、接收空发送者 URN 拒绝、MQ 队列表容量上限与扇出原子预检） | `aip/protocol_deep_test.mbt` / `aip/mq_test.mbt` 增补 | 3 |
 | 0.15.0 第四轮测试系统加固（快照隔离、会话空标识、MCP 空 server、证据包空值/重复项、预算数值饱和、公开 API 直测） | `registry/registry_snapshot_test.mbt` 新增 + `control/control_evidence_test.mbt` / `control/control_numeric_test.mbt` 新增 + 多个测试文件增补 | 10 |
 | 0.15.0 第五轮加固（挑战非正 TTL、空会话授权、审计链快照、路由/委托空标识） | `registry/challenge_test.mbt` / `aip/auth_test.mbt` / `aip/route_test.mbt` / `registry/audit_test.mbt` / `registry/delegation_accessor_test.mbt` 增补与 `registry/audit_wbtest.mbt` 迁移 | 5 |
-**合计（native，实测）** | | **519 / 519 全绿**（2026-12-20） |
+| 0.15.1 标准身份码接线（分配路径生成标准形态并可自检、外部正式码原样接入不占序号、一码不得绑两主体、自定义段非法值失败关闭、注册响应拒收历史示意段） | `registry/registry_aic_test.mbt` 新增 + `aip/protocol_deep_test.mbt` 增补 | 8 |
+**合计（native，实测）** | | **524 / 524 全绿**（2026-12-21） |
 
-js / wasm / wasm-gc：各 **461 / 461**（差额 58，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **469 / 469**（差额 55，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -110,6 +111,17 @@ js / wasm / wasm-gc：各 **461 / 461**（差额 58，全部来自 native-only �
 
 **制品探针（发布物可用性）**：还有一步不在 `moon test` 口径里——从 mooncakes 拉已发布版本，在独立模块里跑通 185.4 §7/§8（`submit → verify → publish → activate → withdraw`，外加 §8 的申请/决议/应用），实测输出与复现步骤见 [artifact-probe.md](artifact-probe.md)。它回答的不是「仓库能编译」，而是「`moon add` 之后能不能用」。
 
+### 1.1 标准身份码接线（0.15.1）
+
+组委会 2026-12-21 驳回点：「注册入口固定生成示意身份码，连本项目的标准形态解析器也不能接受」。本轮行为变更如下，测试矩阵最后一行即其证据。
+
+- **分配（`register` / `register_with_validity`）**：生成 `1.2.156.3088.1.{服务方}.{请求方}.{本体序列}`，序号写成「1~Z」35 进制（第 10 个 `A`、第 35 个 `Z`、第 36 个 `11`）。生成后立即 `@identity.aic_parse` 自检：`None` 即回退序号（`self.seq -= 1`）并抛 `InvalidAic`——默认段下不可达、自定义段（服务方/请求方含 `0` 或 `.`）下可达，故该臂不是纯防御臂。
+- **外部码（`register_with_aic`）**：先 `aic_parse` 非 `None`，再走 `admit`；**不消耗本段序号、不改写调用方给出的码**，随后自建注册仍从 `…1.1.1.1` 起。
+- **共同收口（`admit`）**：URN 唯一 → 容量 → AIC 唯一（同一码绑第二个 URN → `InvalidAic("AIC already bound to …")`）→ 凭证主体（`verified_subject`）→ 写条目 + `Registered` 审计事件。
+- **注册响应（`aip/protocol.mbt`）**：`handle_register_response` 的 AIC 校验由 `aic_validate`（点分即可）改为 `aic_parse`（标准形态），历史示意段拒绝且身份不进入 `Active`。
+- **拒绝面（负例，全部要求失败）**：历史示意段 `1.2.156.185.2.1.1`、尾点码、自定义段含 `0`、同一码绑第二个 URN、注册响应回示意段。
+
+变异对应：M159（唯一性比对反转）、M160（35 进制 `(n-1)` 偏移丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除）、M132（注册响应守卫，模式随源码更新）。
 ## 2. 覆盖率（native 插桩点口径）
 
 **0.8.2 口径（2026-12-14 当时）**：核心包 **2359/2450 = 96.3%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/scope.mbt` **12/12 = 100.0%**（修前 12/13，未覆盖点即通配越权分支），`registry/assertion.mbt` **121/131（92.4% 口径见 metrics）**。 <!-- metrics:history 0.8.2 -->
@@ -164,7 +176,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（158 点，全部 KILLED）
+## 3. 变异测试（162 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -328,7 +340,7 @@ moon coverage report -f full_summary
 | M158 | 委托空 root/subject 守卫移除（空零跳链放行） | registry/delegation | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.15.0 现行）：killed=158 / survived=0（击杀率 100%）**；基线恢复后 519/519 绿（2026-12-20；M151–M158 为第五轮加固新增的挑战非正 TTL / 空会话授权 / 审计链快照 / 路由与委托空标识守卫，M136–M150 为第四轮测试系统加固新增的快照隔离 / 会话空标识 / MCP 空 server / 证据包空值去重 / 预算数值饱和守卫，M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.15.1 现行）：killed=162 / survived=0 / NOT-APPLIED=0（击杀率 100%）**；基线恢复后 524/524 绿（2026-12-21；本轮另修掉变异器自身的模式漂移——M74 的 `old_sub` 仍指 `wire/helpers.mbt` 里已被后续加固改写的 12 行块，长年记为 NOT-APPLIED；现按现状收紧为两行唯一锚点，全量复跑 162/162 真 KILLED；M151–M158 为第五轮加固新增的挑战非正 TTL / 空会话授权 / 审计链快照 / 路由与委托空标识守卫，M136–M150 为第四轮测试系统加固新增的快照隔离 / 会话空标识 / MCP 空 server / 证据包空值去重 / 预算数值饱和守卫，M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

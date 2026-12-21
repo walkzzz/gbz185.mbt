@@ -1,3 +1,37 @@
+## [0.15.1] - 2026-12-21
+
+> 身份码接线版（**注册流程接入标准形态**）：0.15.0 的注册入口生成 `1.2.156.185.2.1.{序号}` 示意段，
+> 本栈自己的 `aic_parse` 不接受——组委会 2026-12-21 初审驳回点即此事。本轮把分配路径改成标准形态，
+> 并补上「外部正式码原样接入」的入口，两条入口同一收口。
+
+### Added — 标准形态 AIC 分配（GB/Z 185.2 §5.2–5.6）
+
+- `registry.aic_serial_arc`：序号转「1~Z」35 进制段（第 10 个 `A`、第 35 个 `Z`、第 36 个 `11`）——十进制到 10 必含 `0`，而 `0` 不在段字符集内，这是示意段的成因。
+- `TokenRegistry::mint_aic`：`1.2.156.3088.1.{服务方}.{请求方}.{本体序列}`；`TokenRegistry::new` 增 `aic_provider~` / `aic_requester~`（默认 `"1"`）。
+- `register_with_validity`：生成后立即 `aic_parse` 自检，不通过即回退序号（`self.seq -= 1`）并抛 `InvalidAic`——自定义段含 `0`/\`.` 时失败关闭，注册表不留本栈解析不了的标识。
+
+### Added — 外部正式码接入
+
+- `TokenRegistry::register_with_aic(node, verifier, aic~, now~, validity~, require_credential~)`：码由 ACPs 注册服务分配，本栈只做形态校验与绑定；**不消耗本段序号、不改写调用方给出的码**。
+- `TokenRegistry::admit`（包内收口）：URN 唯一 → 容量 → **AIC 唯一**（同一码绑第二个 URN → `InvalidAic("AIC already bound to …")`）→ 凭证主体（`verified_subject`）→ 写条目并落 `Registered` 审计事件；`register` 与 `register_with_aic` 共用，避免两条路径在「先验凭证还是先占号」上分叉。
+
+### Changed — 同类缺口收口
+
+- `aip/protocol.mbt` 的 `handle_register_response`：注册响应 AIC 由 `aic_validate`（点分即可）改为 `aic_parse`（标准形态），历史示意段不再能把身份置成 `Active`。
+- `identity/identity.mbt`：`aic_parse` doc 里「本栈内生成 AIC 使用示意段，不通过本解析」改写为现状说明；`aic_has_stack_prefix` 标注为「历史示意段，仅为识别旧夹具保留」。
+- 夹具与断言同步：`registry_test.mbt` 两处旧示意码期望值改为 `1.2.156.3088.1.1.1.1` / `…1.1.1.3`；`aip/*_test.mbt` 与 `playground.mbt` 的注册响应 AIC 换成标准形态码。
+
+### Added — 测试与变异
+
+- `registry/registry_aic_test.mbt`（新文件，7 例）：生成码逐段断言、35 进制边界（第 10 个 `A`）、附录 C 外部码原样落表、示意段与尾点码拒收、一码不得绑两主体、外部码不消耗序号、自定义段生效与非法段失败关闭。
+- `aip/protocol_deep_test.mbt` 增 1 例：注册响应回历史示意段必须 `Registry` 拒绝且身份不进 `Active`。
+- 变异矩阵 158 → **162 点**：M159（`admit` AIC 唯一性比对反转）、M160（35 进制偏移 `(n-1)` 丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除），全 KILLED；M132 的击杀模式随源码更新。
+
+### Verified
+
+- `moon check --target all --warn-list +73 --deny-warn` 干净；`moon test --target native` **524/524**；`js` / `wasm` / `wasm-gc` 各 **469/469**。
+- `moon run scripts/mutation_test.mbtx`：**162/162 KILLED**；`node scripts/check_docs.mjs` DG1–DG22 全绿。
+
 ## [0.15.0] - 2026-12-18
 
 > 条款对齐版（**协议行为补齐**）：按 GB/Z 185.4 原文逐条复核后，补上 §7 a) 发布证书、

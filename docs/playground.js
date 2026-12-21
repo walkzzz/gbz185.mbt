@@ -200,31 +200,27 @@ _M0DTPC16result6ResultGuRPB7FailureE2Ok.prototype.$tag = 1;
 function _M0DTPC15error5Error51walkzzz_2fgbz185_2embt_2faip_2eAipError_2eDiscovery(param0) {
   this._0 = param0;
 }
-_M0DTPC15error5Error51walkzzz_2fgbz185_2embt_2faip_2eAipError_2eDiscovery.prototype.$tag = 16;
+_M0DTPC15error5Error51walkzzz_2fgbz185_2embt_2faip_2eAipError_2eDiscovery.prototype.$tag = 15;
 function _M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eRegistry(param0) {
   this._0 = param0;
 }
-_M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eRegistry.prototype.$tag = 15;
+_M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eRegistry.prototype.$tag = 14;
 function _M0DTPC15error5Error52walkzzz_2fgbz185_2embt_2faip_2eAipError_2eCapability(param0) {
   this._0 = param0;
 }
-_M0DTPC15error5Error52walkzzz_2fgbz185_2embt_2faip_2eAipError_2eCapability.prototype.$tag = 14;
+_M0DTPC15error5Error52walkzzz_2fgbz185_2embt_2faip_2eAipError_2eCapability.prototype.$tag = 13;
 function _M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eDispatch(param0) {
   this._0 = param0;
 }
-_M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eDispatch.prototype.$tag = 13;
+_M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eDispatch.prototype.$tag = 12;
 function _M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eEnvelope(param0) {
   this._0 = param0;
 }
-_M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eEnvelope.prototype.$tag = 12;
+_M0DTPC15error5Error50walkzzz_2fgbz185_2embt_2faip_2eAipError_2eEnvelope.prototype.$tag = 11;
 function _M0DTPC15error5Error44walkzzz_2fgbz185_2embt_2faip_2eAipError_2eMq(param0) {
   this._0 = param0;
 }
-_M0DTPC15error5Error44walkzzz_2fgbz185_2embt_2faip_2eAipError_2eMq.prototype.$tag = 11;
-function _M0DTPC15error5Error55walkzzz_2fgbz185_2embt_2faip_2eAipError_2eAuthorization(param0) {
-  this._0 = param0;
-}
-_M0DTPC15error5Error55walkzzz_2fgbz185_2embt_2faip_2eAipError_2eAuthorization.prototype.$tag = 10;
+_M0DTPC15error5Error44walkzzz_2fgbz185_2embt_2faip_2eAipError_2eMq.prototype.$tag = 10;
 function _M0DTPC15error5Error60walkzzz_2fgbz185_2embt_2fwire_2eJsonWireError_2eMissingField(param0) {
   this._0 = param0;
 }
