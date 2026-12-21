@@ -44,13 +44,13 @@ test "atr register flow (GB/Z 185.3)" {
   assert_true(req.node.identity.identity_status is NoIdentity)
   @aip.AipProtocol::handle_register_response(proto, {
     accepted: true,
-    aic: Some("1.2.156.185.2.1.42"),
+    aic: Some("1.2.156.3088.1.1.1.42"),
     reason: None,
   }) catch {
     _ => panic()
   }
   assert_true(@aip.AipProtocol::identity(proto).identity_status is Active)
-  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.185.2.1.42")
+  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.3088.1.1.1.42")
 }
 
 ///|

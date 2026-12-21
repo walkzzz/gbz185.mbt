@@ -190,6 +190,10 @@ pub struct TokenRegistry {
   priv mut seq : Int32
   priv max_entries : Int32
   priv aic_serial_max : Int32
+  // 标准形态 AIC 的分配段（GB/Z 185.2 §5.3-5.5）：版本恒为 "1"，服务方/请求方由接入方给定
+  // （正式值来自 ACPs 注册服务，见 docs/submission-202612.md「标准身份码接入」）。
+  priv aic_provider : String
+  priv aic_requester : String
   priv mut assertion_seq : Int32
   // 注销后的世代墓碑：按 URN 记录上次使用过的 epoch，重新注册从墓碑 +1 起算，
   // 使上一轮注册签发的断言（旧 epoch）立即失效；逐 URN 记录，避免不同主体互相牵连。
@@ -199,10 +203,12 @@ pub struct TokenRegistry {
 
 ///|
 /// 构造：max_entries 容量防护（默认 1024，防资源耗尽）；
-/// aic_serial_max 为本段 AIC 序号上限（默认 999999，对应 185.2 六段序号位宽）
+/// aic_serial_max 为本段 AIC 序号上限（默认 999999：1 起点 35 进制写作 6 位段，仍在 §5.6 的 9 位上限内）
 pub fn TokenRegistry::new(
   max_entries~ : Int32 = 1024,
   aic_serial_max~ : Int32 = 999999,
+  aic_provider~ : String = "1",
+  aic_requester~ : String = "1",
 ) -> TokenRegistry {
   {
     entries: Map([]),
@@ -210,6 +216,8 @@ pub fn TokenRegistry::new(
     seq: 0,
     max_entries,
     aic_serial_max,
+    aic_provider,
+    aic_requester,
     assertion_seq: 0,
     epoch_tombstones: Map([]),
     used_nonces: Map([]),
@@ -428,6 +436,118 @@ fn clone_node(node : @discovery.AgentNode) -> @discovery.AgentNode {
 }
 
 ///|
+/// 序号 → AIC 段的位数（GB/Z 185.2 §5.3-5.6「1~Z」共 35 个可用字符：1-9 与 A-Z，不含 0）。
+///
+/// 这是把「分配序号」写成标准形态的关键一步：十进制序号到 10 就含 '0'，而 '0' 不在段的
+/// 合法字符集里，直接照搬只能落进示意段——0.15.0 及以前正是这样（生成的码连本栈的
+/// `aic_parse` 都不接受）。改用 1 起点的 35 进制后，第 10 个序号写作 "A"，第 35 个写作 "Z"，
+/// 第 36 个写作 "11"。
+fn aic_serial_arc(seq : Int32) -> String {
+  // 逐字面量列 35 个单字符串：避免依赖 Char 的插值/转换 API，生成值可直接断言
+  let digits : Array[String] = [
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G",
+    "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W",
+    "X", "Y", "Z",
+  ]
+  if seq <= 0 {
+    return ""
+  }
+  let parts : Array[String] = []
+  let mut n = seq
+  while n > 0 {
+    parts.push(digits[(n - 1) % 35])
+    n = (n - 1) / 35
+  }
+  let mut out = ""
+  for i = parts.length() - 1; i >= 0; i = i - 1 {
+    out = out + parts[i]
+  }
+  out
+}
+
+///|
+/// 生成标准形态 AIC：`1.2.156.3088.`（§5.2 固定）+ 版本 `1` + 服务方 + 请求方 + 本体序列号。
+/// Generate an AIC in standard form (GB/Z 185.2 §5.2-5.6) for the next allocation serial.
+fn TokenRegistry::mint_aic(self : TokenRegistry, serial : Int32) -> String {
+  "1.2.156.3088.1.\{self.aic_provider}.\{self.aic_requester}.\{aic_serial_arc(serial)}"
+}
+
+///|
+/// 注册收口：URN 唯一 → 容量 → AIC 唯一 → 凭证主体 → 写入条目与审计事件。
+/// 自动分配与外部正式码共用这一段，避免两条入口在「先验凭证还是先占号」上分叉。
+fn TokenRegistry::admit(
+  self : TokenRegistry,
+  node : @discovery.AgentNode,
+  aic : String,
+  verifier : &CAIVerifier,
+  now : Int64,
+  validity : Int64,
+  require_credential : Bool,
+) -> Unit raise RegistryError {
+  if self.entries.get(node.urn) is Some(_) {
+    raise AlreadyRegistered(node.urn)
+  }
+  if self.entries.length() >= self.max_entries {
+    raise CapacityExceeded(self.entries.length())
+  }
+  // 185.2 §5：AIC 是唯一标识——同一个码不得绑到第二个 URN。外部码由别的系统分配，
+  // 重复提交是真实可能（同一份正式码发给两个主体），不拦就等于让断言里的「谁」失效。
+  for urn, entry in self.entries {
+    if entry.node.identity.aic == aic {
+      raise InvalidAic("AIC already bound to \{urn}: \{aic}")
+    }
+  }
+  match node.identity.cai_ref {
+    Some(cai) =>
+      if !verified_subject(verifier, cai, node.urn) {
+        raise CredentialDenied(node.urn)
+      }
+    None => if require_credential { raise CredentialDenied(node.urn) }
+  }
+  let expires = if validity > 0L { Some(now + validity) } else { None }
+  let registered_node = {
+    ..node,
+    identity: {
+      ..node.identity,
+      aic,
+      identity_status: Active,
+      registered_at: Some(now),
+    },
+  }
+  self.entries[node.urn] = {
+    node: clone_node(registered_node),
+    state: Active,
+    cai_ref: node.identity.cai_ref,
+    expires_at: expires,
+    registered_at: now,
+    last_seen: now,
+    auth_epoch: self.epoch_after_unregister(node.urn),
+  }
+  self.events.push(Registered(node.urn, aic))
+}
+
+///|
+/// 以外部正式 AIC 注册（GB/Z 185.2 §5）：码由 ACPs 注册服务分配，本栈只做形态校验与绑定。
+/// 与 `register` 的差别是「不分配」——不消耗本段序号，也不改写调用方给出的码；因此接入方
+/// 可以完全跳过本栈的分配逻辑，把正式码原样带进来。
+/// Register a node under an externally issued standard-form AIC (no local allocation).
+pub fn TokenRegistry::register_with_aic(
+  self : TokenRegistry,
+  node : @discovery.AgentNode,
+  verifier : &CAIVerifier,
+  aic~ : String,
+  now~ : Int64 = 0L,
+  validity~ : Int64 = 0L,
+  require_credential~ : Bool = false,
+) -> Unit raise RegistryError {
+  match @identity.aic_parse(aic) {
+    Some(_) => ()
+    None => raise InvalidAic(aic)
+  }
+  self.admit(node, aic, verifier, now, validity, require_credential)
+}
+
+///|
 /// 注册（GB/Z 185.3）：分配 AIC（clamp 序号防护，verify 包已证明）→ 状态 Active。
 /// node.identity.cai_ref 存在时先过 CAIVerifier，且凭证主体必须为该 URN；
 /// `require_credential=true` 时「未携带凭证」直接拒绝（把无凭证注册关掉）。
@@ -480,32 +600,19 @@ pub fn TokenRegistry::register_with_validity(
     1L,
     self.aic_serial_max.to_int64(),
   )
-  let aic = "1.2.156.185.2.1.\{guarded}"
-  // 防御臂（GAP-43）：guarded 由 clamp_i64 钳在 [1, aic_serial_max]，aic_validate 只要求
-  // 「数字/字母分段」，因此合法序号永远生成合法 AIC——本臂不可达但保留（生成非法标识必须拒绝）。
-  if !@identity.aic_validate(aic) {
-    raise InvalidAic(aic)
+  let aic = self.mint_aic(guarded.to_int())
+  // 生成码必须能被本栈的标准形态解析器接受（GB/Z 185.2 §5）：接入方给的服务方/请求方段
+  // 若含 '.' 或 '0' 等非法字符，这里失败关闭并退回刚取的序号——不把「本栈自己解析不了的
+  // 标识」写进注册表（0.15.0 及以前生成的示意段就是这个毛病，见 GAP-48）。
+  // 该臂在默认段下不可达、在自定义段下可达，因此不是纯防御臂。
+  match @identity.aic_parse(aic) {
+    Some(_) => ()
+    None => {
+      self.seq -= 1
+      raise InvalidAic(aic)
+    }
   }
-  let expires = if validity > 0L { Some(now + validity) } else { None }
-  let registered_node = {
-    ..node,
-    identity: {
-      ..node.identity,
-      aic,
-      identity_status: Active,
-      registered_at: Some(now),
-    },
-  }
-  self.entries[node.urn] = {
-    node: clone_node(registered_node),
-    state: Active,
-    cai_ref: node.identity.cai_ref,
-    expires_at: expires,
-    registered_at: now,
-    last_seen: now,
-    auth_epoch: self.epoch_after_unregister(node.urn),
-  }
-  self.events.push(Registered(node.urn, aic))
+  self.admit(node, aic, verifier, now, validity, require_credential)
   aic
 }
 

@@ -537,8 +537,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M74",
     file: "wire/helpers.mbt",
-    old_sub: "        Some(_) => raise BadType(key, \"array\")\n        None => raise MissingField(key)\n      }\n    _ => raise BadType(key, \"object\")\n  }\n}\n\n///|\n/// 整值性判定",
-    new_sub: "        Some(_) => raise BadType(key, \"array\")\n        None => []\n      }\n    _ => raise BadType(key, \"object\")\n  }\n}\n\n///|\n/// 整值性判定",
+    old_sub: "        Some(_) => raise BadType(key, \"array\")\n        None => raise MissingField(key)",
+    new_sub: "        Some(_) => raise BadType(key, \"array\")\n        None => []",
     desc: "required string array accepts absence (missing list reads as empty)",
   },
   {
@@ -943,9 +943,9 @@ let mutations : Array[Mutation] = [
   {
     id: "M132",
     file: "aip/protocol.mbt",
-    old_sub: "  guard @identity.aic_validate(aic) else {",
+    old_sub: "  guard @identity.aic_parse(aic) is Some(_) else {",
     new_sub: "  guard aic.length() >= 0 else {",
-    desc: "register response AIC validation removed (malformed/empty AIC activates identity)",
+    desc: "register response AIC standard-form guard removed (legacy/malformed AIC activates identity)",
   },
   {
     id: "M133",
@@ -1128,6 +1128,34 @@ let mutations : Array[Mutation] = [
     old_sub: "  if root == \"\" || subject == \"\" {",
     new_sub: "  if false {",
     desc: "delegation empty root/subject guard removed (empty zero-hop chain passes)",
+  },
+  {
+    id: "M159",
+    file: "registry/registry.mbt",
+    old_sub: "    if entry.node.identity.aic == aic {\n      raise InvalidAic(\"AIC already bound to \\{urn}: \\{aic}\")",
+    new_sub: "    if entry.node.identity.aic != aic {\n      raise InvalidAic(\"AIC already bound to \\{urn}: \\{aic}\")",
+    desc: "admit AIC-uniqueness comparison inverted (one code may bind two URNs)",
+  },
+  {
+    id: "M160",
+    file: "registry/registry.mbt",
+    old_sub: "    parts.push(digits[(n - 1) % 35])",
+    new_sub: "    parts.push(digits[n % 35])",
+    desc: "aic_serial_arc base-35 offset dropped (serial 10 renders B instead of A)",
+  },
+  {
+    id: "M161",
+    file: "registry/registry.mbt",
+    old_sub: "  match @identity.aic_parse(aic) {\n    Some(_) => ()\n    None => raise InvalidAic(aic)\n  }\n  self.admit(",
+    new_sub: "  match @identity.aic_parse(aic) {\n    Some(_) => ()\n    None => ()\n  }\n  self.admit(",
+    desc: "register_with_aic standard-form guard removed (legacy placeholder AIC accepted)",
+  },
+  {
+    id: "M162",
+    file: "registry/registry.mbt",
+    old_sub: "  match @identity.aic_parse(aic) {\n    Some(_) => ()\n    None => {\n      self.seq -= 1\n      raise InvalidAic(aic)\n    }\n  }",
+    new_sub: "  match @identity.aic_parse(aic) {\n    Some(_) => ()\n    None => ()\n  }",
+    desc: "register_with_validity self-parse guard removed (self-generated unparsable AIC stored)",
   },
 ]
 

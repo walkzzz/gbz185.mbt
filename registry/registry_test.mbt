@@ -370,11 +370,11 @@ test "aic serial space exhaustion rejects further registration (185.2 uniqueness
   assert_true(exhausted)
   assert_eq(
     @registry.TokenRegistry::aic_of(reg, "urn:agent:0"),
-    Some("1.2.156.185.2.1.1"),
+    Some("1.2.156.3088.1.1.1.1"),
   )
   assert_eq(
     @registry.TokenRegistry::aic_of(reg, "urn:agent:2"),
-    Some("1.2.156.185.2.1.3"),
+    Some("1.2.156.3088.1.1.1.3"),
   )
 }
 

@@ -297,7 +297,7 @@ pub fn aip_protocol_flow(
   let accepted = try {
     @aip.AipProtocol::handle_register_response(proto, {
       accepted: true,
-      aic: Some("1.2.156.185.2.1.1"),
+      aic: Some("1.2.156.3088.1.1.1.1"),
       reason: None,
     })
     true

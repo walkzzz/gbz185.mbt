@@ -32,9 +32,42 @@ test "register response rejected without reason" {
 }
 
 ///|
+test "register response rejects legacy placeholder AIC (GB/Z 185.2 §5 standard form only)" {
+  let identity : @identity.AgentIdentity = {
+    aic: "",
+    identity_status: NoIdentity,
+    cai_ref: None,
+    registered_at: None,
+  }
+  let node : @discovery.AgentNode = {
+    urn: "urn:agent:a",
+    display_name: "A",
+    identity,
+    acs: @capability.AgentCapabilitySet::empty(),
+    discoverable: true,
+    endpoint: None,
+    description: None,
+  }
+  let proto = @aip.AipProtocol::new(node)
+  let mut rejected = false
+  @aip.AipProtocol::handle_register_response(proto, {
+    accepted: true,
+    aic: Some("1.2.156.185.2.1.42"),
+    reason: None,
+  }) catch {
+    Registry(_) => rejected = true
+    _ => panic()
+  }
+  assert_true(rejected)
+  // 拒收后身份不得进入 Active，也不留下半截 AIC
+  assert_eq(@aip.AipProtocol::identity(proto).aic, "")
+  assert_false(@aip.AipProtocol::is_registered(proto))
+}
+
+///|
 test "register response accepted keeps existing aic and registered_at when aic absent" {
   let identity : @identity.AgentIdentity = {
-    aic: "1.2.156.185.2.1.7",
+    aic: "1.2.156.3088.1.1.1.7",
     identity_status: NoIdentity,
     cai_ref: None,
     registered_at: Some(42L),
@@ -56,7 +89,7 @@ test "register response accepted keeps existing aic and registered_at when aic a
   }) catch {
     _ => panic()
   }
-  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.185.2.1.7")
+  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.3088.1.1.1.7")
   assert_eq(@aip.AipProtocol::identity(proto).registered_at, Some(42L))
   assert_true(@aip.AipProtocol::is_registered(proto))
 }
@@ -409,12 +442,12 @@ test "protocol: register response rejects malformed or empty aic" {
   // valid response still activates
   @aip.AipProtocol::handle_register_response(proto, {
     accepted: true,
-    aic: Some("1.2.156.185.2.1.7"),
+    aic: Some("1.2.156.3088.1.1.1.7"),
     reason: None,
   }) catch {
     _ => panic()
   }
-  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.185.2.1.7")
+  assert_eq(@aip.AipProtocol::identity(proto).aic, "1.2.156.3088.1.1.1.7")
   assert_true(@aip.AipProtocol::is_registered(proto))
 }
 

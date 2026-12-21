@@ -73,8 +73,10 @@ pub fn aic_validate(oid : String) -> Bool {
 }
 
 ///|
-/// AIC 本栈分配段前缀（示意 OID 段，正式分配以 ACPs 注册服务为准）
-/// Stack-local AIC allocation prefix (illustrative OID segment; official assignment is governed by the ACPs registry service).
+/// AIC 历史示意段前缀（`1.2.156.185.2.`）：0.15.1 起注册不再生成该段，正式分配由 ACPs
+/// 注册服务给出标准形态码（`1.2.156.3088.*`，见 `aic_parse`）。保留本函数只为识别外部/
+/// 历史夹具里的示意码，不应在新代码里用于分配判定。
+/// Legacy illustrative AIC segment (`1.2.156.185.2.`); registration no longer mints it.
 pub fn aic_has_stack_prefix(oid : String) -> Bool {
   oid.has_prefix("1.2.156.185.2.")
 }
@@ -120,7 +122,8 @@ fn arc_1z(s : String, max_len : Int32) -> Bool {
 /// 版本（1~Z，1 位）+ 注册服务方（1~ZZZZZZ）+ 注册请求方（1~ZZZZZZ）+
 /// 本体序列号（1~ZZZZZZZZZ）+（可选）实例序列号（1~ZZZZZZZZZ 或特定字符 "0"，§5.6c）。
 /// 附录 C 官方示例：`1.2.156.3088.1.1.34C2.478BDF.3GF546`。
-/// 注意：本栈内生成 AIC 使用示意段 `1.2.156.185.2.*`（见 known-gaps），不通过本解析。
+/// 0.15.1 起 `TokenRegistry::register` 生成的码即本形态；`register_with_aic` 原样接入外部正式码，
+/// 两条入口都以本解析为守卫（历史示意段只作为不可受理的旧夹具保留在拒绝用例里）。
 /// Parse an AIC in standard form (GB/Z 185.2 §5).
 pub fn aic_parse(oid : String) -> AicComponents? {
   let prefix = "1.2.156.3088."

@@ -181,7 +181,7 @@ test "dispatch injects timestamp (default 0; explicit value)" {
   let proto = @aip.AipProtocol::new(me)
   @aip.AipProtocol::handle_register_response(proto, {
     accepted: true,
-    aic: Some("1.2.156.185.2.1.1"),
+    aic: Some("1.2.156.3088.1.1.1.1"),
     reason: None,
   }) catch {
     _ => panic()

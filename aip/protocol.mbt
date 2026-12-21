@@ -127,9 +127,9 @@ pub fn AipProtocol::handle_register_response(
     Some(a) => a
     None => identity.aic
   }
-  // GB/Z 185.2 §5.1：注册响应给出的（或沿用的）AIC 必须是合法点分标识符；
-  // 缺失/空串/畸形 AIC 不能进入 Active 身份（fail-closed）。
-  guard @identity.aic_validate(aic) else {
+  // GB/Z 185.2 §5：注册响应给出的（或沿用的）AIC 必须是标准形态——与注册表侧同一把尺子；
+  // 缺失/空串/历史示意段/畸形 AIC 都不能进入 Active 身份（fail-closed）。
+  guard @identity.aic_parse(aic) is Some(_) else {
     raise Registry("invalid or missing aic in register response")
   }
   let registered_at = match identity.registered_at {

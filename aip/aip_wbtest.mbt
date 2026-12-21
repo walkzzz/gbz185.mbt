@@ -26,7 +26,7 @@ test "outbox sequence starts at one" {
   let proto = AipProtocol::new(node)
   AipProtocol::handle_register_response(proto, {
     accepted: true,
-    aic: Some("1.2.156.185.2.1.99"),
+    aic: Some("1.2.156.3088.1.1.1.99"),
     reason: None,
   })
   let env = AipProtocol::dispatch(
@@ -53,7 +53,7 @@ test "invariant holds across full protocol cycle" {
   assert_true(AipProtocol::invariant(proto))
   AipProtocol::handle_register_response(proto, {
     accepted: true,
-    aic: Some("1.2.156.185.2.1.100"),
+    aic: Some("1.2.156.3088.1.1.1.BA"),
     reason: None,
   })
   assert_true(AipProtocol::invariant(proto))
