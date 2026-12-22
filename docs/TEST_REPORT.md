@@ -101,9 +101,10 @@
 | 0.15.0 第四轮测试系统加固（快照隔离、会话空标识、MCP 空 server、证据包空值/重复项、预算数值饱和、公开 API 直测） | `registry/registry_snapshot_test.mbt` 新增 + `control/control_evidence_test.mbt` / `control/control_numeric_test.mbt` 新增 + 多个测试文件增补 | 10 |
 | 0.15.0 第五轮加固（挑战非正 TTL、空会话授权、审计链快照、路由/委托空标识） | `registry/challenge_test.mbt` / `aip/auth_test.mbt` / `aip/route_test.mbt` / `registry/audit_test.mbt` / `registry/delegation_accessor_test.mbt` 增补与 `registry/audit_wbtest.mbt` 迁移 | 5 |
 | 0.15.1 标准身份码接线（分配路径生成标准形态并可自检、外部正式码原样接入不占序号、一码不得绑两主体、自定义段非法值失败关闭、注册响应拒收历史示意段） | `registry/registry_aic_test.mbt` 新增 + `aip/protocol_deep_test.mbt` 增补 | 8 |
-**合计（native，实测）** | | **524 / 524 全绿**（2026-12-21） |
+| 0.15.1 第六轮加固（失败注册回滚序列号、分配区间耗尽短路、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期拒绝、控制卡/工具描述空白字段、空会话负到期、裸群组前缀派发拒绝） | `registry/registry_clock_test.mbt` 新增 + `registry/registry_wbtest.mbt` / `control/control_test.mbt` / `tooling/tooling_errors_test.mbt` / `aip/auth_test.mbt` / `aip/protocol_deep_test.mbt` 增补 | 10 |
+**合计（native，实测）** | | **534 / 534 全绿**（2026-12-21） |
 
-js / wasm / wasm-gc：各 **469 / 469**（差额 55，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **476 / 476**（差额 58，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -122,6 +123,20 @@ js / wasm / wasm-gc：各 **469 / 469**（差额 55，全部来自 native-only �
 - **拒绝面（负例，全部要求失败）**：历史示意段 `1.2.156.185.2.1.1`、尾点码、自定义段含 `0`、同一码绑第二个 URN、注册响应回示意段。
 
 变异对应：M159（唯一性比对反转）、M160（35 进制 `(n-1)` 偏移丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除）、M132（注册响应守卫，模式随源码更新）。
+
+### 1.2 第六轮加固（0.15.1）
+
+按测试系统四层/状态向量复核后收紧的失败关闭边界（每条都有正/负例回归）：
+
+- **注册序列号不泄漏**（`registry/registry.mbt`）：`register` / `register_with_validity` 先预检 `seq >= aic_serial_max`（达上限抛 `InvalidAic("AIC serial space exhausted …")`）再递增；分配后任何拒绝（重复 URN、容量、AIC 冲突、凭证失败）经 `errdefer` 回退序号。
+- **断言序列号饱和**（`registry/assertion.mbt`）：`assertion_seq` 达 `Int32` 上限后拒绝 `CredentialDenied`，不回绕复用 nonce 空间。
+- **凭证缺时钟失败关闭**（`registry/registry.mbt` / `registry/assertion.mbt`）：`expiry_clock_rejected(now, expires_at)` 将 `now <= 0` 与 `now > expires_at` 同判过期，`authenticate` / `renew` / `issue_assertion` 三条路径同口径。
+- **空白声明不算声明**（`control/card.mbt` / `tooling/`）：`Observable::measurable`、`SafetyEnvelope::bounded`、控制卡审计的 `model_basis` / `hypothesis` / `takeover` 等字段拒绝仅空白串；工具描述符 `name` / `description` / `version` 与 MCP `server` 同样拒绝仅空白（`ToolDescriptor::validate` / `from_json` / `ToolDescription::validate_full`）。
+- **空会话与负到期**（`aip/auth.mbt`）：`AuthorizedSessions::grant` 忽略空 `session_id` 与负 `expires_at`，不写入授权表。
+- **裸群组前缀**（`aip/protocol.mbt`）：`dispatch` 对收件人恰为 `urn:agent:group:` 抛 `Dispatch("empty group urn")`，不产生无成员群组信封。
+
+变异对应：M163–M170（见 §3）。
+
 ## 2. 覆盖率（native 插桩点口径）
 
 **0.8.2 口径（2026-12-14 当时）**：核心包 **2359/2450 = 96.3%**（`node scripts/coverage.mjs` 逐包 `-f full_summary` 后求和；整仓 `-f summary` 因 GAP-19 的 `conflicting trace metadata for registry$assertion` 仍不可跑，但核心口径已可一键复算）；`registry/scope.mbt` **12/12 = 100.0%**（修前 12/13，未覆盖点即通配越权分支），`registry/assertion.mbt` **121/131（92.4% 口径见 metrics）**。 <!-- metrics:history 0.8.2 -->
@@ -176,7 +191,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。
 
-## 3. 变异测试（162 点，全部 KILLED）
+## 3. 变异测试（170 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -338,9 +353,21 @@ moon coverage report -f full_summary
 | M156 | 路由 add_peer 空 URN/endpoint 守卫移除 | aip/route | KILLED |
 | M157 | 路由 add_group 空 URN 守卫移除 | aip/route | KILLED |
 | M158 | 委托空 root/subject 守卫移除（空零跳链放行） | registry/delegation | KILLED |
+| M159 | `admit` 的 AIC 唯一性比对反转（一码绑两 URN） | registry/registry | KILLED |
+| M160 | 35 进制 `(n-1)` 偏移丢失（序列 10 写成 B） | registry/registry | KILLED |
+| M161 | `register_with_aic` 标准形态守卫移除 | registry/registry | KILLED |
+| M162 | 分配路径自检移除（自生成不可解析 AIC 入库） | registry/registry | KILLED |
+| M163 | 失败注册不回滚已消耗序列号（拒绝泄漏序号） | registry/registry | KILLED |
+| M164 | 分配区间耗尽预检移除（溢出后碰撞而非显式耗尽） | registry/registry | KILLED |
+| M165 | 凭证缺时钟守卫移除（`now=0` 视过期凭证仍有效） | registry/registry | KILLED |
+| M166 | 断言序列饱和移除（int32 回绕复用 nonce 空间） | registry/assertion | KILLED |
+| M167 | 控制卡空白字符判据丢失（空格算已填） | control/card | KILLED |
+| M168 | 工具描述符空白字符判据丢失（空格算必填字段） | tooling/tooling | KILLED |
+| M169 | 负会话到期被当作授权记录写入 | aip/auth | KILLED |
+| M170 | 裸群组前缀被当作派发目标 | aip/protocol | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.15.1 现行）：killed=162 / survived=0 / NOT-APPLIED=0（击杀率 100%）**；基线恢复后 524/524 绿（2026-12-21；本轮另修掉变异器自身的模式漂移——M74 的 `old_sub` 仍指 `wire/helpers.mbt` 里已被后续加固改写的 12 行块，长年记为 NOT-APPLIED；现按现状收紧为两行唯一锚点，全量复跑 162/162 真 KILLED；M151–M158 为第五轮加固新增的挑战非正 TTL / 空会话授权 / 审计链快照 / 路由与委托空标识守卫，M136–M150 为第四轮测试系统加固新增的快照隔离 / 会话空标识 / MCP 空 server / 证据包空值去重 / 预算数值饱和守卫，M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.15.1 现行）：killed=170 / survived=0 / NOT-APPLIED=0（击杀率 100%）**；基线恢复后 534/534 绿（2026-12-21；0.15.1 第六轮加固新增 M163–M170：失败注册回滚序号与区间耗尽预检、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白判据、空会话负到期与裸群组前缀；本轮同时按源码现状同步既有模式 M30/M38/M40/M141/M142/M152；0.15.1 新增 M159–M162：唯一性比对反转、35 进制偏移丢失、两条标准形态守卫；M151–M158 为第五轮加固新增的挑战非正 TTL / 空会话授权 / 审计链快照 / 路由与委托空标识守卫，M136–M150 为第四轮测试系统加固新增的快照隔离 / 会话空标识 / MCP 空 server / 证据包空值去重 / 预算数值饱和守卫，M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 
