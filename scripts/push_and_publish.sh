@@ -4,7 +4,8 @@
 # 用法（Git Bash / WSL）：
 #   bash scripts/push_and_publish.sh [仓库路径]
 # 可选环境变量：
-#   SKIP_TESTS=1     跳过 fmt/check/test（不建议发布时跳过）
+#   SKIP_TESTS=1     跳过 check/test
+#   RUN_FMT=1        先跑 moon fmt（Windows 默认关闭）（不建议发布时跳过）
 #   RUN_MUTATION=1   发布前跑变异矩阵（较慢，约 15–25 分钟）
 #   SKIP_PUSH=1      只做校验与发布，不推送
 #   MOVE_TAG=0       不把 v0.15.1 标签强制对齐到当前 HEAD
@@ -50,15 +51,16 @@ else
 fi
 
 if [ "${SKIP_TESTS:-0}" != "1" ]; then
-  echo "==> moon fmt / moon check"
-  moon fmt
-  CHANGED="$(git diff --name-only -- '*.mbt')"
-  if [ -n "$CHANGED" ]; then
-    echo "警告：moon fmt 在当前工具链改动了已提交文件，已恢复提交版本：$CHANGED" >&2
-    printf '%s\n' "$CHANGED" | while IFS= read -r f; do
-      [ -n "$f" ] && git checkout -- "$f"
-    done
+  if [ "${RUN_FMT:-0}" = "1" ]; then
+    echo "==> moon fmt"
+    moon fmt
+    CHANGED="$(git diff --name-only -- '*.mbt')"
+    if [ -n "$CHANGED" ]; then
+      echo "警告：moon fmt 在当前工具链改动了已提交文件，已恢复提交版本：$CHANGED" >&2
+      git checkout -- .
+    fi
   fi
+  echo "==> moon check"
   moon check --target all --warn-list +73 --deny-warn
   echo "==> moon test（native / js / wasm / wasm-gc）"
   moon test --target native

@@ -3,7 +3,8 @@
 #   .\scripts\push_and_publish.ps1
 #   .\scripts\push_and_publish.ps1 -Repo D:\forMoonbit\gbz185.mbt
 # Optional environment variables:
-#   $env:SKIP_TESTS = "1"    skip fmt/check/test
+#   $env:SKIP_TESTS = "1"    skip check/test
+#   $env:RUN_FMT = "1"       run moon fmt before check (off by default on Windows)
 #   $env:RUN_MUTATION = "1"  run full mutation matrix (slow)
 #   $env:SKIP_PUSH = "1"     do not push, only verify and publish
 #   $env:MOVE_TAG = "0"      do not move/force-push tag v0.15.1
@@ -66,14 +67,18 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
 }
 
 if ($env:SKIP_TESTS -ne "1") {
-  Write-Host "==> moon fmt / moon check"
-  moon fmt
-  if ($LASTEXITCODE -ne 0) { throw "moon fmt failed" }
-  $changed = @(git diff --name-only -- "*.mbt")
-  if ($changed.Count -gt 0) {
-    Write-Warning ("moon fmt changed tracked MoonBit files on this toolchain; restoring committed formatting: " + ($changed -join ", "))
-    foreach ($f in $changed) { git checkout -- $f }
+  if ($env:RUN_FMT -eq "1") {
+    Write-Host "==> moon fmt"
+    moon fmt
+    if ($LASTEXITCODE -ne 0) { throw "moon fmt failed" }
+    $changed = @(git diff --name-only -- "*.mbt")
+    if ($changed.Count -gt 0) {
+      Write-Warning ("moon fmt changed tracked MoonBit files on this toolchain; restoring committed formatting: " + ($changed -join ", "))
+      git checkout -- .
+      if ($LASTEXITCODE -ne 0) { throw "git checkout after moon fmt failed" }
+    }
   }
+  Write-Host "==> moon check"
   moon check --target all --warn-list +73 --deny-warn
   if ($LASTEXITCODE -ne 0) { throw "moon check failed" }
   Write-Host "==> moon test (native / js / wasm / wasm-gc)"
