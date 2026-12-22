@@ -6,9 +6,9 @@
   "published_note": "0.15.1 已提交并打 tag v0.15.1；mooncakes 上架需执行 moon publish，上架前目录 API 仍报 0.15.0",
   "date": "2026-12-21",
   "tests": {
-    "native": 524,
-    "portable": 469,
-    "delta": 55,
+    "native": 534,
+    "portable": 476,
+    "delta": 58,
     "note": "portable 为 js/wasm/wasm-gc 同值；差额来自 native-only 包 transport_async / sm / signer / examples"
   },
   "prove": {
@@ -16,8 +16,8 @@
     "proved": 29
   },
   "mutation": {
-    "total": 162,
-    "killed": 162
+    "total": 170,
+    "killed": 170
   },
   "pages": {
     "checks": 163,
@@ -31,8 +31,8 @@
   },
   "coverage": {
     "scope": "core-packages（12 包：含 native-only 的 sm / signer；排除 transport_async / playground / examples）",
-    "hit": 3137,
-    "total": 3149,
+    "hit": 3164,
+    "total": 3176,
     "pct": 99.6,
     "files": [
       {
@@ -91,8 +91,8 @@
       },
       {
         "path": "aip/protocol.mbt",
-        "hit": 92,
-        "total": 92,
+        "hit": 94,
+        "total": 94,
         "pct": 100
       },
       {
@@ -133,8 +133,8 @@
       },
       {
         "path": "control/card.mbt",
-        "hit": 112,
-        "total": 112,
+        "hit": 128,
+        "total": 128,
         "pct": 100
       },
       {
@@ -187,8 +187,8 @@
       },
       {
         "path": "registry/assertion.mbt",
-        "hit": 143,
-        "total": 143,
+        "hit": 146,
+        "total": 146,
         "pct": 100
       },
       {
@@ -217,8 +217,8 @@
       },
       {
         "path": "registry/registry.mbt",
-        "hit": 280,
-        "total": 288,
+        "hit": 283,
+        "total": 291,
         "pct": 97.2
       },
       {
@@ -271,8 +271,8 @@
       },
       {
         "path": "tooling/tooling.mbt",
-        "hit": 120,
-        "total": 120,
+        "hit": 123,
+        "total": 123,
         "pct": 100
       },
       {
@@ -312,6 +312,8 @@
   },
   "retired": {
     "tests": [
+      524,
+      469,
       514,
       504,
       501,
@@ -335,6 +337,7 @@
       461
     ],
     "mutation": [
+      162,
       150,
       135,
       131,
@@ -368,6 +371,10 @@
       99.8
     ],
     "coverage_pairs": [
+      [
+        3137,
+        3149
+      ],
       [
         3111,
         3118
