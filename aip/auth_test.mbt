@@ -139,7 +139,9 @@ test "authorized sessions: empty session id is never granted" {
   let auth = @aip.AuthorizedSessions::new()
   auth.grant("")
   auth.grant("", expires_at=100L)
+  auth.grant("negative", expires_at=-1L)
   assert_eq(auth.count(), 0)
   assert_false(auth.is_granted(""))
   assert_false(auth.is_granted("", now=10L))
+  assert_false(auth.is_granted("negative", now=10L))
 }

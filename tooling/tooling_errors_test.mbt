@@ -272,3 +272,48 @@ test "mcp binding rejects empty server in validate and from_json" {
   }
   assert_true(rejected)
 }
+
+///|
+test "tool descriptors reject whitespace-only fields and servers" {
+  let native_blank : @tooling.ToolDescriptor = {
+    name: " ",
+    description: " ",
+    input_schema: { "type": "object" },
+    version: " ",
+    output_schema: { "type": "object" },
+    binding: NativeBinding,
+  }
+  assert_false(native_blank.validate())
+  let mcp_blank : @tooling.ToolDescriptor = {
+    ..native_blank,
+    name: "ok",
+    description: "ok",
+    version: "1",
+    binding: McpBinding("   "),
+  }
+  assert_false(mcp_blank.validate())
+  let kind : String = try {
+    let _ = @tooling.ToolDescriptor::from_json({
+      "name": "t",
+      "description": "d",
+      "input_schema": {},
+      "toolVersion": "1.0",
+      "toolOutputParam": {},
+      "binding": { "kind": "mcp", "server": "   " },
+    })
+    "unexpected"
+  } catch {
+    BadValue(field, _) => field
+    _ => "other"
+  }
+  assert_eq(kind, "binding.server")
+  let td : @tooling.ToolDescription = {
+    tool_id: " ",
+    tool_name: " ",
+    tool_description: " ",
+    tool_version: " ",
+    tool_input_param: Some({}),
+    tool_output_param: Some({}),
+  }
+  assert_false(td.validate_full())
+}

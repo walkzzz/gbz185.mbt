@@ -489,3 +489,31 @@ test "protocol: self_urn exposes the configured node urn" {
   let proto = @aip.AipProtocol::new(me)
   assert_eq(@aip.AipProtocol::self_urn(proto), "urn:agent:me")
 }
+
+///|
+test "protocol: dispatch rejects bare group prefix" {
+  let me = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:me",
+    "Me",
+    Active,
+    true,
+    [],
+    [],
+    [],
+  )
+  let proto = @aip.AipProtocol::new(me)
+  let mut rejected = false
+  try {
+    let _ = @aip.AipProtocol::dispatch(
+      proto,
+      Event,
+      "urn:agent:group:",
+      Json::empty_object(),
+    )
+    panic()
+  } catch {
+    Dispatch(_) => rejected = true
+    _ => panic()
+  }
+  assert_true(rejected)
+}
