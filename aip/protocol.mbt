@@ -223,6 +223,9 @@ pub fn AipProtocol::dispatch(
     raise Registry("dispatch requires active identity (register first)")
   }
   let is_group = recipient_urn.has_prefix(@wire.group_urn_prefix())
+  if recipient_urn == @wire.group_urn_prefix() {
+    raise Dispatch("empty group urn")
+  }
   if !(is_group || self.peers.get(recipient_urn) is Some(_)) {
     raise Dispatch("unknown unicast recipient \{recipient_urn}")
   }

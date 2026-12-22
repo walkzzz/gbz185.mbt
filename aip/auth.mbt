@@ -41,7 +41,7 @@ pub fn AuthorizedSessions::grant(
   session_id : String,
   expires_at~ : Int64 = 0L,
 ) -> Unit {
-  if session_id == "" {
+  if session_id == "" || expires_at < 0L {
     return
   }
   self.granted[session_id] = expires_at
