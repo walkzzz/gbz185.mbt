@@ -171,3 +171,109 @@ test "delegation: claims 被篡改的一跳在链校验里按坏签名拒绝" {
     Ok(["cap:read"]),
   )
 }
+
+///|
+test "failed registration returns serials and exhaustion stops advancing seq" {
+  let reg = TokenRegistry::new(max_entries=4, aic_serial_max=2)
+  let a = reg.register(wb_node("urn:agent:wb_seq_a"), WbAccept::{ }) catch {
+    _ => panic()
+  }
+  assert_eq(reg.seq, 1)
+  assert_true(a.has_suffix(".1"))
+  // 重复注册失败不得消耗序号
+  try {
+    let _ = reg.register(wb_node("urn:agent:wb_seq_a"), WbAccept::{ })
+    panic()
+  } catch {
+    AlreadyRegistered(_) => ()
+    _ => panic()
+  }
+  assert_eq(reg.seq, 1)
+  // 凭证拒绝失败不得消耗序号（require_credential but no cai_ref）
+  try {
+    let _ = reg.register_with_validity(
+      wb_node("urn:agent:wb_seq_cred"),
+      WbAccept::{ },
+      now=1L,
+      validity=10L,
+      require_credential=true,
+    )
+    panic()
+  } catch {
+    CredentialDenied(_) => ()
+    _ => panic()
+  }
+  assert_eq(reg.seq, 1)
+  // 下一个成功注册拿到第二个号
+  let b = reg.register(wb_node("urn:agent:wb_seq_b"), WbAccept::{ }) catch {
+    _ => panic()
+  }
+  assert_true(b.has_suffix(".2"))
+  assert_eq(reg.seq, 2)
+  // 序号耗尽时失败不推进 seq，且报的是耗尽而不是 AIC 冲突
+  let mut exhausted = false
+  try {
+    let _ = reg.register(wb_node("urn:agent:wb_seq_c"), WbAccept::{ })
+    panic()
+  } catch {
+    InvalidAic(msg) => exhausted = msg.contains("serial space exhausted")
+    _ => panic()
+  }
+  assert_true(exhausted)
+  assert_eq(reg.seq, 2)
+}
+
+///|
+test "assertion sequence saturates and rejects instead of wrapping" {
+  let reg = TokenRegistry::new()
+  let urn = "urn:agent:wb_seq"
+  let _ = reg.register(wb_node(urn), WbAccept::{ }) catch { _ => panic() }
+  reg.assertion_seq = 2147483647
+  let mut rejected = false
+  try {
+    let _ = reg.issue_assertion(
+      urn,
+      "cai:seq",
+      WbAccept::{ },
+      WbSigner::{ },
+      session_id="s-seq",
+      now=100L,
+      ttl=10L,
+    )
+    panic()
+  } catch {
+    CredentialDenied(_) => rejected = true
+    _ => panic()
+  }
+  assert_true(rejected)
+}
+
+///|
+test "serial rolls back when admit rejects an AIC collision" {
+  let reg = TokenRegistry::new(max_entries=4, aic_serial_max=2)
+  let ext_urn = "urn:agent:wb_collide_ext"
+  reg.register_with_aic(
+    wb_node(ext_urn),
+    WbAccept::{ },
+    aic="1.2.156.3088.1.1.1.1",
+  ) catch {
+    _ => panic()
+  }
+  // 自动分配撞上外部码：admit 拒绝后必须退回序号
+  try {
+    let _ = reg.register(wb_node("urn:agent:wb_collide_new"), WbAccept::{ })
+    panic()
+  } catch {
+    InvalidAic(msg) => assert_true(msg.contains("already bound"))
+    _ => panic()
+  }
+  assert_eq(reg.seq, 0)
+  // 外部条目注销后，同一序号可再次分配且不跳号
+  reg.unregister(ext_urn) catch {
+    _ => panic()
+  }
+  let aic = reg.register(wb_node("urn:agent:wb_collide_new"), WbAccept::{ }) catch {
+    _ => panic()
+  }
+  assert_true(aic.has_suffix(".1"))
+}
