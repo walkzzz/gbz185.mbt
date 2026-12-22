@@ -54,20 +54,32 @@ pub(open) trait ToolCallable {
 }
 
 ///|
-/// 描述校验（GB/Z 185.7 表 1）：name/description/version 非空、
+/// 空白判定：纯空白文本不能当成已填写字段
+/// Blank test: whitespace-only text counts as empty.
+fn tool_blank(s : String) -> Bool {
+  for c in s {
+    if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// 描述校验（GB/Z 185.7 表 1）：name/description/version 非空（且非纯空白）、
 /// input_schema/output_schema 必须为 JSON 对象
 pub fn ToolDescriptor::validate(self : ToolDescriptor) -> Bool {
-  if self.name.length() == 0 {
+  if tool_blank(self.name) {
     return false
   }
-  if self.description.length() == 0 {
+  if tool_blank(self.description) {
     return false
   }
-  if self.version.length() == 0 {
+  if tool_blank(self.version) {
     return false
   }
   match self.binding {
-    McpBinding(server) => if server.length() == 0 { return false }
+    McpBinding(server) => if tool_blank(server) { return false }
     NativeBinding => ()
   }
   match self.input_schema {
@@ -124,7 +136,7 @@ pub fn ToolDescriptor::from_json(
         Some(String("mcp")) =>
           match fields.get("server") {
             Some(String(server)) =>
-              if server.length() == 0 {
+              if tool_blank(server) {
                 raise BadValue("binding.server", server)
               } else {
                 McpBinding(server)

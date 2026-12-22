@@ -73,10 +73,10 @@ pub(all) struct ToolDescription {
 ///|
 /// 表 1 完备性校验：四个字符串属性非空、两个参数属性为 JSON 对象
 pub fn ToolDescription::validate_full(self : ToolDescription) -> Bool {
-  if self.tool_id.length() == 0 ||
-    self.tool_name.length() == 0 ||
-    self.tool_description.length() == 0 ||
-    self.tool_version.length() == 0 {
+  if tool_blank(self.tool_id) ||
+    tool_blank(self.tool_name) ||
+    tool_blank(self.tool_description) ||
+    tool_blank(self.tool_version) {
     return false
   }
   match self.tool_input_param {
