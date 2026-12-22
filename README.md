@@ -5,9 +5,9 @@
   <a href="https://github.com/walkzzz/gbz185.mbt/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <a href="https://mooncakes.io/docs/walkzzz/gbz185.mbt"><img alt="version" src="https://img.shields.io/badge/version-0.15.1-blueviolet"></a>
   <img alt="MoonBit" src="https://img.shields.io/badge/MoonBit-%E6%9C%88%E5%85%94-purple">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-524%20native%20%C2%B7%20469%C3%973-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-534%20native%20%C2%B7%20476%C3%973-brightgreen">
   <img alt="Prove" src="https://img.shields.io/badge/moon%20prove-29%20obligations-blue">
-  <img alt="Mutation" src="https://img.shields.io/badge/mutation-162%2F162%20KILLED-success">
+  <img alt="Mutation" src="https://img.shields.io/badge/mutation-170%2F170%20KILLED-success">
   <img alt="Targets" src="https://img.shields.io/badge/targets-native%7Cjs%7Cwasm%7Cwasm--gc-orange">
   <img alt="Standard" src="https://img.shields.io/badge/GB%2FZ%20185--2026-%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%92%E8%81%94-red">
 </p>
@@ -107,10 +107,10 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | **524/524 全绿（2026-12-20 实测）**；js / wasm / wasm-gc 各 **469/469**（差额 55 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
+| `moon test --target native` | **534/534 全绿（2026-12-21 实测）**；js / wasm / wasm-gc 各 **476/476**（差额 58 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（29 个验证函数）**：全部由 CI prove job 机器证明（Z3；`moon prove` 报 `29 goals proved` / `1 of 1 packages proved`，2026-12-11，run 48768279906），含 MQ 容量义务 `mq_publish_within_capacity` 与 0.6.0 第四档 8 条控制回路义务——防重放、钳制、预算、熔断均由证明覆盖 |
-| 覆盖率 | 核心包 **3137/3149 = 99.6%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-20，524 例插桩；逐包报告求和（`node scripts/coverage.mjs`，含 native-only 的 `sm`/`signer`；GAP-19 已由逐包口径绕开））；`registry/assertion.mbt` **143/143（100.0%）**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
-| 变异测试 | **162/162 KILLED**（击杀率 100%；0.15.1 新增 M159–M162：`admit` 的 AIC 唯一性比对反转、35 进制偏移丢失、`register_with_aic` 形态守卫移除、分配路径自检移除；0.15.0 第五轮加固新增 M151–M158：挑战非正 TTL、空会话授权、审计链快照与路由/委托空标识边界；0.15.0 第四轮测试系统加固新增 M136–M150：快照隔离、会话空标识、MCP 空 server、证据包空串/重复项与预算数值饱和，以及变异器源文件加载守卫；0.15.0 第三轮加固新增 M132–M135：注册响应 AIC 校验、接收空发送者 URN 拒绝、MQ 队列表容量上限与扇出原子预检；0.15.0 第二轮加固新增 M127–M131：安全整数域、空种子守卫、AIP 对端/发送者容量与空 URN 过滤；0.15.0 加固新增 M119–M126：授权规范串转义、wire 三分型、Int32 范围、证书存储键、挑战熵下限；0.15.0 新增 M113–M118：发布证书/摘要/签发方/载荷/生效判据；0.14.0 新增 M104–M112：描述发布态机的在途/生效/退位/撤回与变更决策；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹；0.9.1–0.13.0 扩到 M73–M103：wire 严格性 / 会话授权门禁 / 工具表约束 / 时钟与哨兵守卫 / SM2 重抽预算） |
+| 覆盖率 | 核心包 **3164/3176 = 99.6%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-21，534 例插桩；逐包报告求和（`node scripts/coverage.mjs`，含 native-only 的 `sm`/`signer`；GAP-19 已由逐包口径绕开））；`registry/assertion.mbt` **146/146（100.0%）**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
+| 变异测试 | **170/170 KILLED**（击杀率 100%；0.15.1 第六轮加固新增 M163–M170：失败注册回滚序列号与分配区间耗尽短路、注册 AIC 冲突回滚、断言序列饱和拒绝、凭证缺时钟过期拒绝（认证/续期/断言）、控制卡空白声明与工具描述空白字段拒绝、空会话授权（空标识/负到期）拒绝、裸群组前缀派发拒绝；0.15.1 新增 M159–M162：`admit` 的 AIC 唯一性比对反转、35 进制偏移丢失、`register_with_aic` 形态守卫移除、分配路径自检移除；0.15.0 第五轮加固新增 M151–M158：挑战非正 TTL、空会话授权、审计链快照与路由/委托空标识边界；0.15.0 第四轮测试系统加固新增 M136–M150：快照隔离、会话空标识、MCP 空 server、证据包空串/重复项与预算数值饱和，以及变异器源文件加载守卫；0.15.0 第三轮加固新增 M132–M135：注册响应 AIC 校验、接收空发送者 URN 拒绝、MQ 队列表容量上限与扇出原子预检；0.15.0 第二轮加固新增 M127–M131：安全整数域、空种子守卫、AIP 对端/发送者容量与空 URN 过滤；0.15.0 加固新增 M119–M126：授权规范串转义、wire 三分型、Int32 范围、证书存储键、挑战熵下限；0.15.0 新增 M113–M118：发布证书/摘要/签发方/载荷/生效判据；0.14.0 新增 M104–M112：描述发布态机的在途/生效/退位/撤回与变更决策；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹；0.9.1–0.13.0 扩到 M73–M103：wire 严格性 / 会话授权门禁 / 工具表约束 / 时钟与哨兵守卫 / SM2 重抽预算） |
 | §9 断言完整性 | `signer/Sm2AssertionSigner` **SM2 真签名**（GB/T 32918，`mac` = 64 字节 `r‖s` 的 hex，native-only）；`examples/sm2_assertion` 端到端；要素对照 [docs/assertion-spec-map.md](docs/assertion-spec-map.md) |
 | §9 → 185.6 会话门禁 | `AipSession::recv_authorized` + `AuthorizedSessions`：授权前拒收、撤销即失效、到期自动失效；`AipError::Authorization` = AIP-6007（域归 185.3） |
 | §9 时效与重放 | `authorize_session(skew=…)` 时钟偏移容忍（只放宽过期判定）；nonce 表按断言到期清理（`purge_nonces`，上界=未过期断言数）；`auth_epoch` 到上限饱和并 fail-closed（`epoch_exhausted`） |
@@ -133,7 +133,7 @@ let env = @aip.AipProtocol::dispatch(
 - 传输层失败可观测性（0.7.2–0.7.3）：TCP/TLS 均用 `async test` 回环驱动，正向与失败路径（对端不守约、不发 `close_notify`、收帧不读）都有用例；`TlsTcpChannel::shutdown` 负责刷 `close_notify`，`close` 保留硬关闭语义。
 - Windows 本地 `moon prove` 受 moon 工具链 `\\?` mkdir 平台 bug 影响，本地 WSL 工具链已丢失（2026-12-03 实测），证明验证走 CI prove job（GAP-1）。
 - **排序语义**：`urn_list` / `peer_urns` / `names` 使用 MoonBit 原生 `Compare`（shortlex：先长度后逐字符），等长 URN 时等价字典序；需要严格字典序请自定义比较（GAP-5）。
-- **覆盖率口径**：核心包 **3137/3149 = 99.6%**（逐包报告求和，2026-12-20，524 例插桩）；`registry/assertion.mbt` **143/143（100.0%）**。数字只允许来自 [docs/metrics.json](docs/metrics.json)，由 `node scripts/check_docs.mjs` 校验，禁止在散文里另抄一份。
+- **覆盖率口径**：核心包 **3164/3176 = 99.6%**（逐包报告求和，2026-12-21，534 例插桩）；`registry/assertion.mbt` **146/146（100.0%）**。数字只允许来自 [docs/metrics.json](docs/metrics.json)，由 `node scripts/check_docs.mjs` 校验，禁止在散文里另抄一份。
 - 完整真话台账见 [docs/known-gaps.md](docs/known-gaps.md)；适用：需要 GB/Z 185-2026 协议建模的 MoonBit 智能体/多智能体项目。
 
 ## 常见问题 / FAQ
@@ -171,7 +171,7 @@ let env = @aip.AipProtocol::dispatch(
 | [docs/migration.md](docs/migration.md) | 迁移指南：映射步骤 · 对齐检查表 · 常见坑 |
 | [docs/security.md](docs/security.md) | 安全说明：威胁模型 · 信任边界 · 已知安全边界 |
 | [docs/roadmap.md](docs/roadmap.md) | 路线图：0.4.0 收口与 0.5.0 候选 |
-| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（524 用例）· 形式化验证（29/29 已证）· 基准实测 |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | 测试矩阵（534 用例）· 形式化验证（29/29 已证）· 基准实测 |
 | [docs/GATE_REPORT.md](docs/GATE_REPORT.md) | 质量门禁报告（95/100 优秀 PASS） |
 | [docs/control-loop.md](docs/control-loop.md) | 控制回路增强层：三档回路 · 控制卡审计 · 错误预算政策 · 重试/熔断 · 冗余独立性 · 证据包（非国标条文） |
 | [docs/standard-conformance.md](docs/standard-conformance.md) | 国标符合性：185.1–185.7 逐条（应/宜）对照 · 差距汇总（GAP-20 保留；GAP-21/22 已在 0.7.0 关闭） |
@@ -290,10 +290,10 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | zero warnings on 4 targets |
-| `moon test --target native` | **524/524 green (measured 2026-12-20)**; js / wasm / wasm-gc **469/469** each (the 58-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
+| `moon test --target native` | **534/534 green (measured 2026-12-21)**; js / wasm / wasm-gc **476/476** each (the 58-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
 | Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (29 verified functions)**: all machine-proved by the CI prove job (Z3; `moon prove` reports `29 goals proved` / `1 of 1 packages proved`, 2026-12-11, run 48768279906) |
-| Coverage | Core packages **3137/3149 = 99.6%** (`-f full_summary` with an explicit trace list, 2026-12-20, 519 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **143/143（100.0%）**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |
-| Mutation testing | **162/162 KILLED** (100% kill rate; M159–M162 cover AIC uniqueness inversion, the 35-ary offset loss, and the two standard-form guards; M151–M158 cover non-positive challenge TTL, empty session grants, audit-chain snapshots and empty URN boundaries in routing/delegation; M136–M150 cover snapshot isolation, session identifier guards, empty MCP servers, evidence-pack blank/duplicate gating, budget numeric saturation and the mutation-harness source guard; M132–M135 cover register-response AIC validation, empty-sender rejection and the MQ queue-table cap with atomic fanout precheck; M127–M131 cover the safe-integer domain, empty-seed guard, AIP peer/sender caps and empty-URN filtering; M119–M126 cover canonical claim escaping, wire tri-class errors, Int32 range checks, warrant key separation and the challenge entropy floor; M104–M112 cover the description publication state machine and change flow; M40–M62 cover §9 assertions, session gating, scope/delegation/audit/trust anchors; M66/M67 cover credential-subject and credential-fingerprint binding) |
+| Coverage | Core packages **3164/3176 = 99.6%** (`-f full_summary` with an explicit trace list, 2026-12-21, 534 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **146/146（100.0%）**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |
+| Mutation testing | **170/170 KILLED** (100% kill rate; M163–M170 cover failed-registration serial rollback and serial-range exhaustion short-circuit, registration AIC-collision rollback, assertion-sequence saturation, missing-clock expiry rejection (authenticate/renew/issue_assertion), blank control-card declarations and blank tool-descriptor fields, empty-session negative expiry and negative TTL grants, and bare group-prefix dispatch rejection; M159–M162 cover AIC uniqueness inversion, the 35-ary offset loss, and the two standard-form guards; M151–M158 cover non-positive challenge TTL, empty session grants, audit-chain snapshots and empty URN boundaries in routing/delegation; M136–M150 cover snapshot isolation, session identifier guards, empty MCP servers, evidence-pack blank/duplicate gating, budget numeric saturation and the mutation-harness source guard; M132–M135 cover register-response AIC validation, empty-sender rejection and the MQ queue-table cap with atomic fanout precheck; M127–M131 cover the safe-integer domain, empty-seed guard, AIP peer/sender caps and empty-URN filtering; M119–M126 cover canonical claim escaping, wire tri-class errors, Int32 range checks, warrant key separation and the challenge entropy floor; M104–M112 cover the description publication state machine and change flow; M40–M62 cover §9 assertions, session gating, scope/delegation/audit/trust anchors; M66/M67 cover credential-subject and credential-fingerprint binding) |
 | Benchmarks | dispatch 113.76ns / registry_lookup 70.75ns / envelope_roundtrip 1.96µs / find_by_capability 103.63µs (1000 nodes × 8 needs, 2026-12-03) |
 | Pages gate | `node scripts/check_pages.mjs` **163 checks PASS** (structure / mobile nav / hooks / 12 exports / URN & MCP semantics) |
 | Licensing gate | `node scripts/check_licensing.mjs` **LIC1–LIC9 all pass** (Apache-2.0 text & verbatim NOTICE, byte-identical site copies, artifact banner, upstream MIT full text, CC BY 4.0) |
@@ -309,7 +309,7 @@ let env = @aip.AipProtocol::dispatch(
 - mTLS mutual client certificates are limited by the @tls API; implemented equivalently via peer certificate SHA-256 fingerprint pinning (GAP-2).
 - Windows-local `moon prove` is affected by a moon toolchain `\\?` mkdir platform bug; the local WSL toolchain is gone (measured 2026-12-03) — proof verification runs in the CI prove job (GAP-1).
 - **Ordering semantics**: `urn_list` / `peer_urns` / `names` use MoonBit's native `Compare` (shortlex: length first); equal-length URNs are lexicographic. Use a custom comparator when strict lexicographic order is required (GAP-5).
-- **Coverage basis**: core packages **3137/3149 = 99.6%** (explicit trace, 2026-12-20, 519 instrumented tests; the whole-repo summary remains blocked by GAP-19); `registry/assertion.mbt` **143/143（100.0%）**. Numbers come only from [docs/metrics.json](docs/metrics.json), enforced by `node scripts/check_docs.mjs` — do not copy them into prose again.
+- **Coverage basis**: core packages **3164/3176 = 99.6%** (explicit trace, 2026-12-21, 534 instrumented tests; the whole-repo summary remains blocked by GAP-19); `registry/assertion.mbt` **146/146（100.0%）**. Numbers come only from [docs/metrics.json](docs/metrics.json), enforced by `node scripts/check_docs.mjs` — do not copy them into prose again.
 - Full honest ledger: [docs/known-gaps.md](docs/known-gaps.md). Suitable for MoonBit agent / multi-agent projects that need GB/Z 185-2026 protocol modeling.
 
 ### FAQ
