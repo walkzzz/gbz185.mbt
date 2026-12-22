@@ -3,7 +3,7 @@
   "project": "walkzzz/gbz185.mbt",
   "version": "0.15.1",
   "published": "0.15.1",
-  "published_note": "0.15.1 已 moon publish 上架；目录 API 实测 latest_version=0.15.1、build_status=success（2026-12-22 复核），tag v0.15.1 与 main 同源",
+  "published_note": "0.15.1 已发布至 mooncakes（moon publish：latest_version=0.15.1 / build_status=success）；tag v0.15.1 指向发布提交 263c8f9",
   "date": "2026-12-21",
   "tests": {
     "native": 534,
