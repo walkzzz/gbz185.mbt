@@ -229,8 +229,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M30",
     file: "control/card.mbt",
-    old_sub: "if self.takeover == \"\" {",
-    new_sub: "if self.takeover != \"\" {",
+    old_sub: "  let takeover_ok = !control_blank(self.takeover)",
+    new_sub: "  let takeover_ok = control_blank(self.takeover)",
     desc: "control card takeover requirement inverted",
   },
   {
@@ -285,8 +285,8 @@ let mutations : Array[Mutation] = [
   {
     id: "M38",
     file: "control/card.mbt",
-    old_sub: "    } else if self.hypothesis != \"\" {",
-    new_sub: "    } else if self.hypothesis == \"\" {",
+    old_sub: "    } else if !control_blank(self.hypothesis) {",
+    new_sub: "    } else if control_blank(self.hypothesis) {",
     desc: "testable hypothesis no longer upgrades the verdict to verifiable",
   },
   {
@@ -299,7 +299,7 @@ let mutations : Array[Mutation] = [
   {
     id: "M40",
     file: "registry/assertion.mbt",
-    old_sub: "if now > exp {",
+    old_sub: "if expiry_clock_rejected(now, exp) {",
     new_sub: "if false {",
     desc: "§9 issuance ignores credential expiry",
   },
@@ -1006,14 +1006,14 @@ let mutations : Array[Mutation] = [
   {
     id: "M141",
     file: "tooling/tooling.mbt",
-    old_sub: "    McpBinding(server) => if server.length() == 0 { return false }",
-    new_sub: "    McpBinding(server) => if server.length() < 0 { return false }",
+    old_sub: "    McpBinding(server) => if tool_blank(server) { return false }",
+    new_sub: "    McpBinding(server) => if false { return false }",
     desc: "empty MCP binding server accepted by descriptor validate",
   },
   {
     id: "M142",
     file: "tooling/tooling.mbt",
-    old_sub: "              if server.length() == 0 {\n                raise BadValue(\"binding.server\", server)\n              } else {\n                McpBinding(server)\n              }",
+    old_sub: "              if tool_blank(server) {\n                raise BadValue(\"binding.server\", server)\n              } else {\n                McpBinding(server)\n              }",
     new_sub: "              McpBinding(server)",
     desc: "empty MCP binding server accepted by from_json",
   },
@@ -1083,9 +1083,9 @@ let mutations : Array[Mutation] = [
   {
     id: "M152",
     file: "aip/auth.mbt",
-    old_sub: "  if session_id == \"\" {\n    return\n  }\n  self.granted[session_id] = expires_at",
+    old_sub: "  if session_id == \"\" || expires_at < 0L {\n    return\n  }\n  self.granted[session_id] = expires_at",
     new_sub: "  self.granted[session_id] = expires_at",
-    desc: "empty session id grant guard removed (empty authorization entry)",
+    desc: "empty/negative session grant guard removed (invalid authorization entry)",
   },
   {
     id: "M153",
@@ -1156,6 +1156,62 @@ let mutations : Array[Mutation] = [
     old_sub: "  match @identity.aic_parse(aic) {\n    Some(_) => ()\n    None => {\n      self.seq -= 1\n      raise InvalidAic(aic)\n    }\n  }",
     new_sub: "  match @identity.aic_parse(aic) {\n    Some(_) => ()\n    None => ()\n  }",
     desc: "register_with_validity self-parse guard removed (self-generated unparsable AIC stored)",
+  },
+  {
+    id: "M163",
+    file: "registry/registry.mbt",
+    old_sub: "  errdefer {\n    self.seq = self.seq - 1\n  }\n  self.admit(node, aic, verifier, now, validity, require_credential)",
+    new_sub: "  self.admit(node, aic, verifier, now, validity, require_credential)",
+    desc: "failed registration keeps consumed AIC serial (serial leak on reject)",
+  },
+  {
+    id: "M164",
+    file: "registry/registry.mbt",
+    old_sub: "  if self.seq >= self.aic_serial_max {",
+    new_sub: "  if false {",
+    desc: "serial exhaustion precheck removed (mint collides after overflow instead of explicit exhaustion)",
+  },
+  {
+    id: "M165",
+    file: "registry/registry.mbt",
+    old_sub: "  now <= 0L || now > expires_at",
+    new_sub: "  now > expires_at",
+    desc: "credential missing-clock guard removed (now=0 treats expiring credential as live)",
+  },
+  {
+    id: "M166",
+    file: "registry/assertion.mbt",
+    old_sub: "        if self.assertion_seq == 2147483647 {",
+    new_sub: "        if false {",
+    desc: "assertion sequence saturation removed (int32 wraps and reuses nonce space)",
+  },
+  {
+    id: "M167",
+    file: "control/card.mbt",
+    old_sub: "    if c != ' ' && c != '\\t' && c != '\\n' && c != '\\r' {",
+    new_sub: "    if c != '\\t' && c != '\\n' && c != '\\r' {",
+    desc: "control blank guard lets spaces count as declared fields",
+  },
+  {
+    id: "M168",
+    file: "tooling/tooling.mbt",
+    old_sub: "    if c != ' ' && c != '\\t' && c != '\\n' && c != '\\r' {",
+    new_sub: "    if c != '\\t' && c != '\\n' && c != '\\r' {",
+    desc: "tool blank guard lets spaces count as required fields",
+  },
+  {
+    id: "M169",
+    file: "aip/auth.mbt",
+    old_sub: "  if session_id == \"\" || expires_at < 0L {",
+    new_sub: "  if session_id == \"\" {",
+    desc: "negative session expiry accepted as a grant entry",
+  },
+  {
+    id: "M170",
+    file: "aip/protocol.mbt",
+    old_sub: "  if recipient_urn == @wire.group_urn_prefix() {",
+    new_sub: "  if false {",
+    desc: "bare group prefix accepted as dispatch target",
   },
 ]
 
