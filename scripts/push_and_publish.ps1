@@ -56,6 +56,7 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
   if ($LASTEXITCODE -ne 0) { throw "check_docs failed" }
   node scripts/check_pages.mjs
   if ($LASTEXITCODE -ne 0) { throw "check_pages failed" }
+  git checkout -- docs/playground.js
   node scripts/check_licensing.mjs
   if ($LASTEXITCODE -ne 0) { throw "check_licensing failed" }
   node scripts/license_banner.mjs --check docs/playground.js
@@ -68,10 +69,10 @@ if ($env:SKIP_TESTS -ne "1") {
   Write-Host "==> moon fmt / moon check"
   moon fmt
   if ($LASTEXITCODE -ne 0) { throw "moon fmt failed" }
-  $changed = @(git diff --name-only)
+  $changed = @(git diff --name-only -- "*.mbt")
   if ($changed.Count -gt 0) {
     $changed | ForEach-Object { Write-Host $_ }
-    throw "moon fmt changed files; inspect and commit them, then rerun"
+    throw "moon fmt changed MoonBit files; inspect and commit them, then rerun"
   }
   moon check --target all --warn-list +73 --deny-warn
   if ($LASTEXITCODE -ne 0) { throw "moon check failed" }

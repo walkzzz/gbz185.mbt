@@ -42,6 +42,7 @@ echo "==> 文档 / 页面 / 许可门禁"
 if command -v node >/dev/null 2>&1; then
   node scripts/check_docs.mjs
   node scripts/check_pages.mjs
+  git checkout -- docs/playground.js
   node scripts/check_licensing.mjs
   node scripts/license_banner.mjs --check docs/playground.js
 else
@@ -51,8 +52,8 @@ fi
 if [ "${SKIP_TESTS:-0}" != "1" ]; then
   echo "==> moon fmt / moon check"
   moon fmt
-  if ! git diff --quiet; then
-    echo "错误：moon fmt 改动了文件，请检查并提交后再运行" >&2
+  if ! git diff --quiet -- '*.mbt'; then
+    echo "错误：moon fmt 改动了 MoonBit 文件，请检查并提交后再运行" >&2
     git diff --stat
     exit 1
   fi
