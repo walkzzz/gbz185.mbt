@@ -10,7 +10,7 @@
 2. **0.15.1 不是补措辞。** 分配路径改为标准形态（`1.2.156.3088.1.{服务方}.{请求方}.{35 进制序号}`），生成后立即用 `aic_parse` 自检，失败关闭并回退已取序号；新增 `register_with_aic`，外部注册服务（ACPs）分配的正式码原样接入，不消耗也不改写本段序号。
 3. **同类缺口一并收口**：AIP 注册响应（`aip/protocol.mbt`）原先只过宽松点分校验，现与注册表侧同一把尺子——标准形态，历史示意段拒收，并新增黑盒用例钉住。
 4. **七部分如何共用这一个码**在 §3 逐条列表：身份码进注册表后，断言/会话（185.3）、发布（185.4）、发现（185.5）、信封与注册响应（185.6）、控制与工具（185.7）读的都是同一条目里的 `aic`。
-5. **本轮实测**：native **524/524**、便携目标（js/wasm/wasm-gc）各 **469/469**、变异 **162/162 KILLED**、核心覆盖 **3137/3149 = 99.6%**、文档门禁 DG1–DG22 全绿；版本号升至 0.15.1（moon.mod，与本次提交同源）。
+5. **本轮实测**：native **534/534**、便携目标（js/wasm/wasm-gc）各 **476/476**、变异 **170/170 KILLED**、核心覆盖 **3164/3176 = 99.6%**、文档门禁 DG1–DG22 全绿；版本号升至 0.15.1（moon.mod，与本次提交同源）。
 6. **前四次驳回的修复原样保留**，逐条现状见 §6；新增与收窄的边界登记在 §7，不粉饰。
 
 ## 1. 事实核对（三处证据，指向同一件事）
@@ -80,9 +80,10 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 | - | - |
 | `registry/registry_aic_test.mbt`（新增 7 例） | 生成码 == `1.2.156.3088.1.1.1.1` 且各段（版本/服务方/请求方/本体）逐段断言；第 10 个序号 == `…1.1.1.A`；外部附录 C 码原样落表；历史示意段与尾点码拒收；一码不得绑两 URN；外部码不消耗序号（随后自建仍为 `…1.1.1.1`）；自定义段 `34C2`/`478BDF` 生效、非法段 `0` 拒绝且表为空 |
 | `aip/protocol_deep_test.mbt`（新增 1 例） | 注册响应带历史示意段 → `Registry` 拒绝，身份不置 `Active` |
-| 测试 | native **524/524**；js / wasm / wasm-gc 各 **469/469**（差额 55 全为 native-only 包） |
-| 变异 | **162/162 KILLED**；本轮新增 M159（`admit` 唯一性比对反转）、M160（35 进制偏移丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除） |
-| 覆盖率 | 核心 **3137/3149 = 99.6%**（`node scripts/coverage.mjs` 逐包求和；`registry/registry` 280/288 = 97.2%） |
+| 第六轮加固（新增 10 例） | 失败注册回滚序列号与分配区间耗尽短路、AIC 冲突回滚、断言序列饱和拒绝、凭证缺时钟过期拒绝（认证/续期/断言）、控制卡/工具空白字段拒绝、空会话负到期拒绝、裸群组前缀派发拒绝 |
+| 测试 | native **534/534**；js / wasm / wasm-gc 各 **476/476**（差额 58 全为 native-only 包） |
+| 变异 | **170/170 KILLED**；本轮新增 M159（`admit` 唯一性比对反转）、M160（35 进制偏移丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除）、M163–M170（第六轮硬化八点） |
+| 覆盖率 | 核心 **3164/3176 = 99.6%**（`node scripts/coverage.mjs` 逐包求和；`registry/registry` 283/291 = 97.2%） |
 | 门禁 | `moon check --target all --warn-list +73 --deny-warn` 零警告；`check_pages` 163 项；`check_licensing` 27/27；`check_docs` DG1–DG22 全绿 |
 
 ## 6. 前四次驳回的处置现状（未回退）
@@ -107,8 +108,8 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
-moon test --target native                      # 期望 524/524
-moon run scripts/mutation_test.mbtx            # 期望 162/162 KILLED
+moon test --target native                      # 期望 534/534
+moon run scripts/mutation_test.mbtx            # 期望 170/170 KILLED
 node scripts/check_docs.mjs                    # 期望 DG1–DG22 全绿
 ```
 
@@ -139,9 +140,9 @@ AIP 注册响应 aip/protocol.mbt 原先只过宽松点分校验，现在也用 
 证据（0.15.1 本机实跑）：
   registry/registry_aic_test.mbt 7 例（生成码逐段断言、35 进制边界、外部码原样接入、示意段拒收、一码一主体、外部码不占序号、自定义段与非法段）
   aip/protocol_deep_test.mbt 新增 1 例（注册响应拒收历史示意段）
-  native 524/524；js/wasm/wasm-gc 各 469/469
-  变异 162/162 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫）
-  核心覆盖 3137/3149 = 99.6%；moon check 四目标零警告；DG1–DG22 全绿
+  native 534/534；js/wasm/wasm-gc 各 476/476
+  变异 170/170 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖第六轮硬化边界）
+  核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG22 全绿
   tag v0.15.1 与本次提交同源，0.15.1 制品由 moon publish 从该标签打包
 前四次驳回的修复原样保留：凭证验证返回身份结论（12-11）、通配 fail-closed（12-14）、185.4 §7/§8 态机与发布证书（12-18 两次）。
 
