@@ -406,6 +406,13 @@ fn verified_subject(
 }
 
 ///|
+/// 凭证有效期判定：缺时钟（now <= 0）不得等价于「永不过期」；到期边界按 now > exp。
+/// Expiry check: a missing clock (now <= 0) must not equal "never expires".
+fn expiry_clock_rejected(now : Int64, expires_at : Int64) -> Bool {
+  now <= 0L || now > expires_at
+}
+
+///|
 /// 该 URN 重新注册时应使用的世代：墓碑（上次注销时的 epoch）+ 1，饱和于 Int32 上限。
 /// 逐 URN 记录，因此注销别的 URN 不会改变本 URN 的世代。
 fn TokenRegistry::epoch_after_unregister(
@@ -589,12 +596,12 @@ pub fn TokenRegistry::register_with_validity(
       }
     None => if require_credential { raise CredentialDenied(node.urn) }
   }
-  // AIC 序号空间 [1, aic_serial_max]：耗尽即拒绝——钳制截断会导致重复分配，
-  // 违反 185.2 AIC 唯一标识语义（clamp_i64 保留作段内兜底，证明链不断）
-  self.seq += 1
-  if self.seq > self.aic_serial_max {
+  // AIC 序号空间 [1, aic_serial_max]：先判耗尽再取号；任何失败都退回序号，
+  // 不能因为重复注册/凭证拒绝/容量拒绝而白耗序号（否则恶意重复请求可耗尽分配段）。
+  if self.seq >= self.aic_serial_max {
     raise InvalidAic("AIC serial space exhausted (max \{self.aic_serial_max})")
   }
+  self.seq += 1
   let guarded = @verify.clamp_i64(
     self.seq.to_int64(),
     1L,
@@ -611,6 +618,9 @@ pub fn TokenRegistry::register_with_validity(
       self.seq -= 1
       raise InvalidAic(aic)
     }
+  }
+  errdefer {
+    self.seq = self.seq - 1
   }
   self.admit(node, aic, verifier, now, validity, require_credential)
   aic
@@ -756,7 +766,7 @@ pub fn TokenRegistry::renew(
         }
         match e.expires_at {
           Some(exp) =>
-            if now > exp {
+            if expiry_clock_rejected(now, exp) {
               self.events.push(AuthenticationDenied(urn))
               raise CredentialExpired(urn)
             }
@@ -790,7 +800,7 @@ pub fn TokenRegistry::authenticate(
       if e.state is Active {
         match e.expires_at {
           Some(exp) =>
-            if now > exp {
+            if expiry_clock_rejected(now, exp) {
               self.events.push(AuthenticationDenied(urn))
               return false
             }
