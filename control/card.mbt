@@ -44,6 +44,38 @@ pub extend ControlDefect with Eq::{equal, not_equal}
 pub extend ControlDefect with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
+/// 空白判定：纯空白声明等于没写，不能用来刷满控制卡
+/// Blank test: whitespace-only declarations count as missing, not as control.
+fn control_blank(s : String) -> Bool {
+  for c in s {
+    if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn any_non_blank(items : Array[String]) -> Bool {
+  for item in items {
+    if !control_blank(item) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn any_named_action(actions : Array[ControlAction]) -> Bool {
+  for action in actions {
+    if !control_blank(action.name) {
+      return true
+    }
+  }
+  false
+}
+
+///|
 /// 缺陷稳定名（证据包/报告引用口径）
 /// Stable defect name (cited by evidence packs and reports).
 pub fn ControlDefect::name(self : ControlDefect) -> String {
@@ -96,9 +128,9 @@ pub fn Observable::new(
 /// 五要素齐全（单位/窗口/来源/时延不必“精确”，但必须声明）
 /// All five elements declared (precision is not required, declaration is).
 pub fn Observable::measurable(self : Observable) -> Bool {
-  self.signal != "" &&
-  self.unit != "" &&
-  self.source != "" &&
+  !control_blank(self.signal) &&
+  !control_blank(self.unit) &&
+  !control_blank(self.source) &&
   self.window_seconds > 0L &&
   self.latency_seconds >= 0L
 }
@@ -159,8 +191,8 @@ pub fn SafetyEnvelope::new(
 pub fn SafetyEnvelope::bounded(self : SafetyEnvelope) -> Bool {
   self.max_change_ratio_per_mille >= 0 &&
   self.max_change_ratio_per_mille <= 1000 &&
-  self.budget != "" &&
-  self.permission != ""
+  !control_blank(self.budget) &&
+  !control_blank(self.permission)
 }
 
 ///|
@@ -378,13 +410,21 @@ pub extend CardAudit with @moonbitlang/core/debug.Debug::{to_repr}
 /// else HeuristicOnly (or Incomplete when quantitative control was falsely claimed).
 pub fn ControlCard::audit(self : ControlCard) -> CardAudit {
   let defects : Array[ControlDefect] = []
-  if self.target == "" {
+  let target_ok = !control_blank(self.target)
+  let objectives_ok = any_non_blank(self.objectives)
+  let invariants_ok = any_non_blank(self.invariants)
+  let actions_ok = any_named_action(self.actions)
+  let stops_ok = any_non_blank(self.stop_conditions)
+  let takeover_ok = !control_blank(self.takeover)
+  let owner_ok = !control_blank(self.owner)
+  let envelope_ok = self.envelope.bounded()
+  if !target_ok {
     defects.push(NoObject)
   }
-  if self.objectives.length() == 0 {
+  if !objectives_ok {
     defects.push(NoObjective)
   }
-  if self.invariants.length() == 0 {
+  if !invariants_ok {
     defects.push(NoInvariant)
   }
   if self.observables.length() == 0 {
@@ -397,19 +437,19 @@ pub fn ControlCard::audit(self : ControlCard) -> CardAudit {
       observable_ok = false
     }
   }
-  if self.actions.length() == 0 {
+  if !actions_ok {
     defects.push(NoAction)
   }
-  if !self.envelope.bounded() {
+  if !envelope_ok {
     defects.push(EnvelopeNotBounded)
   }
-  if self.stop_conditions.length() == 0 {
+  if !stops_ok {
     defects.push(NoStopCondition)
   }
-  if self.takeover == "" {
+  if !takeover_ok {
     defects.push(NoTakeover)
   }
-  if self.owner == "" {
+  if !owner_ok {
     defects.push(NoOwner)
   }
   let mut too_slow = false
@@ -419,24 +459,24 @@ pub fn ControlCard::audit(self : ControlCard) -> CardAudit {
       too_slow = true
     }
   }
-  let structural = self.target == "" ||
-    self.objectives.length() == 0 ||
-    self.invariants.length() == 0 ||
+  let structural = !target_ok ||
+    !objectives_ok ||
+    !invariants_ok ||
     !observable_ok ||
-    self.actions.length() == 0 ||
-    !self.envelope.bounded() ||
-    self.stop_conditions.length() == 0 ||
-    self.takeover == "" ||
-    self.owner == ""
+    !actions_ok ||
+    !envelope_ok ||
+    !stops_ok ||
+    !takeover_ok ||
+    !owner_ok
   let verdict = if structural {
     Incomplete
   } else if too_slow {
     HeuristicOnly
-  } else if self.model_basis == "" {
+  } else if control_blank(self.model_basis) {
     if self.quantitative_claim {
       defects.push(ClaimWithoutEvidence)
       Incomplete
-    } else if self.hypothesis != "" {
+    } else if !control_blank(self.hypothesis) {
       Verifiable
     } else {
       HeuristicOnly

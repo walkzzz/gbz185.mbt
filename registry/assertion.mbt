@@ -266,7 +266,7 @@ pub fn TokenRegistry::issue_assertion(
       if e.state is Active {
         match e.expires_at {
           Some(exp) =>
-            if now > exp {
+            if expiry_clock_rejected(now, exp) {
               self.events.push(AuthenticationDenied(urn))
               raise CredentialExpired(urn)
             }
@@ -295,6 +295,10 @@ pub fn TokenRegistry::issue_assertion(
         // 一律按拒绝处理（fail-closed），不按「已过期签发」降级：断言侧 ttl 非法本就拒绝。
         let expires_at = now + ttl
         if expires_at == 0L {
+          self.events.push(AuthenticationDenied(urn))
+          raise CredentialDenied(urn)
+        }
+        if self.assertion_seq == 2147483647 {
           self.events.push(AuthenticationDenied(urn))
           raise CredentialDenied(urn)
         }
