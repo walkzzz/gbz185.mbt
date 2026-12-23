@@ -142,6 +142,7 @@
 9. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装，非常量时间、无掩码防护、未过国密认证（GAP-20）。
 10. **发布**：`mooncakes` 上最新已发布版本为 **`0.15.1`**（2026-12-22 复核 `latest_version=0.15.1`、`build_status=success`）。复验二选一：`moon add walkzzz/gbz185.mbt@0.15.1`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt`。本轮只增不改：`mint_aic` / `register_with_aic` / `aic_serial_arc` 为新增，`register` 的对外签名未变，`publish`、`request_change` 只加了带缺省值的参数。
 11. **标准原文不随仓库分发**：`standard/` 为本地对照用 PDF/MD（`.gitignore` 已排除），文档只引用条款号与条款内容，评审可对照公开版原文核验。
+12. **CI 工具链浮动（GAP-49）**：CI 只能装 `latest`（版本化二进制 CDN 403），上游 0.1.20261218 一夜之间新增 `pub_struct_all_private` 告警、改了 `.mbti` 首行文案、并在 core NOTICE 里加了 musl 段，同一份代码由绿转红。已处置：句柄类型改 `pub(all)`（字段仍全私，契约只差关键字）、contract job 比对跳过首行、NOTICE 按上游 main 重新同步；残余风险是上游再改版仍可能再红，按同样方式适配并更新 GAP-49。
 
 ---
 

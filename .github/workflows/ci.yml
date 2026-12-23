@@ -33,7 +33,7 @@ jobs:
         run: node scripts/check_pages.mjs
       - name: License & distribution gate (Apache-2.0 §4(a)/(d), upstream MIT, CC BY 4.0)
         run: node scripts/check_licensing.mjs
-      - name: Docs gate fixtures (DG23/DG24 判据的负例夹具，规则自己也要被测)
+      - name: Docs gate fixtures (DG23 / DG24 / DG26 判据的负例夹具，16 条，规则自己也要被测)
         run: node scripts/check_docs.mjs --self-check
       - name: Docs governance gate (DG1–DG26 — numbers / links / status / index / version / paths / counts)
         run: node scripts/check_docs.mjs
@@ -59,7 +59,7 @@ jobs:
         run: moon info
       - name: Fail on .mbti drift（首行生成器文案随工具链版本变，契约只看正文）
         # 0.1.20261218 起 `moon info` 的首行从「Generated using `moon info`」改成「Generated file」；
-        # 版本化二进制 CDN 403 无法锁版本（GAP-20），所以这里逐行比对时跳过首行，其余一律逐行严判。
+        # 版本化二进制 CDN 403 无法锁版本（GAP-49），所以这里逐行比对时跳过首行，其余一律逐行严判。
         run: |
           fail=0
           for f in $(git ls-files '*.mbti'); do

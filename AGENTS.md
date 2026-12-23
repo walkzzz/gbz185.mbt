@@ -65,7 +65,7 @@ wsl -e bash -c "cd /mnt/d/forMoonbit/gbz185.mbt && ~/.moon/bin/moon prove"   # 2
 - 文档即实现：任何协议语义变更先改 `docs/TEST_REPORT.md` 对应节，再动实现。
 - 变异基线：`scripts/mutation_test.mbtx` 170 变异点全 KILLED（击杀率 100%）是回归红线（判据为显式 `--target native`——本工具链裸 `moon test` 默认便携目标，不含 native-only 包）；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
 - 已知边界见 `docs/known-gaps.md`（真话台账），README 只写能力不写尚未兑现的承诺。
-- 工具链浮动（GAP-20）：CI 只能装 `MOONBIT_VERSION: latest`（版本化二进制 403）。0.1.20261218 起上游新增 `pub_struct_all_private` 告警、`.mbti` 首行文案由「Generated using `moon info`」改为「Generated file」——代码没动也会红。处置：句柄类型写 `pub(all) struct`（字段仍 `priv`，契约只差关键字）；contract job 逐行比对跳过首行。上游再改版可能再红，按同法适配并更新 GAP-20。
+- 工具链浮动（GAP-49）：CI 只能装 `MOONBIT_VERSION: latest`（版本化二进制 403）。0.1.20261218 起上游新增 `pub_struct_all_private` 告警、`.mbti` 首行文案由「Generated using `moon info`」改为「Generated file」——代码没动也会红。处置：句柄类型写 `pub(all) struct`（字段仍 `priv`，契约只差关键字）；contract job 逐行比对跳过首行。上游再改版可能再红，按同法适配并更新 GAP-49。
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（full_summary），排除 transport_async/playground/examples；数字只改 docs/metrics.json，其余文档引用它，由 check_docs.mjs 校验（DG2–DG5）。
 - 文档状态：docs/ 每份文档前 10 行必须有 > 状态：【现行|快照 · 版本】｜责任：…；历史数字行加 <!-- metrics:history 版本 -->；新增文档须登记进 docs/README.md（DG7/DG8）。
