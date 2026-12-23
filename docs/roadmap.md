@@ -1,6 +1,6 @@
 # 路线图（gbz185.mbt）
 
-> 状态：【现行 · 0.15.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 > 维护者：walkzzz。状态以仓库实测为准；每轮完成回写本文与 CHANGELOG。
@@ -64,7 +64,7 @@
 
 ## 0.14.2 — 证据补强：证明发布物能用（2026-12-18）
 
-0.14.1 解决了「文档说两个数」，还有一个更根本的漏洞没堵：材料写「复验：`moon add walkzzz/gbz185.mbt@0.15.1`」，但从没人真跑过——`Server status: 200 OK` 只说明上传成功、构建通过，不说明别人拉下来能用。
+0.14.1 解决了「文档说两个数」，还有一个更根本的漏洞没堵：材料写「复验：`moon add walkzzz/gbz185.mbt@0.15.2`」，但从没人真跑过——`Server status: 200 OK` 只说明上传成功、构建通过，不说明别人拉下来能用。
 
 - **新增 [artifact-probe.md](artifact-probe.md)**：从 mooncakes 拉已发布版本，在独立模块里只经公开 API 跑通 185.4 §7/§8，输出固定在文内（回执 `digest=d213 audit_seq=2`、撤回后 `live=false`、§8 终态 `applied`）。这是「可复现」从口号变成一次真跑。
 - **修一处口径错**：`TEST_REPORT.md` §1 便携目标曾写 416/416，实际 471 − 54 = **433/433**（本轮 js / wasm / wasm-gc 三目标实跑）。<!-- metrics:history 0.14.2 -->

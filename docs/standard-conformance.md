@@ -1,6 +1,6 @@
 # GB/Z 185 七分部符合性对照（0.15.0）
 
-> 状态：【现行 · 0.15.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
 对照依据：本地 `standard/aip/` 下的 `GBZ+185.1-2026.md` … `GBZ+185.7-2026.md`（PDF 转换版，条款号与正文顺序一致；标准文本不随仓库分发，评审可对照公开版原文）。

@@ -1,6 +1,6 @@
 # 文档治理（gbz185.mbt）
 
-> 状态：【现行 · 0.15.1】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本文把「测试系统理论」的四层结构与反馈闭环，用到开源文档上。结论只有一句：**文档里的每个数字都必须能追到一次可复跑的命令，且同一事实只允许有一个副本。** 其余规则都是这句话的推论。
 
@@ -123,7 +123,7 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 
 **豁免只有一种**：行内写 `<!-- metrics:history 0.7.3 -->`，或整份文档标 `> 状态：【快照 · 0.7.3】`。两者都要求显式时点，门禁不认「看起来像历史」的行文。
 
-**DG23 / DG24 的负例演练（2026-12-23 实测）**：把自查表第 12 行的 `mooncakes @0.15.1` 改回 `@0.15.0`，门禁立刻报 `FAIL DG23 … mooncakes @X 写作 0.15.0，metrics.version=0.15.1`；把第 8 行驳回首句的次数由五改回四，报 `FAIL DG24 … 次数 4 ≠ metrics.rejections.total=5`；两处还原后均 `PASS`，`docs gate: green`。同一批还让 DG16/DG17 把范围写到 DG22、收尾仍写 21 条的 14 处旧编号全部翻出来——规则自己也要被规则管。
+**DG23 / DG24 的负例演练（2026-12-23 实测）**：把自查表第 12 行的 `mooncakes @0.15.1` 改回 `@0.15.0`，门禁立刻报 `FAIL DG23 … mooncakes @X 写作 0.15.0，metrics.version=0.15.1`；把第 8 行驳回首句的次数由五改回四，报 `FAIL DG24 … 次数 4 ≠ metrics.rejections.total=5`；两处还原后均 `PASS`，`docs gate: green`。同一批还让 DG16/DG17 把范围写到 DG22、收尾仍写 21 条的 14 处旧编号全部翻出来——规则自己也要被规则管。 <!-- metrics:history 0.15.1 -->
 
 **DG25 / DG26 的负例演练（2026-12-23 实测）**：DG25 首跑就是红的——落地页品牌徽章停在 `v0.13.4`，而安装命令里的 `@0.15.1` 让 `check_pages` 的「shows published version」一路绿灯，DG20 又只管 stat-grid 四个数字，徽章成了唯一没人看管的版本副本；改成 `v0.15.1` 后转绿。为确认不是靠「刚好写对」，把徽章临时改回 `v0.13.4`，报 `FAIL DG25 docs/index.html:33 品牌徽章 v0.13.4，metrics.version=0.15.1`，还原后 `PASS`。DG26 同理：把 `metrics.mutation.total` 临时改成 171，报 `FAIL DG26 scripts/mutation_test.mbtx 实测 170 个变异点，metrics.mutation.total=171`，还原后 `PASS`。
 
