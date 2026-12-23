@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG30）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG31）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -61,6 +61,9 @@
  *        `YYYY-MM-DD 复核/复测` 的复核日 == metrics.date；含「复核/复测/已发布/已上架」的行
  *        不得出现晚于 metrics.date 的日期（防笔误把未来日期写成既成事实）。来由：DG29 只钉
  *        run id 与 head，日期仍靠人核——0.15.2 发版那次就是「日期是对的、run 是旧的」。
+ *   DG31 发布三件套：metrics.version == metrics.published，`tag v{published}` 存在、其树内
+ *        `moon.mod` 版本 == published、且 tag 在 HEAD 历史内。来由：五次驳回里三次是「声称的
+ *        发布状态与制品不一致」，而 DG10/DG23 只校验文档里的版本串，从没问过 git。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -80,6 +83,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -379,6 +383,18 @@ function dateIssues(line, ctx) {
   return out;
 }
 
+// DG31 判据：发布三件套（metrics.version == published、tag 存在、tag 树内 moon.mod == published、tag 在 HEAD 历史内）
+function releaseTripletIssues({ version, published, tagExists, tagVersion, ancestor }, tag) {
+  const out = [];
+  if (version !== published) out.push(`metrics.version=${version} 与 published=${published} 不等：当前树不是已发布状态`);
+  if (!tagExists) out.push(`tag ${tag} 不存在`);
+  else {
+    if (tagVersion !== published) out.push(`tag ${tag} 树内 moon.mod version=${tagVersion}，published=${published}`);
+    if (ancestor === false) out.push(`tag ${tag} 不在 HEAD 历史里（发布状态没合进 main）`);
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -446,7 +462,23 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  date  «${line}»  issues=${n} expect=${expect}`);
     }
   }
-  const total = cases.length + matrixCases.length + dateCases.length;
+  // DG31 判据的夹具：三件套齐 / 版本未发 / tag 缺 / tag 树内版本不符 / tag 不在历史
+  const relBase = { version: '0.15.2', published: '0.15.2', tagExists: true, tagVersion: '0.15.2', ancestor: true };
+  const releaseCases = [
+    [relBase, 0],
+    [{ ...relBase, published: '0.15.1', tagVersion: '0.15.1' }, 1],
+    [{ ...relBase, tagExists: false }, 1],
+    [{ ...relBase, tagVersion: '0.15.1' }, 1],
+    [{ ...relBase, ancestor: false }, 1],
+  ];
+  for (const [state, expect] of releaseCases) {
+    const n = releaseTripletIssues(state, `v${state.published}`).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  release  ${JSON.stringify(state)}  issues=${n} expect=${expect}`);
+    }
+  }
+  const total = cases.length + matrixCases.length + dateCases.length + releaseCases.length;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
 }
@@ -654,6 +686,46 @@ if (process.argv.includes('--self-check')) {
   }
   if (!results.some((r) => r.id === 'DG30' && !r.ok)) {
     pass('DG30', `发布日 ${ctx.publishedAt} / 复核日 ${ctx.date}`, `${checked} 处日期声称核对通过`);
+  }
+}
+
+/* ---------- DG31 发布三件套（version == published == tag 树内 moon.mod，且 tag 在 HEAD 历史里） ---------- */
+{
+  // 来由：五次驳回里有三次是「声称的发布状态与制品不一致」。DG10/DG23 校验的是**文档里的版本串**，
+  // 没有一条门禁去问 git 要证据：tag 到底存不存在、tag 指向的那棵树里 moon.mod 是不是这个版本、
+  // 发布状态有没有真合进 main。判据见 releaseTripletIssues()。
+  // 依赖：docs gate 的 checkout 必须 fetch-depth: 0（默认浅克隆取不到 tag，下面会给出可操作报错）。
+  const { version, published } = METRICS;
+  const tag = `v${published}`;
+  let tagExists = false;
+  let tagVersion = '(缺)';
+  let ancestor = null;
+  let gitNote = '';
+  try {
+    tagExists = String(execFileSync('git', ['-C', ROOT, 'tag', '--list', tag], { encoding: 'utf8' })).trim() === tag;
+    if (tagExists) {
+      const mod = String(execFileSync('git', ['-C', ROOT, 'show', `${tag}:moon.mod`], { encoding: 'utf8' }));
+      const m = mod.match(/version\s*=\s*"([\d.]+)"/);
+      tagVersion = m ? m[1] : '(moon.mod 无 version)';
+      try {
+        execFileSync('git', ['-C', ROOT, 'merge-base', '--is-ancestor', tag, 'HEAD'], { stdio: 'ignore' });
+        ancestor = true;
+      } catch {
+        ancestor = false;
+      }
+    } else if (fs.existsSync(path.join(ROOT, '.git', 'shallow'))) {
+      gitNote = '浅克隆里没有 tag：把 docs gate job 的 checkout 改成 fetch-depth: 0';
+    } else {
+      gitNote = `git tag --list ${tag} 为空`;
+    }
+  } catch (e) {
+    gitNote = `git 不可用：${String(e.message).split('\n')[0]}`;
+  }
+  const issues = releaseTripletIssues({ version, published, tagExists, tagVersion, ancestor }, tag);
+  if (gitNote) issues.push(gitNote);
+  for (const msg of issues) fail('DG31', `tag ${tag}`, msg);
+  if (!results.some((r) => r.id === 'DG31' && !r.ok)) {
+    pass('DG31', `tag ${tag} → moon.mod ${tagVersion}`, `= metrics.published=${published}，且在 HEAD 历史内`);
   }
 }
 

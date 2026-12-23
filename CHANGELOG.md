@@ -5,7 +5,7 @@
 > `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
 > 一并适配并登记 GAP-49。
 
-### Added — 文档治理门禁（DG23–DG30）
+### Added — 文档治理门禁（DG23–DG31）
 
 - DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」「最新发布 X」「最新版本 X」必须等于 `metrics.version`。
 - DG24 驳回次数：「N 次初审驳回」的 N 必须等于 `metrics.rejections.total`（相对序数豁免）。
