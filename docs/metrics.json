@@ -5,6 +5,11 @@
   "published": "0.15.1",
   "published_note": "0.15.1 已发布至 mooncakes（moon publish：latest_version=0.15.1 / build_status=success）；tag v0.15.1 指向发布提交 263c8f9",
   "date": "2026-12-21",
+  "rejections": {
+    "total": 5,
+    "dates": ["2026-12-11", "2026-12-14", "2026-12-18", "2026-12-18", "2026-12-21"],
+    "note": "报名初审驳回次数（12-18 两次同日）；文档里的「N 次初审驳回」「N 次驳回」由 DG24 校验"
+  },
   "tests": {
     "native": 534,
     "portable": 476,

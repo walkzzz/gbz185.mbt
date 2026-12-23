@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG23）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG24）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -43,6 +43,9 @@
  *        「已发布版本为 X」的 X 必须等于 metrics.version。来由：一次远端「同步」把自查表
  *        整体覆盖回 0.15.0 口径，DG1/DG10 只管抬头、安装指令与 latest_version=，
  *        这类内联版本串无人校验，最终是 DG14 因另一处命令行缺陷碰巧报红。
+ *   DG24 驳回次数声称：「N 次初审驳回」「N 次驳回」的 N == metrics.rejections.total；
+ *        「前 / 第 / 此 / 上 / 该」打头的相对序数不参与。来由：12-21 第五次驳回后回应信改「五次」、
+ *        自查表仍写「四次」，同仓两套口径并存。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -282,6 +285,63 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
   if (!results.some((r) => r.id === 'DG10' && !r.ok)) pass('DG10', `${checked} 处版本声称`, `全部指向 ${METRICS.version}`);
 }
 
+/* ---------- 共享判据：内联版本串 / 驳回次数（DG23、DG24 与 --self-check 共用） ---------- */
+const VERSION_CLAIMS = [
+  [/mooncakes\s*`?@(\d+\.\d+\.\d+)/g, 'mooncakes @X'],
+  [/mooncakes\s*上架[^0-9\n]{0,8}(\d+\.\d+\.\d+)/g, 'mooncakes 上架 X'],
+  [/moon\.mod`?\s*=\s*(\d+\.\d+\.\d+)/g, 'moon.mod = X'],
+  [/已发布版本为[^0-9\n]{0,12}(\d+\.\d+\.\d+)/g, '已发布版本为 X'],
+];
+const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+// 容忍 Markdown 强调：`**五次**初审驳回`、`五次`驳回` 里的星号/反引号/空格
+const REJECTION_RE = /(?<![前第此上该])(\d+|[一二三四五六七八九十]+)\s*次[*_`\s]{0,4}(?:初审)?驳回/g;
+
+function versionClaims(line) {
+  const out = [];
+  for (const [re, label] of VERSION_CLAIMS) {
+    for (const m of line.matchAll(re)) out.push({ label, value: m[1] });
+  }
+  return out;
+}
+function rejectionClaims(line) {
+  const out = [];
+  for (const m of line.matchAll(REJECTION_RE)) {
+    out.push({ text: m[0], n: /^\d+$/.test(m[1]) ? +m[1] : CN_NUM[m[1]] });
+  }
+  return out;
+}
+
+/* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
+ * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
+ * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
+if (process.argv.includes('--self-check')) {
+  const cases = [
+    ['version', 'mooncakes `@0.15.0`', ['0.15.0']],
+    ['version', 'mooncakes 上架版本 0.15.0', ['0.15.0']],
+    ['version', '`moon.mod` = 0.15.0', ['0.15.0']],
+    ['version', '最新已发布版本为 **`0.15.0`**', ['0.15.0']],
+    ['version', 'mooncakes `@0.15.1`', ['0.15.1']],
+    ['version', 'tag `v0.15.1` 已推送', []],
+    ['rejection', '本表把**五次**初审驳回意见逐条拆开', [5]],
+    ['rejection', '对组委会五次初审驳回的回应', [5]],
+    ['rejection', '即可认为五次驳回的意见都已在库内闭环', [5]],
+    ['rejection', '前四次驳回的修复原样保留', []],
+    ['rejection', '第三次驳回指的不是代码缺陷', []],
+    ['rejection', '4 次驳回已全部闭环', [4]],
+  ];
+  let bad = 0;
+  for (const [kind, line, want] of cases) {
+    const got = kind === 'version' ? versionClaims(line).map((x) => x.value) : rejectionClaims(line).map((x) => x.n);
+    const ok = JSON.stringify(got) === JSON.stringify(want);
+    if (!ok) {
+      bad++;
+      console.log(`FAIL  self-check  ${kind}  «${line}»  got=${JSON.stringify(got)} want=${JSON.stringify(want)}`);
+    }
+  }
+  console.log(bad ? `self-check: ${bad}/${cases.length} 失败` : `self-check: PASS ${cases.length} 条夹具`);
+  process.exit(bad ? 1 : 0);
+}
+
 /* ---------- DG23 内联版本声称（mooncakes / moon.mod / 已发布版本） ---------- */
 {
   // 来由：2026-12-23 拉取远端时，自查表被一次「同步」覆盖回 0.15.0 口径
@@ -291,12 +351,6 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
   // 判据：同一行里「mooncakes @X」「mooncakes 上架 X」「moon.mod = X」「已发布版本为 X」
   // 的 X 必须等于 metrics.version；版本史文件（CHANGELOG / migration）与带 metrics:history 的行豁免。
   const HISTORY_FILES = new Set(['CHANGELOG.md', 'migration.md']);
-  const PATTERNS = [
-    [/mooncakes\s*`?@(\d+\.\d+\.\d+)/g, 'mooncakes @X'],
-    [/mooncakes\s*上架[^0-9\n]{0,8}(\d+\.\d+\.\d+)/g, 'mooncakes 上架 X'],
-    [/moon\.mod`?\s*=\s*(\d+\.\d+\.\d+)/g, 'moon.mod = X'],
-    [/已发布版本为[^0-9\n]{0,12}(\d+\.\d+\.\d+)/g, '已发布版本为 X'],
-  ];
   let checked = 0;
   for (const p of liveFiles) {
     if (HISTORY_FILES.has(path.basename(p))) continue;
@@ -305,17 +359,41 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
     lines.forEach((line, i) => {
       if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
       if (fenced || HISTORY_RE.test(line)) return;
-      for (const [re, label] of PATTERNS) {
-        for (const m of line.matchAll(re)) {
-          checked++;
-          if (m[1] !== METRICS.version) {
-            fail('DG23', `${rel(p)}:${i + 1}`, `${label} 写作 ${m[1]}，metrics.version=${METRICS.version}`);
-          }
+      for (const { label, value } of versionClaims(line)) {
+        checked++;
+        if (value !== METRICS.version) {
+          fail('DG23', `${rel(p)}:${i + 1}`, `${label} 写作 ${value}，metrics.version=${METRICS.version}`);
         }
       }
     });
   }
   if (!results.some((r) => r.id === 'DG23' && !r.ok)) pass('DG23', `${checked} 处内联版本`, `全部等于 ${METRICS.version}`);
+}
+
+/* ---------- DG24 驳回次数声称 ---------- */
+{
+  // 来由：这份材料的故事主干是「第几次驳回、前几次修了什么」。2026-12-21 第五次驳回后，
+  // 回应信改成了「五次」，自查表却整份还写「四次初审驳回」——同一份仓库里两个数字各自成句，
+  // 评审随手一翻就撞上。次数是 narrative 的骨架，必须有单一事实源。
+  // 判据：「N 次初审驳回」「N 次驳回」的 N（阿拉伯或中文数字）== metrics.rejections.total；
+  // 前面带「前 / 第 / 此 / 上 / 该」的是相对序数（「前四次驳回的修复」「第三次驳回」），不参与。
+  const want = METRICS.rejections.total;
+  const HISTORY_FILES = new Set(['CHANGELOG.md', 'migration.md']);
+  let checked = 0;
+  for (const p of liveFiles) {
+    if (HISTORY_FILES.has(path.basename(p))) continue;
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      if (HISTORY_RE.test(line)) return;
+      for (const { text, n } of rejectionClaims(line)) {
+        checked++;
+        if (n !== want) {
+          fail('DG24', `${rel(p)}:${i + 1}`, `「${text}」→ ${n}，metrics.rejections.total=${want}`);
+        }
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG24' && !r.ok)) pass('DG24', `${checked} 处驳回次数`, `全部等于 ${want}`);
 }
 
 /* ---------- DG11 变更日志顶部 ---------- */
