@@ -3,6 +3,7 @@
   "project": "walkzzz/gbz185.mbt",
   "version": "0.15.2",
   "published": "0.15.2",
+  "published_at": "2026-12-23",
   "published_note": "0.15.2 已发布至 mooncakes（moon publish 200 OK：latest_version=0.15.2）；tag v0.15.2 指向发布提交（0.15.2 版本号与 L4 渲染器提交）",
   "ci": { "run": 51293754249, "head": "8f96525", "note": "0.15.2 发布证据：run 覆盖 main @ 8f96525（发布提交 d000362 之后的证据对齐提交）" },
   "date": "2026-12-23",

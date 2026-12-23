@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG29）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG30）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -56,7 +56,11 @@
  *   DG29 CI 证据：活文档里 `actions/runs/<id>`、`CI run <id>`、`run `<id>`` 的 id 与
  *        `main` @ `<sha>` 的 sha 必须等于 metrics.ci（run / head）。来由：0.15.2 发版后
  *        三份受审材料仍写着 0.15.1 的 run 50945548102 与旧 head，DG10/DG23 只校验版本串，
- *        整类发布证据无人管，靠人工逐行核对。日期类声称（复核日 / 上架日）仍是人工边界。
+ *        整类发布证据无人管，靠人工逐行核对。
+ *   DG30 日期声称：`（YYYY-MM-DD，tag `vX`` 的发布日 == metrics.published_at（X 须为 metrics.version）；
+ *        `YYYY-MM-DD 复核/复测` 的复核日 == metrics.date；含「复核/复测/已发布/已上架」的行
+ *        不得出现晚于 metrics.date 的日期（防笔误把未来日期写成既成事实）。来由：DG29 只钉
+ *        run id 与 head，日期仍靠人核——0.15.2 发版那次就是「日期是对的、run 是旧的」。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -351,6 +355,28 @@ function ciClaims(line) {
   return [...out];
 }
 
+// DG30 判据：发布日 / 复核日 / 未来日期
+const RELEASE_DATE_RE = /（(\d{4}-\d{2}-\d{2})，tag\s*`v(\d+\.\d+\.\d+)`/g;
+const REVIEW_DATE_RE = /(\d{4}-\d{2}-\d{2})[^\n]{0,12}?(复核|复测)/g;
+const ANY_DATE_RE = /(\d{4}-\d{2}-\d{2})/g;
+const DONE_WORDS = /复核|复测|已发布|已上架/;
+function dateIssues(line, ctx) {
+  const out = [];
+  for (const [, d, v] of line.matchAll(RELEASE_DATE_RE)) {
+    if (v !== ctx.version) continue; // 旧版本的发布日属历史，交给快照 / metrics:history 处理
+    if (d !== ctx.publishedAt) out.push(`发布日 ${d}，metrics.published_at=${ctx.publishedAt}`);
+  }
+  for (const [, d] of line.matchAll(REVIEW_DATE_RE)) {
+    if (d !== ctx.date) out.push(`复核日 ${d}，metrics.date=${ctx.date}`);
+  }
+  if (DONE_WORDS.test(line)) {
+    for (const [, d] of line.matchAll(ANY_DATE_RE)) {
+      if (d > ctx.date && !out.some((s) => s.includes(d))) out.push(`日期 ${d} 晚于 metrics.date=${ctx.date}：未来不能写成既成事实`);
+    }
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -398,7 +424,25 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  matrix ${JSON.stringify(ids)} want=${want}  issues=${n} expect=${expect}`);
     }
   }
-  const total = cases.length + matrixCases.length;
+  // DG30 判据的夹具：发布日一致 / 偏一天 / 复核日一致 / 复核日偏 / 计划日期放行 / 未来已发布必红 / 旧版本发布日放行
+  const dateCtx = { version: '0.15.2', date: '2026-12-23', publishedAt: '2026-12-23' };
+  const dateCases = [
+    ['（2026-12-23，tag `v0.15.2` = 发布提交 `d000362`', 0],
+    ['（2026-12-22，tag `v0.15.2` = 发布提交 `d000362`', 1],
+    ['`0.15.2`（2026-12-23 复核 `latest_version=0.15.2`）', 0],
+    ['`0.15.2`（2026-12-21 复核 `latest_version=0.15.2`）', 1],
+    ['计划 2027-01-15 提交下一轮材料', 0],
+    ['2026-12-25 已发布 0.15.3', 1],
+    ['（2026-12-20，tag `v0.13.4`；mooncakes 上架版本 0.15.2', 0],
+  ];
+  for (const [line, expect] of dateCases) {
+    const n = dateIssues(line, dateCtx).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  date  «${line}»  issues=${n} expect=${expect}`);
+    }
+  }
+  const total = cases.length + matrixCases.length + dateCases.length;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
 }
@@ -577,6 +621,36 @@ if (process.argv.includes('--self-check')) {
     });
   }
   if (!results.some((r) => r.id === 'DG29' && !r.ok)) pass('DG29', `${seen.run} 处 run / ${seen.head} 处 head`, `等于 metrics.ci=${wantRun}/${wantHead}`);
+}
+
+/* ---------- DG30 日期声称（发布日 / 复核日 / 未来日期） ---------- */
+{
+  // 来由：DG29 只钉 run id 与 head，日期仍靠人工——0.15.2 那次就是「日期写对了、run 是旧的」，
+  // 反过来也可能出现「run 对、日期停在旧的一天」。判据见 dateIssues()：发布日 == metrics.published_at
+  // （仅当 tag 指向 metrics.version）、复核日 == metrics.date、既成事实句不得出现未来日期。
+  const ctx = {
+    version: METRICS.version,
+    date: METRICS.date,
+    publishedAt: METRICS.published_at || '',
+  };
+  if (!ctx.publishedAt) fail('DG30', 'docs/metrics.json', '缺 published_at');
+  const HISTORY_FILES = new Set(['CHANGELOG.md', 'migration.md']);
+  let checked = 0;
+  for (const p of liveFiles) {
+    if (HISTORY_FILES.has(path.basename(p))) continue;
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced || HISTORY_RE.test(line)) return;
+      const issues = dateIssues(line, ctx);
+      checked += issues.length;
+      for (const msg of issues) fail('DG30', `${rel(p)}:${i + 1}`, msg);
+    });
+  }
+  if (!results.some((r) => r.id === 'DG30' && !r.ok)) {
+    pass('DG30', `发布日 ${ctx.publishedAt} / 复核日 ${ctx.date}`, `${checked} 处日期声称核对通过`);
+  }
 }
 
 /* ---------- DG11 变更日志顶部 ---------- */
