@@ -26,7 +26,7 @@ moon info                             # 更新 .mbti 契约（git 入库，diff 
 moon bench --target native            # 4 项基准（dispatch / lookup / wire / 能力检索）
 node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导航 / 钩子 / 12 导出 / AIP·URN·MCP 语义，163 项）
 node scripts/check_licensing.mjs       # 许可与分发：LIC1–LIC9（Apache-2.0 §4(a)/(d) / 上游 MIT / CC BY 4.0）
-node scripts/check_docs.mjs            # 文档治理：DG1–DG26（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记 / 版本声称 / CHANGELOG 顶部 / 变异点数 / 代码路径引用 / check 命令口径 / 缺陷计数 / 页面项数 / 驳回次数）
+node scripts/check_docs.mjs            # 文档治理：DG1–DG28（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记 / 版本声称 / CHANGELOG 顶部 / 变异点数 / 代码路径引用 / check 命令口径 / 缺陷计数 / 页面项数 / 驳回次数 / 包数 / 证明义务）
 node scripts/check_docs.mjs --self-check   # DG23/DG24/DG26 判据的负例夹具（改正则必须先过这 16 条，CI 第一步就查）
 node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 

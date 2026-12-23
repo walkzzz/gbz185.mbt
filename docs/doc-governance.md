@@ -13,7 +13,7 @@
 | O 对象 | 被描述的事实：代码、门禁输出、发布状态 | 仓库源码 + `moon test` / `moon coverage` / 变异矩阵的实际输出 |
 | R 规则 | 写什么、写在哪、怎么标状态 | 本文 §3、§10；`docs/README.md` 的维护段 |
 | M 度量 | 把文档状态变成数字 | `docs/metrics.json`；`check_docs.mjs --stats` |
-| G 门禁 | 不合格文档不得进主干 | `scripts/check_docs.mjs`（DG1–DG26）+ PR 模板 |
+| G 门禁 | 不合格文档不得进主干 | `scripts/check_docs.mjs`（DG1–DG28）+ PR 模板 |
 | F 反馈 | 每次漂移回流成规则 | 缺陷 → 规则 → 门禁，见 §7 |
 | θ 策略 | 阈值与豁免 | 数字偏差 0、断链 0、状态标注 100%、索引覆盖 100% |
 
@@ -86,7 +86,7 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 
 反脆弱设计：每发现一类漂移，就补一条规则与一个负例（例如 DG5 用「退役值黑名单」把所有旧口径变成永不复发的断言）。
 
-## 8. 门禁 DG1–DG26
+## 8. 门禁 DG1–DG28
 
 | 编号 | 检查 | 失败示例 |
 | --- | --- | --- |
@@ -116,6 +116,8 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 | DG24 | 「N 次初审驳回」「N 次驳回」的 N（阿拉伯或中文数字）== `metrics.rejections.total`；「前 / 第 / 此 / 上 / 该」打头的相对序数不参与 | 12-21 第五次驳回后回应信写「五次」、自查表仍写「四次」，同仓两套口径并存 |
 | DG25 | `docs/index.html` 的 `brand-ver` 徽章 == `metrics.version` | 徽章停在 `v0.13.4`（已 0.15.1，落后四个版本）：`check_pages` 的 `includes(published)` 被安装命令满足，DG20 只管 stat-grid 四个数字 |
 | DG26 | `mutation_test.mbtx` 的 `id: "M##"` 数量 == `metrics.mutation.total`，且自 M01 起连续、无重号无缺号 | DG12 只校验散文与 `metrics`，脚本删点或 `metrics` 改数都能各自漂移而门禁全绿 |
+| DG27 | 根包 + 12 个协议子包（排除 `playground` / `examples`）的 `moon.pkg` 数 == `metrics.packages` | 「13 包」散在 README / 申报书 / 自查表 / 架构文档，此前没有一条门禁对着仓里真数；拆包或并入子包时最先漂的就是这个数 |
+| DG28 | `verify/*.mbt`（不含测试）的 `pub fn` 数 == `proof_ensure:` 数 == `metrics.prove.obligations`，且 `proved == obligations` | 「29 个函数 / 29 条义务已证明」是评审最容易抽查的数字，此前只写在文档里；新增证明函数而 metrics 未同步会先红 |
 
 **数字扫描面**：`docs/` 全树 Markdown + 根目录文档 + `docs/index.html`。落地页的徽章（测试 / 变异 / 覆盖率）与正文里的口径是对现状的同一句断言，不能只由 `check_pages.mjs` 的三个断言兜着——0.10.0 把落地页纳入 DG2–DG5/DG12 时，首跑就抓到它停在 384 / 339×3 / 90/90 / 96.7% 四组旧值，外加一条漏 `--warn-list +73` 的门禁命令。
 
@@ -125,6 +127,8 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 
 **DG25 / DG26 的负例演练（2026-12-23 实测）**：DG25 首跑就是红的——落地页品牌徽章停在 `v0.13.4`，而安装命令里的 `@0.15.1` 让 `check_pages` 的「shows published version」一路绿灯，DG20 又只管 stat-grid 四个数字，徽章成了唯一没人看管的版本副本；改成 `v0.15.1` 后转绿。为确认不是靠「刚好写对」，把徽章临时改回 `v0.13.4`，报 `FAIL DG25 docs/index.html:33 品牌徽章 v0.13.4，metrics.version=0.15.1`，还原后 `PASS`。DG26 同理：把 `metrics.mutation.total` 临时改成 171，报 `FAIL DG26 scripts/mutation_test.mbtx 实测 170 个变异点，metrics.mutation.total=171`，还原后 `PASS`。
 
+**DG27 / DG28 的负例演练（2026-12-23 实测）**：DG27 首跑即绿（13 个 `moon.pkg` == `metrics.packages`），为确认不是碰巧，把 `metrics.packages` 临时改成 12，报 `FAIL DG27 … 实测 13 个包，metrics.packages=12`；DG28 同理，把 `metrics.prove.obligations` 临时改成 30，报 `FAIL DG28 0/3 … proved=29 与 obligations=30 不等`（`pub fn` 数与 `proof_ensure` 数也一并报出）；还原后均 `PASS`。这两条的共同点：数字本来就在 `metrics.json` 里，缺的只是「有人拿仓里的真数去对」。
+
 **判据自己的夹具**：这几条规则的正则与判定函数不再只靠人手改文档演练。`node scripts/check_docs.mjs --self-check` 内置 16 条夹具（dg23 四种版本句式各一条正例、`tag v0.15.1` 不应命中；dg24 三种驳回句式、「前四次 / 第三次」相对序数必须不命中、阿拉伯数字写法；dg26 矩阵完好 / 少一个 / 重号必伴缺号 / 编号跳号），CI 第一步就跑；判据被改坏会先在那里红，而不是等到评审看到旧数字。
 
 ## 9. 成熟度
@@ -133,7 +137,7 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 | --- | --- | --- |
 | L1 随机型 | 已越过 | 曾有分层与模板，但数字靠手写 |
 | L2 规范型 | 已越过 | 有 `known-gaps`、`TEST_REPORT`、复验清单 |
-| L3 度量型 | **当前** | 有单一事实源与 26 条可执行门禁（DG1–DG26），CI 已强制（DG19）；缺的是发版时仍手写 `metrics.json` |
+| L3 度量型 | **当前** | 有单一事实源与 28 条可执行门禁（DG1–DG28），CI 已强制（DG19）；缺的是发版时仍手写 `metrics.json` |
 | L4 闭环型 | 目标 | 把 `check_docs.mjs` 接入 CI 与 PR 模板，发版脚本自动改 `metrics.json` |
 | L5 自适应型 | 远期 | 由 `moon info` / 测试输出自动生成 `metrics.json`，文档数字零手写 |
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG26）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG28）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -50,6 +50,9 @@
  *        （落后四个版本），而 check_pages 的 includes(published) 被安装命令满足、DG20 只管 stat-grid。
  *   DG26 变异矩阵自洽：mutation_test.mbtx 的 `id: "M##"` 数量 == metrics.mutation.total，
  *        且自 M01 起连续、无重号无缺号（DG12 只管散文与 metrics，管不到两者与实际脚本的漂移）。
+ *   DG27 协议包数：根包 + 12 子包（不含 playground / examples）的 moon.pkg 数 == metrics.packages。
+ *   DG28 证明义务数：verify/*.mbt 的 `pub fn` 数与 `proof_ensure:` 数 == metrics.prove.obligations，
+ *        且 proved == obligations（「已证明」不能多于「已声明」）。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -465,6 +468,52 @@ if (process.argv.includes('--self-check')) {
     fail('DG26', 'scripts/mutation_test.mbtx', msg);
   }
   if (!results.some((r) => r.id === 'DG26' && !r.ok)) pass('DG26', `${ids.length} 个变异点`, `M01…M${String(ids.length).padStart(2, '0')} 连续，等于 metrics`);
+}
+
+/* ---------- DG27 协议包数（metrics.packages == 实际 moon.pkg 数） ---------- */
+{
+  // 「13 包」散在 README / 申报书 / 自查表 / 架构文档里，此前没有任何一条门禁对着仓里真数。
+  // 口径：根包（arch）+ 12 个协议子包，不含 playground（演示用）与 examples/（示例）。
+  const pkgFiles = [];
+  const walk = (dir, depth) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name === '_build' || ent.name === 'node_modules' || ent.name.startsWith('.')) continue;
+      const p = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (depth === 0 && (ent.name === 'playground' || ent.name === 'examples')) continue;
+        walk(p, depth + 1);
+        continue;
+      }
+      if (ent.name === 'moon.pkg') pkgFiles.push(rel(p));
+    }
+  };
+  walk(ROOT, 0);
+  const want = METRICS.packages;
+  if (pkgFiles.length !== want) {
+    fail('DG27', 'moon.pkg 清单', `实测 ${pkgFiles.length} 个包，metrics.packages=${want}：${pkgFiles.join(', ')}`);
+  }
+  if (!results.some((r) => r.id === 'DG27' && !r.ok)) pass('DG27', `${pkgFiles.length} 个协议包`, `等于 metrics.packages=${want}`);
+}
+
+/* ---------- DG28 证明义务数（verify 源码 == metrics.prove） ---------- */
+{
+  // 「29 个函数 / 29 条义务已证明」是评审最容易抽查的数字之一，但此前只写在文档里。
+  // 判据：verify/*.mbt（不含 *_test.mbt）里 `pub fn` 数 == `proof_ensure:` 数 == metrics.prove.obligations，
+  // 且 metrics.prove.proved == obligations（「已证明」不能多于「已声明」）。
+  const dir = path.join(ROOT, 'verify');
+  const srcs = fs.readdirSync(dir).filter((f) => f.endsWith('.mbt') && !f.endsWith('_test.mbt'));
+  let fns = 0;
+  let ensures = 0;
+  for (const f of srcs) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    fns += [...text.matchAll(/^pub fn /gm)].length;
+    ensures += [...text.matchAll(/proof_ensure:/g)].length;
+  }
+  const { obligations, proved } = METRICS.prove;
+  if (proved !== obligations) fail('DG28', 'docs/metrics.json', `proved=${proved} 与 obligations=${obligations} 不等`);
+  if (fns !== obligations) fail('DG28', 'verify/*.mbt', `实测 ${fns} 个 pub fn，metrics.prove.obligations=${obligations}`);
+  if (ensures !== obligations) fail('DG28', 'verify/*.mbt', `实测 ${ensures} 条 proof_ensure，metrics.prove.obligations=${obligations}`);
+  if (!results.some((r) => r.id === 'DG28' && !r.ok)) pass('DG28', `${fns} 个证明函数 / ${ensures} 条义务`, `等于 metrics.prove=${proved}/${obligations}`);
 }
 
 /* ---------- DG11 变更日志顶部 ---------- */

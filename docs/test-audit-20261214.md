@@ -118,7 +118,7 @@ F-04 的含义值得单独记一笔：如果不修，「85/85 KILLED」会是一
 | `moon test --target js` | 332/332 | <!-- metrics:history 0.8.2 -->
 | `node scripts/coverage.mjs --run` | 核心 2359/2450 = 96.3% | <!-- metrics:history 0.8.2 -->
 | `moon run scripts/mutation_test.mbtx` | 85/85 KILLED，0 SURVIVED，0 NOT-APPLIED | <!-- metrics:history 0.8.2 -->
-| `node scripts/check_docs.mjs` | DG1–DG26 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
+| `node scripts/check_docs.mjs` | DG1–DG28 全通过（本轮新增 DG4b 覆盖率裸分数、DG9 历史标记与「当前」自述互斥） |
 | `node scripts/check_pages.mjs` | 163 项全通过（落地页数字与徽章同步 377/332/97.0%/82，`playground.js` 按当前源码重建） |
 | `node scripts/check_licensing.mjs` | 通过（未新增第三方代码） |
 | GitHub Actions CI | 0.9.0 提交 `3f1c8f9`：10 项常规门禁全绿（run 49427900521），macOS 原生 job 为 `workflow_dispatch` 按需、本次 skipped |
