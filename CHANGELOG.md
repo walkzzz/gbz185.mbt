@@ -5,7 +5,7 @@
 > `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
 > 一并适配并登记 GAP-49。
 
-### Added — 文档治理门禁（DG23–DG28）
+### Added — 文档治理门禁（DG23–DG29）
 
 - DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」必须等于 `metrics.version`。
 - DG24 驳回次数：「N 次初审驳回」的 N 必须等于 `metrics.rejections.total`（相对序数豁免）。
@@ -13,6 +13,7 @@
 - DG26 变异矩阵自洽：`mutation_test.mbtx` 的 `M##` 数量与编号连续性必须与 `metrics.mutation` 一致。
 - DG27 协议包数：根包 + 12 子包的 `moon.pkg` 数必须等于 `metrics.packages`。
 - DG28 证明义务数：`verify/*.mbt` 的 `pub fn` 数与 `proof_ensure` 数必须等于 `metrics.prove.obligations`。
+- DG29 CI 证据：活文档里的 ctions/runs/<id> / CI run <id> / un `<id>` 与 main @ <sha> / 发布证据提交 <sha> 必须等于 metrics.ci（历史证据行加 metrics:history 豁免；日期类声称仍人工）。
 
 ### Added — L4 数字闭环
 

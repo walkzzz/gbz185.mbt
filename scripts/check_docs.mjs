@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG28）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG29）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -53,6 +53,10 @@
  *   DG27 协议包数：根包 + 12 子包（不含 playground / examples）的 moon.pkg 数 == metrics.packages。
  *   DG28 证明义务数：verify/*.mbt 的 `pub fn` 数与 `proof_ensure:` 数 == metrics.prove.obligations，
  *        且 proved == obligations（「已证明」不能多于「已声明」）。
+ *   DG29 CI 证据：活文档里 `actions/runs/<id>`、`CI run <id>`、`run `<id>`` 的 id 与
+ *        `main` @ `<sha>` 的 sha 必须等于 metrics.ci（run / head）。来由：0.15.2 发版后
+ *        三份受审材料仍写着 0.15.1 的 run 50945548102 与旧 head，DG10/DG23 只校验版本串，
+ *        整类发布证据无人管，靠人工逐行核对。日期类声称（复核日 / 上架日）仍是人工边界。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -329,6 +333,24 @@ function matrixIssues(ids, want) {
   return out;
 }
 
+// DG29 判据：CI 证据声称（run id / head sha）
+const CI_RUN_PATTERNS = [
+  /actions\/runs\/(\d{6,})/g,
+  /\bCI run\s*`?(\d{8,})`?/g,
+  /\brun\s+`(\d{8,})`/g,
+];
+const CI_HEAD_PATTERNS = [
+  /`main`\s*@\s*`([0-9a-f]{7,40})`/g,
+  /\bmain\s*@\s*`?([0-9a-f]{7,40})`?/g,
+  /发布证据提交\s*`([0-9a-f]{7,40})`/g,
+];
+function ciClaims(line) {
+  const out = new Set();
+  for (const re of CI_RUN_PATTERNS) for (const m of line.matchAll(re)) out.add(`run:${m[1]}`);
+  for (const re of CI_HEAD_PATTERNS) for (const m of line.matchAll(re)) out.add(`head:${m[1]}`);
+  return [...out];
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -346,10 +368,15 @@ if (process.argv.includes('--self-check')) {
     ['rejection', '前四次驳回的修复原样保留', []],
     ['rejection', '第三次驳回指的不是代码缺陷', []],
     ['rejection', '4 次驳回已全部闭环', [4]],
+    ['ci', 'CI run `51293754249`（`main` @ `8f96525`）全绿', ['run:51293754249', 'head:8f96525']],
+    ['ci', '[CI run 51291049817](https://github.com/walkzzz/gbz185.mbt/actions/runs/51291049817)', ['run:51291049817']],
+    ['ci', 'tag `v0.15.2` 指向发布提交，`moon run` 演练照常', []],
+    ['ci', '发布证据提交 `8f96525` → [CI run 51293754249](https://x/actions/runs/51293754249)', ['run:51293754249', 'head:8f96525']],
   ];
   let bad = 0;
   for (const [kind, line, want] of cases) {
-    const got = kind === 'version' ? versionClaims(line).map((x) => x.value) : rejectionClaims(line).map((x) => x.n);
+    const claimers = { version: (l) => versionClaims(l).map((x) => x.value), rejection: (l) => rejectionClaims(l).map((x) => x.n), ci: ciClaims };
+    const got = claimers[kind](line);
     const ok = JSON.stringify(got) === JSON.stringify(want);
     if (!ok) {
       bad++;
@@ -514,6 +541,42 @@ if (process.argv.includes('--self-check')) {
   if (fns !== obligations) fail('DG28', 'verify/*.mbt', `实测 ${fns} 个 pub fn，metrics.prove.obligations=${obligations}`);
   if (ensures !== obligations) fail('DG28', 'verify/*.mbt', `实测 ${ensures} 条 proof_ensure，metrics.prove.obligations=${obligations}`);
   if (!results.some((r) => r.id === 'DG28' && !r.ok)) pass('DG28', `${fns} 个证明函数 / ${ensures} 条义务`, `等于 metrics.prove=${proved}/${obligations}`);
+}
+
+/* ---------- DG29 CI 证据（run id / head sha 对着 metrics.ci） ---------- */
+{
+  // 来由：0.15.2 发版后，三份受审材料里的 `CI run 50945548102` 与 `main @ e565d3a`
+  // 全成了旧值，而 DG10/DG23 只校验版本串，这一整类「发布证据」无人管——全绿放行，
+  // 靠人工逐行核对才发现。判据：活文档里的 run id 与 head sha 必须等于 metrics.ci。
+  // 边界：只比对「声称 == 单一事实源」，不联网验 run 是否真存在（门禁必须离线可跑）。
+  const ci = METRICS.ci || {};
+  const wantRun = String(ci.run || '');
+  const wantHead = String(ci.head || '');
+  if (!wantRun || !wantHead) fail('DG29', 'docs/metrics.json', '缺 ci.run / ci.head');
+  const HISTORY_FILES = new Set(['CHANGELOG.md', 'migration.md']);
+  const seen = { run: 0, head: 0 };
+  for (const p of liveFiles) {
+    if (HISTORY_FILES.has(path.basename(p))) continue;
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced || HISTORY_RE.test(line)) return;
+      for (const c of ciClaims(line)) {
+        const [kind, value] = c.split(':');
+        if (kind === 'run') {
+          seen.run++;
+          if (value !== wantRun) fail('DG29', `${rel(p)}:${i + 1}`, `run ${value}，metrics.ci.run=${wantRun}`);
+        } else {
+          seen.head++;
+          if (!(wantHead.startsWith(value) || value.startsWith(wantHead))) {
+            fail('DG29', `${rel(p)}:${i + 1}`, `head ${value}，metrics.ci.head=${wantHead}`);
+          }
+        }
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG29' && !r.ok)) pass('DG29', `${seen.run} 处 run / ${seen.head} 处 head`, `等于 metrics.ci=${wantRun}/${wantHead}`);
 }
 
 /* ---------- DG11 变更日志顶部 ---------- */
