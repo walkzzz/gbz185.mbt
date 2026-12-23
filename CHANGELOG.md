@@ -7,7 +7,7 @@
 
 ### Added — 文档治理门禁（DG23–DG30）
 
-- DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」必须等于 `metrics.version`。
+- DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」「最新发布 X」「最新版本 X」必须等于 `metrics.version`。
 - DG24 驳回次数：「N 次初审驳回」的 N 必须等于 `metrics.rejections.total`（相对序数豁免）。
 - DG25 落地页版本徽章：`docs/index.html` 的 `brand-ver` 必须等于 `metrics.version`——**首跑即抓出徽章停在 `v0.13.4`（落后四个版本）**。
 - DG26 变异矩阵自洽：`mutation_test.mbtx` 的 `M##` 数量与编号连续性必须与 `metrics.mutation` 一致。

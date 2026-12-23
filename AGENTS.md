@@ -28,7 +28,7 @@ node scripts/check_pages.mjs          # 展示页自检（结构 / 移动端导�
 node scripts/check_licensing.mjs       # 许可与分发：LIC1–LIC9（Apache-2.0 §4(a)/(d) / 上游 MIT / CC BY 4.0）
 node scripts/check_docs.mjs            # 文档治理：DG1–DG30（数字口径 / 断链 / 状态抬头 / 索引覆盖 / 历史标记 / 版本声称 / CHANGELOG 顶部 / 变异点数 / 代码路径引用 / check 命令口径 / 缺陷计数 / 页面项数 / 驳回次数 / 包数 / 证明义务）
 node scripts/render_metrics.mjs --check  # L4：metrics.json → README 徽章 / 落地页统计（改数字后重渲染，CI 过期即红）
-node scripts/check_docs.mjs --self-check   # DG23/DG24/DG26/DG29/DG30 判据的负例夹具（改正则必须先过这 27 条，CI 第一步就查）
+node scripts/check_docs.mjs --self-check   # DG23/DG24/DG26/DG29/DG30 判据的负例夹具（改正则必须先过这 29 条，CI 第一步就查）
 node scripts/license_banner.mjs --check docs/playground.js   # 产物许可头是否在位
 
 # 发布纪律：`moon publish` 打包的是工作树，不看 .gitignore —— 发布前必须清掉 `_coverage/`
