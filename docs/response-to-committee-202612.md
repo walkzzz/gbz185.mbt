@@ -10,7 +10,7 @@
 2. **0.15.1 不是补措辞。** 分配路径改为标准形态（`1.2.156.3088.1.{服务方}.{请求方}.{35 进制序号}`），生成后立即用 `aic_parse` 自检，失败关闭并回退已取序号；新增 `register_with_aic`，外部注册服务（ACPs）分配的正式码原样接入，不消耗也不改写本段序号。
 3. **同类缺口一并收口**：AIP 注册响应（`aip/protocol.mbt`）原先只过宽松点分校验，现与注册表侧同一把尺子——标准形态，历史示意段拒收，并新增黑盒用例钉住。
 4. **七部分如何共用这一个码**在 §3 逐条列表：身份码进注册表后，断言/会话（185.3）、发布（185.4）、发现（185.5）、信封与注册响应（185.6）、控制与工具（185.7）读的都是同一条目里的 `aic`。
-5. **本轮实测**：native **534/534**、便携目标（js/wasm/wasm-gc）各 **476/476**、变异 **170/170 KILLED**、核心覆盖 **3164/3176 = 99.6%**、文档门禁 DG1–DG22 全绿；版本号升至 0.15.1（moon.mod）。**0.15.1 已通过 `moon publish` 上架 mooncakes（`latest_version=0.15.1`、`build_status=success`，`Server status: 200 OK`）**，tag `v0.15.1` 指向发布提交 `263c8f9`，CI run `50945548102` 全绿。
+5. **本轮实测**：native **534/534**、便携目标（js/wasm/wasm-gc）各 **476/476**、变异 **170/170 KILLED**、核心覆盖 **3164/3176 = 99.6%**、文档门禁 DG1–DG23 全绿；版本号升至 0.15.1（moon.mod）。**0.15.1 已通过 `moon publish` 上架 mooncakes（`latest_version=0.15.1`、`build_status=success`，`Server status: 200 OK`）**，tag `v0.15.1` 指向发布提交 `263c8f9`，CI run `50945548102` 全绿。
 6. **前四次驳回的修复原样保留**，逐条现状见 §6；新增与收窄的边界登记在 §7，不粉饰。
 7. **一处口径要说明**：native 534 是 Linux/CI 口径；本机 Windows 单独跑是 531，差 3 条来自 `examples/tls_loopback/tls_loopback_test.mbt` 里 `#cfg(not(platform="windows"))` 的握手类用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2）。不是用例缺失——CI 的 ubuntu job 全跑这 3 条。
 
@@ -85,7 +85,7 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 | 测试 | native **534/534**；js / wasm / wasm-gc 各 **476/476**（差额 58 全为 native-only 包） |
 | 变异 | **170/170 KILLED**；本轮新增 M159（`admit` 唯一性比对反转）、M160（35 进制偏移丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除）、M163–M170（第六轮硬化八点） |
 | 覆盖率 | 核心 **3164/3176 = 99.6%**（`node scripts/coverage.mjs` 逐包求和；`registry/registry` 283/291 = 97.2%） |
-| 门禁 | `moon check --target all --warn-list +73 --deny-warn` 零警告；`check_pages` 163 项；`check_licensing` 27/27；`check_docs` DG1–DG22 全绿 |
+| 门禁 | `moon check --target all --warn-list +73 --deny-warn` 零警告；`check_pages` 163 项；`check_licensing` 27/27；`check_docs` DG1–DG23 全绿 |
 | 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.1` 已上架（`moon publish`：打包 zip 校验、解包 `moon check`、上传 `200 OK`）；`latest_version=0.15.1`、`build_status=success`；tag `v0.15.1` = 发布提交 `263c8f9` |
 | CI | run `50945548102`（`main` @ `263c8f9`）全绿：四目标 check（含 `--warn-list +73`）、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
 | 制品探针 | 独立模块 `moon add walkzzz/gbz185.mbt@0.15.1` 跑 [artifact-probe.md](artifact-probe.md)：`no warrant: rejected` / `warrant … digest=d213` / `receipt … audit_seq=3` / `change … state=applied live_version=1.0.1` / `after withdraw live: false`，与 0.15.0 探针逐行一致（0.15.1 只增不改） |
@@ -115,7 +115,7 @@ moon add walkzzz/gbz185.mbt@0.15.1             # 已发布制品
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
 moon test --target native                      # 期望 534/534
 moon run scripts/mutation_test.mbtx            # 期望 170/170 KILLED
-node scripts/check_docs.mjs                    # 期望 DG1–DG22 全绿
+node scripts/check_docs.mjs                    # 期望 DG1–DG23 全绿
 ```
 
 想只看本轮改动：`registry/registry.mbt` 的 `aic_serial_arc` / `mint_aic` / `admit` / `register_with_aic` / `register_with_validity`（自检与回退），`identity/identity.mbt` 的 `aic_parse`，`aip/protocol.mbt` 的 `handle_register_response`。
@@ -148,7 +148,7 @@ AIP 注册响应 aip/protocol.mbt 原先只过宽松点分校验，现在也用 
   native 534/534（Linux/CI 口径）；js/wasm/wasm-gc 各 476/476
   本机 Windows 单跑为 531，差 3 条是 tls_loopback 里 #cfg(not(platform="windows")) 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2），CI 的 ubuntu job 全跑
   变异 170/170 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖第六轮硬化边界）
-  核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG22 全绿
+  核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG23 全绿
   tag v0.15.1 指向发布提交 263c8f9；0.15.1 制品已由 moon publish 上架 mooncakes（latest_version=0.15.1、build_status=success）
   CI run 50945548102（main @ 263c8f9）全绿
 前四次驳回的修复原样保留：凭证验证返回身份结论（12-11）、通配 fail-closed（12-14）、185.4 §7/§8 态机与发布证书（12-18 两次）。

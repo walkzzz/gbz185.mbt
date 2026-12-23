@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG22）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG23）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -39,6 +39,10 @@
  *        （DG19 只断言 CI 调了脚本，不断言脚本说了什么）。
  *   DG21 表格断裂：活文档里表格块被空行截断（上一行空、上上行以 `|` 开头）即报错——
  *        文字门禁查不出「渲染成两张表」这种静默降级，回应信 §3 的 F-17/F-18 就曾脱表。
+ *   DG23 内联版本声称：同一行里「mooncakes @X」「mooncakes 上架 X」「moon.mod = X」
+ *        「已发布版本为 X」的 X 必须等于 metrics.version。来由：一次远端「同步」把自查表
+ *        整体覆盖回 0.15.0 口径，DG1/DG10 只管抬头、安装指令与 latest_version=，
+ *        这类内联版本串无人校验，最终是 DG14 因另一处命令行缺陷碰巧报红。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -278,6 +282,42 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
   if (!results.some((r) => r.id === 'DG10' && !r.ok)) pass('DG10', `${checked} 处版本声称`, `全部指向 ${METRICS.version}`);
 }
 
+/* ---------- DG23 内联版本声称（mooncakes / moon.mod / 已发布版本） ---------- */
+{
+  // 来由：2026-12-23 拉取远端时，自查表被一次「同步」覆盖回 0.15.0 口径
+  // （`mooncakes @0.15.0`、`moon.mod` = 0.15.0、「最新已发布版本为 0.15.0」），
+  // DG1/DG10 只盯抬头、moon add 指令与 latest_version=，这一整类内联版本串无人校验，
+  // 最后是 DG14 因为顺带缺了 `--warn-list +73` 才碰巧报红——版本错，报的却是命令行。
+  // 判据：同一行里「mooncakes @X」「mooncakes 上架 X」「moon.mod = X」「已发布版本为 X」
+  // 的 X 必须等于 metrics.version；版本史文件（CHANGELOG / migration）与带 metrics:history 的行豁免。
+  const HISTORY_FILES = new Set(['CHANGELOG.md', 'migration.md']);
+  const PATTERNS = [
+    [/mooncakes\s*`?@(\d+\.\d+\.\d+)/g, 'mooncakes @X'],
+    [/mooncakes\s*上架[^0-9\n]{0,8}(\d+\.\d+\.\d+)/g, 'mooncakes 上架 X'],
+    [/moon\.mod`?\s*=\s*(\d+\.\d+\.\d+)/g, 'moon.mod = X'],
+    [/已发布版本为[^0-9\n]{0,12}(\d+\.\d+\.\d+)/g, '已发布版本为 X'],
+  ];
+  let checked = 0;
+  for (const p of liveFiles) {
+    if (HISTORY_FILES.has(path.basename(p))) continue;
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced || HISTORY_RE.test(line)) return;
+      for (const [re, label] of PATTERNS) {
+        for (const m of line.matchAll(re)) {
+          checked++;
+          if (m[1] !== METRICS.version) {
+            fail('DG23', `${rel(p)}:${i + 1}`, `${label} 写作 ${m[1]}，metrics.version=${METRICS.version}`);
+          }
+        }
+      }
+    });
+  }
+  if (!results.some((r) => r.id === 'DG23' && !r.ok)) pass('DG23', `${checked} 处内联版本`, `全部等于 ${METRICS.version}`);
+}
+
 /* ---------- DG11 变更日志顶部 ---------- */
 {
   const cl = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
@@ -479,7 +519,7 @@ if (!results.some((r) => ['DG2', 'DG3', 'DG4', 'DG5', 'DG12'].includes(r.id) && 
         if (+m[1] !== want) fail('DG17', `${rel(p)}:${i + 1}`, `「${m[0]}」，实际实现 ${want} 条`);
       }
       // 同一行既写了「DG1–DGn」范围、又用「N 条全绿」收尾时，N 也是门禁条数——
-      // 回应信 §7 曾写「DG1–DG22，21 条全绿」（加门禁时只改范围、没改条数），
+      // 回应信 §7 曾把范围写到 DG22、收尾仍写「21 条全绿」（加门禁时只改范围、没改条数），
       // 「N 条门禁」的正则看不见它。只在同行出现范围时才判，避免误伤「29 条全证」这类别的计数。
       if (/DG1[–-]DG\d+/.test(line)) {
         for (const m of line.matchAll(/(\d+)\s*条全绿/g)) {
