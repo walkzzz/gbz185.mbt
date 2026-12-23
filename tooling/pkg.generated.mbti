@@ -124,7 +124,7 @@ pub fn ToolOutcome::equal(Self, Self) -> Bool
 pub fn ToolOutcome::not_equal(Self, Self) -> Bool
 pub fn ToolOutcome::to_repr(Self) -> @debug.Repr
 
-pub struct ToolRegistry {
+pub(all) struct ToolRegistry {
   // private fields
 }
 pub fn ToolRegistry::capacity(Self) -> Int32

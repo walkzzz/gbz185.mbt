@@ -40,7 +40,7 @@ priv struct ChallengeEntry {
 
 ///|
 /// 一张挑战台账：签发、消耗、清理。
-pub struct ChallengeBook {
+pub(all) struct ChallengeBook {
   priv entries : Map[String, ChallengeEntry]
   priv mut issued : Int32
   priv mut consumed : Int32

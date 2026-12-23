@@ -57,8 +57,19 @@ jobs:
             "$HOME/.moon/bin/moon" update
       - name: moon info
         run: moon info
-      - name: Fail on .mbti drift
-        run: git diff --exit-code
+      - name: Fail on .mbti drift（首行生成器文案随工具链版本变，契约只看正文）
+        # 0.1.20261218 起 `moon info` 的首行从「Generated using `moon info`」改成「Generated file」；
+        # 版本化二进制 CDN 403 无法锁版本（GAP-20），所以这里逐行比对时跳过首行，其余一律逐行严判。
+        run: |
+          fail=0
+          for f in $(git ls-files '*.mbti'); do
+            if ! diff -q <(tail -n +2 "$f") <(git show "HEAD:$f" | tail -n +2) >/dev/null; then
+              echo "::error file=$f::signature drifted from HEAD"
+              diff <(git show "HEAD:$f" | tail -n +2) <(tail -n +2 "$f") || true
+              fail=1
+            fi
+          done
+          exit $fail
 
   prove:
     name: moon prove (Why3 + Z3)

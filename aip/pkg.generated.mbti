@@ -198,7 +198,7 @@ pub fn AipTask::not_equal(Self, Self) -> Bool
 pub fn AipTask::to_json(Self) -> @json.Json
 pub fn AipTask::to_repr(Self) -> @debug.Repr
 
-pub struct AuthorizedSessions {
+pub(all) struct AuthorizedSessions {
   // private fields
 }
 pub fn AuthorizedSessions::count(Self) -> Int32

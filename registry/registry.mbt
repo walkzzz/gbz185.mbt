@@ -184,7 +184,7 @@ priv struct Entry {
 
 ///|
 /// ATR 内存注册表：urn → 条目 + 审计事件 + 容量防护（字段私有，经方法访问）
-pub struct TokenRegistry {
+pub(all) struct TokenRegistry {
   priv entries : Map[String, Entry]
   priv events : Array[RegistryEvent]
   priv mut seq : Int32

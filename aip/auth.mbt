@@ -25,7 +25,7 @@ pub(open) trait SessionAuthorizer {
 /// - `purge` 清掉已到期条目，表大小上界 = 未到期授权数。
 ///
 /// 本类型不接受断言，只接受断言校验的结论 —— 校验本身仍由 `registry` 负责。
-pub struct AuthorizedSessions {
+pub(all) struct AuthorizedSessions {
   priv granted : Map[String, Int64]
 }
 

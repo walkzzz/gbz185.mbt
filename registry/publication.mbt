@@ -666,7 +666,7 @@ fn audit_body(
 ///|
 /// 发布台账 + 变更流程（GB/Z 185.4 §7/§8）+ 审计链（GB/Z 185.3 §7.2 c) 同一条链）。
 /// Publication ledger + change workflow (§7/§8) + audit chain (same chain as §7.2 c)).
-pub struct DescriptionPublisher {
+pub(all) struct DescriptionPublisher {
   priv issuer : String
   priv require_warrant : Bool
   priv entries : Map[String, Publication]

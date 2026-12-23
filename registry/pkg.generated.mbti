@@ -109,7 +109,7 @@ pub fn AuthAssertion::scope(Self) -> Array[String]
 pub fn AuthAssertion::session_id(Self) -> String
 pub fn AuthAssertion::subject_urn(Self) -> String
 
-pub struct ChallengeBook {
+pub(all) struct ChallengeBook {
   // private fields
 }
 pub fn ChallengeBook::consume(Self, String, session~ : String, now~ : Int64) -> Result[Unit, ChallengeRejection]
@@ -191,7 +191,7 @@ pub(all) enum DelegationRejection {
   ChainTooLong
 }
 
-pub struct DescriptionPublisher {
+pub(all) struct DescriptionPublisher {
   // private fields
 }
 pub fn DescriptionPublisher::activate(Self, &EventDigest, urn~ : String, now~ : Int64) -> Result[Unit, PublishRejection]
@@ -340,7 +340,7 @@ pub fn RegistryEvent::equal(Self, Self) -> Bool
 pub fn RegistryEvent::not_equal(Self, Self) -> Bool
 pub fn RegistryEvent::to_repr(Self) -> @debug.Repr
 
-pub struct TokenRegistry {
+pub(all) struct TokenRegistry {
   // private fields
 }
 pub fn TokenRegistry::aic_of(Self, String) -> String?

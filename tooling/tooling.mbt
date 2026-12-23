@@ -230,7 +230,7 @@ priv struct ToolEntry {
 
 ///|
 /// 工具注册表：注册/注销/分发/调用日志（GB/Z 185.7 调用流程的生产级实现）
-pub struct ToolRegistry {
+pub(all) struct ToolRegistry {
   priv tools : Map[String, ToolEntry]
   priv log : Array[(ToolInvocation, ToolOutcome)]
   priv max_tools : Int32
