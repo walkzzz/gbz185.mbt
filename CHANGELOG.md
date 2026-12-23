@@ -1,3 +1,29 @@
+## [0.15.2] - 2026-12-23
+
+> 闭环版（**数字反向渲染 + 工具链适配**）：0.15.1 之后连续补了 DG23–DG28 六条门禁，
+> 把「文档声称 vs 仓库实况」这一类反复被驳回的根因逐项钉住；徽章与落地页统计改成从
+> `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
+> 一并适配并登记 GAP-49。
+
+### Added — 文档治理门禁（DG23–DG28）
+
+- DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」必须等于 `metrics.version`。
+- DG24 驳回次数：「N 次初审驳回」的 N 必须等于 `metrics.rejections.total`（相对序数豁免）。
+- DG25 落地页版本徽章：`docs/index.html` 的 `brand-ver` 必须等于 `metrics.version`——**首跑即抓出徽章停在 `v0.13.4`（落后四个版本）**。
+- DG26 变异矩阵自洽：`mutation_test.mbtx` 的 `M##` 数量与编号连续性必须与 `metrics.mutation` 一致。
+- DG27 协议包数：根包 + 12 子包的 `moon.pkg` 数必须等于 `metrics.packages`。
+- DG28 证明义务数：`verify/*.mbt` 的 `pub fn` 数与 `proof_ensure` 数必须等于 `metrics.prove.obligations`。
+
+### Added — L4 数字闭环
+
+- `scripts/render_metrics.mjs`：从 `docs/metrics.json` 渲染 README 四个数字徽章与 `docs/index.html` 的品牌徽章 / 安装命令 / stat-grid 四项；`--check` 接入 CI（DG19 已覆盖），过期即红。
+- 判据夹具 `node scripts/check_docs.mjs --self-check` 扩到 16 条（DG23/DG24/DG26），CI 第一步执行。
+
+### Changed — 工具链适配（GAP-49）
+
+- 五个句柄类型（`AuthorizedSessions` / `ChallengeBook` / `DescriptionPublisher` / `TokenRegistry` / `ToolRegistry`）改 `pub(all) struct`，字段仍 `priv`：.mbti 只差关键字，契约不放松。
+- `.mbti` 契约检查改为逐行比对跳过生成器首行（0.1.20261218 起文案由「Generated using `moon info`」改为「Generated file」）。
+- `NOTICE` 按上游 `main` 重新同步（正文 12,072 B，覆盖工具链新增的 musl 段 `builtin/double_fma_soft.mbt`），`notice-source.json` 与第三方声明同步。
 ## [0.15.1] - 2026-12-21
 
 > 身份码接线版（**注册流程接入标准形态**）：0.15.0 的注册入口生成 `1.2.156.185.2.1.{序号}` 示意段，

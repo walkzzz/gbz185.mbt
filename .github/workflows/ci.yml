@@ -33,6 +33,8 @@ jobs:
         run: node scripts/check_pages.mjs
       - name: License & distribution gate (Apache-2.0 §4(a)/(d), upstream MIT, CC BY 4.0)
         run: node scripts/check_licensing.mjs
+      - name: Metrics render freshness（L4：docs/metrics.json → README 徽章 / 落地页统计）
+        run: node scripts/render_metrics.mjs --check
       - name: Docs gate fixtures (DG23 / DG24 / DG26 判据的负例夹具，16 条，规则自己也要被测)
         run: node scripts/check_docs.mjs --self-check
       - name: Docs governance gate (DG1–DG28 — numbers / links / status / index / version / paths / counts)

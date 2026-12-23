@@ -694,7 +694,7 @@ if (process.argv.includes('--self-check')) {
 {
   // 「本地绿、CI 不跑」等于没有门禁：license_banner 就是这么被漏掉的一步（本地一直在跑，
   // ci.yml 里根本没有）。这里把「本地门禁脚本清单」变成断言，新增门禁脚本忘了接 CI 会报。
-  const LOCAL_GATES = ['check_docs.mjs', 'check_pages.mjs', 'check_licensing.mjs', 'license_banner.mjs'];
+  const LOCAL_GATES = ['check_docs.mjs', 'check_pages.mjs', 'check_licensing.mjs', 'license_banner.mjs', 'render_metrics.mjs'];
   const wf = path.join(ROOT, '.github/workflows/ci.yml');
   const yml = fs.readFileSync(wf, 'utf8');
   const missing = LOCAL_GATES.filter((s) => !yml.includes(s));
