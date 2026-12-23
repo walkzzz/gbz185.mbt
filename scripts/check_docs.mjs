@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG24）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG26）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -46,6 +46,10 @@
  *   DG24 驳回次数声称：「N 次初审驳回」「N 次驳回」的 N == metrics.rejections.total；
  *        「前 / 第 / 此 / 上 / 该」打头的相对序数不参与。来由：12-21 第五次驳回后回应信改「五次」、
  *        自查表仍写「四次」，同仓两套口径并存。
+ *   DG25 落地页版本徽章：docs/index.html 的 `brand-ver` == metrics.version。来由：徽章停在 v0.13.4
+ *        （落后四个版本），而 check_pages 的 includes(published) 被安装命令满足、DG20 只管 stat-grid。
+ *   DG26 变异矩阵自洽：mutation_test.mbtx 的 `id: "M##"` 数量 == metrics.mutation.total，
+ *        且自 M01 起连续、无重号无缺号（DG12 只管散文与 metrics，管不到两者与实际脚本的漂移）。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -310,6 +314,17 @@ function rejectionClaims(line) {
   }
   return out;
 }
+// 变异矩阵自洽判据：点数对上 metrics + 自 M01 起连续无重号/缺号
+function matrixIssues(ids, want) {
+  const out = [];
+  if (ids.length !== want) out.push(`实测 ${ids.length} 个变异点，metrics.mutation.total=${want}`);
+  const dup = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
+  if (dup.length) out.push(`重号：${dup.join(', ')}`);
+  const expected = Array.from({ length: ids.length }, (_, i) => `M${String(i + 1).padStart(2, '0')}`);
+  const missing = expected.filter((x) => !ids.includes(x));
+  if (missing.length) out.push(`缺号：${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ' …' : ''}`);
+  return out;
+}
 
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
@@ -338,7 +353,23 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  ${kind}  «${line}»  got=${JSON.stringify(got)} want=${JSON.stringify(want)}`);
     }
   }
-  console.log(bad ? `self-check: ${bad}/${cases.length} 失败` : `self-check: PASS ${cases.length} 条夹具`);
+  // DG26 判据的夹具：完好 / 少一个 / 重号 / 编号跳号
+  // 注意重号必然同时造成缺号（长度对得上时，重复项占掉了本该出现的编号），所以那条期望是 2 条问题
+  const matrixCases = [
+    [['M01', 'M02', 'M03'], 3, 0],
+    [['M01', 'M02'], 3, 1],
+    [['M01', 'M01', 'M03'], 3, 2],
+    [['M01', 'M03', 'M04'], 3, 1],
+  ];
+  for (const [ids, want, expect] of matrixCases) {
+    const n = matrixIssues(ids, want).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  matrix ${JSON.stringify(ids)} want=${want}  issues=${n} expect=${expect}`);
+    }
+  }
+  const total = cases.length + matrixCases.length;
+  console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
 }
 
@@ -394,6 +425,46 @@ if (process.argv.includes('--self-check')) {
     });
   }
   if (!results.some((r) => r.id === 'DG24' && !r.ok)) pass('DG24', `${checked} 处驳回次数`, `全部等于 ${want}`);
+}
+
+/* ---------- DG25 落地页版本徽章 ---------- */
+{
+  // 来由：2026-12-23 在给项目加门禁时顺手看了一眼 docs/index.html，
+  // header 的品牌徽章还写着 v0.13.4（当时已 0.15.1，落后四个版本）。
+  // check_pages 的 "landing page shows published version" 只做 `html.includes(published)`，
+  // 安装命令里的 @0.15.1 一样能让它绿；DG20 只管 stat-grid 四个数字。徽章是评审第一眼，
+  // 却是唯一没人管的那处版本副本。
+  const page = path.join(ROOT, 'docs/index.html');
+  if (!fs.existsSync(page)) {
+    fail('DG25', 'docs/index.html', '落地页缺失');
+  } else {
+    const lines = fs.readFileSync(page, 'utf8').split(/\r?\n/);
+    let checked = 0;
+    lines.forEach((line, i) => {
+      for (const m of line.matchAll(/brand-ver[^>]*>\s*v?(\d+\.\d+\.\d+)/g)) {
+        checked++;
+        if (m[1] !== METRICS.version) {
+          fail('DG25', `docs/index.html:${i + 1}`, `品牌徽章 v${m[1]}，metrics.version=${METRICS.version}`);
+        }
+      }
+    });
+    if (!checked) fail('DG25', 'docs/index.html', '找不到 brand-ver 版本徽章（结构变了就更新这条门禁）');
+    if (checked && !results.some((r) => r.id === 'DG25' && !r.ok)) pass('DG25', `${checked} 处品牌徽章`, `等于 ${METRICS.version}`);
+  }
+}
+
+/* ---------- DG26 变异矩阵自洽（点数 / 编号连续） ---------- */
+{
+  // DG12 只校验「散文里写的点数 == metrics.mutation.total」，管不到 metrics 与脚本本身。
+  // 结果是三方可以各自漂移：脚本删了一个点、metrics 没改 → 门禁全绿而实际只剩 169。
+  // 判据：mutation_test.mbtx 里 `id: "M##"` 的数量 == metrics.mutation.total，
+  // 编号必须是从 M01 起连续、无重号无缺号。
+  const src = fs.readFileSync(path.join(ROOT, 'scripts/mutation_test.mbtx'), 'utf8');
+  const ids = [...src.matchAll(/id:\s*"(M\d+)"/g)].map((m) => m[1]);
+  for (const msg of matrixIssues(ids, METRICS.mutation.total)) {
+    fail('DG26', 'scripts/mutation_test.mbtx', msg);
+  }
+  if (!results.some((r) => r.id === 'DG26' && !r.ok)) pass('DG26', `${ids.length} 个变异点`, `M01…M${String(ids.length).padStart(2, '0')} 连续，等于 metrics`);
 }
 
 /* ---------- DG11 变更日志顶部 ---------- */

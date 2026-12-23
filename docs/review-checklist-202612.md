@@ -122,7 +122,7 @@
 | 5.6 | `node scripts/coverage.mjs` | 核心包 **3164/3176 = 99.6%**（逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19）；`registry/publication.mbt` **464/464 = 100.0%** |
 | 5.7 | `node scripts/check_pages.mjs` | `PASS · 163 checks` |
 | 5.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
-| 5.9 | `node scripts/check_docs.mjs` | DG1–DG24，24 条全绿 |
+| 5.9 | `node scripts/check_docs.mjs` | DG1–DG26，26 条全绿 |
 | 5.10 | `moon fmt --check` | 无差异 |
 | 5.11 | CI：`.github/workflows/ci.yml` 常规门禁 | 当前 HEAD `263c8f9` → [CI run 50945548102](https://github.com/walkzzz/gbz185.mbt/actions/runs/50945548102)：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix、native ubuntu·windows、便携 js·wasm·wasm-gc 全 success；macOS 按需 job 未触发（设计如此，见 §六） |
 | 5.12 | 制品探针：已发布版本在独立模块可用 | `moon add walkzzz/gbz185.mbt@0.15.1` 后跑 [artifact-probe.md](artifact-probe.md) 的 `cmd/main`：输出 `canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`no warrant: rejected`、`warrant: … digest=d213`、`receipt: … audit_seq=3`、`live: true … audit=5`、`change payload: rejected`、`apply before new version: not effective`、`change: chg:0 state=applied live_version=1.0.1`、`after withdraw live: false`（2026-12-22 用 0.15.1 制品复测） |
