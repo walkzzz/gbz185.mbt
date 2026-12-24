@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG36）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG37）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -502,6 +502,39 @@ function sectionRefIssues(refs, heads, bodies) {
   return out;
 }
 
+/* ---------- DG37 判据：标题与索引里的版本串必须与状态抬头同口径 ---------- */
+// 「给评审第一眼看的版本」有两处：H1 标题里括号中的版本、docs/README.md 索引表里的描述。
+// 两处都不在 DG10（只查抬头与 install 指令）/ DG23（只认四种内联句式）的射程内，
+// 于是出现「标题写 0.4.0，抬头写【现行 · 0.15.2】」「索引把现行申报材料写成 0.14.2 口径」
+// 这种第一次翻就自相矛盾的文档。判据：现行文档提到的版本必须等于抬头版本；
+// 快照文档允许写不高于冻结时点的历史轮次，但不许声称更新（防把未来版本写成既成事实）。
+const VERSION_TOKEN_RE = /\bv?(\d+\.\d+\.\d+)\b/g;
+const cmpVer = (a, b) => {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
+};
+function titleVersionIssues(entries) {
+  const out = [];
+  for (const e of entries) {
+    const vs = [...new Set(e.versions)];
+    if (!vs.length) continue;
+    if (e.kind === '现行') {
+      const bad = vs.filter((v) => v !== e.version);
+      if (bad.length) {
+        out.push(`${e.where} 写 ${bad.join('/')}，抬头是【现行 · ${e.version}】——现行文档只有当前一个版本`);
+      }
+    } else if (e.version) {
+      const bad = vs.filter((v) => cmpVer(v, e.version) > 0);
+      if (bad.length) {
+        out.push(`${e.where} 写 ${bad.join('/')}，高于快照时点 ${e.version}——快照不能声称更晚的版本`);
+      }
+    }
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -670,6 +703,23 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  section  ${JSON.stringify(refs)}  issues=${n} expect=${expect}`);
     }
   }
+  // DG37 判据的夹具：现行同版 / 现行旧版 / 现行混旧版 / 快照同版 / 快照低轮次 / 快照超前 / 无版本
+  const titleCases = [
+    [[{ where: 'a.md 标题', kind: '现行', version: '0.15.2', versions: ['0.15.2'] }], 0],
+    [[{ where: 'a.md 标题', kind: '现行', version: '0.15.2', versions: ['0.7.3'] }], 1],
+    [[{ where: 'a.md 标题', kind: '现行', version: '0.15.2', versions: ['0.15.2', '0.15.0'] }], 1],
+    [[{ where: 'a.md 标题', kind: '快照', version: '0.15.0', versions: ['0.15.0'] }], 0],
+    [[{ where: 'a.md 标题', kind: '快照', version: '0.15.2', versions: ['0.15.1'] }], 0],
+    [[{ where: 'a.md 标题', kind: '快照', version: '0.15.0', versions: ['0.15.2'] }], 1],
+    [[{ where: 'a.md 标题', kind: '现行', version: '0.15.2', versions: [] }], 0],
+  ];
+  for (const [entries, expect] of titleCases) {
+    const n = titleVersionIssues(entries).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  title  ${JSON.stringify(entries)}  issues=${n} expect=${expect}`);
+    }
+  }
   const total =
     cases.length +
     matrixCases.length +
@@ -680,6 +730,7 @@ if (process.argv.includes('--self-check')) {
     cmdCases.length +
     pagesCases.length +
     secCases.length +
+    titleCases.length +
     1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
@@ -1098,6 +1149,49 @@ if (process.argv.includes('--self-check')) {
   issues.forEach((msg) => fail('DG36', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
   if (!issues.length) {
     pass('DG36', `${refs.length} 处受审材料互指`, '节号与点名的缺陷编号都在目标文件里');
+  }
+}
+
+/* ---------- DG37 标题与索引里的版本串必须与状态抬头同口径 ---------- */
+{
+  // 来由：立项材料里七份「现行」文档的标题还写着 0.7.3 / 0.8.2 / 0.15.0 / 0.15.1，
+  // docs/README.md 索引把现行申报材料标成「0.14.2 口径」。DG10 只校验抬头与 install 指令，
+  // DG23 只认「mooncakes @X / moon.mod = X」四种句式；而评审翻文档第一眼看到的是标题，
+  // 抬头在第三条引用行——两处互相打脸，恰好复现了五次驳回的同一个根因。
+  const entries = [];
+  for (const p of DOC_FILES) {
+    const text = fs.readFileSync(p, 'utf8');
+    const st = statusOf(text);
+    if (!st || !st.version) continue;
+    const h1 = text.split(/\r?\n/).find((l) => l.startsWith('# ')) || '';
+    entries.push({
+      where: `${rel(p)} 标题`,
+      kind: st.kind,
+      version: st.version,
+      versions: [...h1.matchAll(VERSION_TOKEN_RE)].map((m) => m[1]),
+    });
+  }
+  const idx = path.join(ROOT, 'docs/README.md');
+  fs.readFileSync(idx, 'utf8')
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      const m = line.match(/^\|\s*\[[^\]]+\]\(([^)]+)\)\s*\|([^|]*)\|([^|]*)\|/);
+      if (!m) return;
+      const target = path.resolve(path.dirname(idx), m[1]);
+      if (!fs.existsSync(target) || path.extname(target) !== '.md') return;
+      const st = statusOf(fs.readFileSync(target, 'utf8'));
+      if (!st || !st.version) return;
+      entries.push({
+        where: `docs/README.md:${i + 1} → ${path.basename(target)}`,
+        kind: st.kind,
+        version: st.version,
+        versions: [...`${m[2]} ${m[3]}`.matchAll(VERSION_TOKEN_RE)].map((x) => x[1]),
+      });
+    });
+  const issues = titleVersionIssues(entries);
+  issues.forEach((msg) => fail('DG37', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
+  if (!issues.length) {
+    pass('DG37', `${entries.filter((e) => e.versions.length).length} 处标题/索引版本串`, '都与状态抬头同口径');
   }
 }
 

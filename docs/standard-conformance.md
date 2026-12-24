@@ -1,4 +1,4 @@
-# GB/Z 185 七分部符合性对照（0.15.0）
+# GB/Z 185 七分部符合性对照（0.15.2）
 
 > 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 

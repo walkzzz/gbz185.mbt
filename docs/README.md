@@ -16,7 +16,7 @@
 
 | 文档 | 作用 | 何时读 |
 | --- | --- | --- |
-| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG36、豁免机制 | 改文档前 |
+| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG37、豁免机制 | 改文档前 |
 | [metrics.json](metrics.json) | 单一事实源：版本、测试、覆盖、变异、页面、命令 | 写任何数字时 |
 | [architecture.md](architecture.md) | 包结构、依赖方向、sans-I/O 边界 | 接入前 |
 | [standard-conformance.md](standard-conformance.md) | GB/Z 185-2026 七分部逐条对照与缺口 | 对标标准时 |
@@ -41,7 +41,7 @@
 | [hardening-20261224-r7.md](hardening-20261224-r7.md) | 0.15.2 第七轮加固：Republish 原版本在线判据、证据包空白接受人、挑战与断言缺时钟 | 安全加固 / 复验 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
 | [coldread-20261224.md](coldread-20261224.md) | 冷读复现记录：空目录按回应信 §6 敲一遍的逐步耗时与三个发现 | 复审前 / 答辩 |
-| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.14.2 口径） | 报名 |
+| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.15.2 口径，含十二批整改与五次驳回回应） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |
 | [proposal-osc2026.md](proposal-osc2026.md) | OSC 2026 议题提案 | 投稿 |

@@ -1,9 +1,9 @@
-# 性能与资源报告（gbz185.mbt 0.4.0）
+# 性能与资源报告（gbz185.mbt 0.15.2）
 
 > 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 
-> 实测环境：Windows 11 / native release（`moon bench --target native`），2026-12-03。
+> 实测环境：Windows 11 / native release（`moon bench --target native`），2026-12-03。**基准采集于 0.4.0 代代码，此后未随版本重测**——本文只认这些实测值，不把旧数字当现状声称；任何人在当前树上复跑 `moon bench --target native` 即可自行核对（4 项基准仍是本地命令，不在 CI 里）。
 > 本文只记录**实测**数字；未采集的对比不写倍数。
 
 ## 1. 基准结果

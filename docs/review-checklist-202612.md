@@ -115,14 +115,14 @@
 | # | 命令 | 期望 |
 |---|---|---|
 | 5.1 | `moon check --deny-warn --target all --warn-list +73` | 零警告（`--warn-list +73` 启用 `unnecessary_annotation`） |
-| 5.2 | `moon test --target native` | **538/538 passed**（Linux/CI 口径；本机 Windows 为 531，差 3 条是 `examples/tls_loopback/tls_loopback_test.mbt` 里 `#cfg(not(platform="windows"))` 的握手类用例，见 GAP-2） |
+| 5.2 | `moon test --target native` | **538/538 passed**（Linux/CI 口径；本机 Windows 为 535，差 3 条是 `examples/tls_loopback/tls_loopback_test.mbt` 里 `#cfg(not(platform="windows"))` 的握手类用例，见 GAP-2） |
 | 5.3 | `moon test --target js` / `wasm` / `wasm-gc` | 各 **480/480 passed** |
 | 5.4 | `moon test examples/tls_loopback --target native` | **6 条**：正常往返、连不上、非法地址、对端非 TLS、对端握手后关闭、对端不读就硬关（Windows 上只跑后 4 条错误路径） |
 | 5.5 | `moon run scripts/mutation_test.mbtx` | **174/174 KILLED**，`survived = 0`，基线自动还原 |
 | 5.6 | `node scripts/coverage.mjs` | 核心包 **3168/3180 = 99.6%**（逐包求和，含 `sm`/`signer`；整仓 `-f summary` 仍被 `conflicting trace metadata for registry$assertion` 阻塞，见 GAP-19）；`registry/publication.mbt` **465/465 = 100.0%** |
 | 5.7 | `node scripts/check_pages.mjs` | `PASS · 163 checks` |
 | 5.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
-| 5.9 | `node scripts/check_docs.mjs` | DG1–DG36，36 条全绿 |
+| 5.9 | `node scripts/check_docs.mjs` | DG1–DG37，37 条全绿 |
 | 5.10 | `moon fmt --check` | 无差异 |
 | 5.11 | CI：`.github/workflows/ci.yml` 常规门禁 | 发布证据提交 `8f96525` → [CI run 51293754249](https://github.com/walkzzz/gbz185.mbt/actions/runs/51293754249)：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix、native ubuntu·windows、便携 js·wasm·wasm-gc 全 success；macOS 按需 job 未触发（设计如此，见 §六） |
 | 5.12 | 制品探针：已发布版本在独立模块可用 | `moon add walkzzz/gbz185.mbt@0.15.2` 后跑 [artifact-probe.md](artifact-probe.md) 的 `cmd/main`：输出 `canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`no warrant: rejected`、`warrant: … digest=d213`、`receipt: … audit_seq=3`、`live: true … audit=5`、`change payload: rejected`、`apply before new version: not effective`、`change: chg:0 state=applied live_version=1.0.1`、`after withdraw live: false`（2026-12-23 用 0.15.2 制品复测） | <!-- metrics:history 0.15.2 -->
@@ -137,7 +137,7 @@
 4. **身份码实例段不由本栈分配（GAP-48）**：本栈只按 185.2 校验形态并绑定，正式段值来自注册服务；`register_with_aic` 原样接入，不做改写。
 5. **`mtls.mbt` 未覆盖 3 行**：`peer_cert_fingerprint` 的证书读取异常与证书为 `None`，属配置错误的防御臂；`read` 失败臂因 RST 不可稳定构造，按不可构造记录。
 6. **`tls_loopback.mbt` 未覆盖 6 行**：均为夹具构造失败时的 `panic()`，测试夹具故意不构造失败。
-7. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12；握手类用例以 `#cfg` 排除，Windows 只跑错误路径（GAP-2）——因此本机 native 数为 531，CI 的 ubuntu/windows 两个 job 各自按平台口径跑。
+7. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12；握手类用例以 `#cfg` 排除，Windows 只跑错误路径（GAP-2）——因此本机 native 数为 535，CI 的 ubuntu/windows 两个 job 各自按平台口径跑。
 8. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`）。
 9. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装，非常量时间、无掩码防护、未过国密认证（GAP-20）。
 10. **发布**：`mooncakes` 上最新已发布版本为 **`0.15.2`**（2026-12-24 复核 `latest_version=0.15.2`、`build_status=success`）。复验二选一：`moon add walkzzz/gbz185.mbt@0.15.2`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt`。本轮只增不改：`mint_aic` / `register_with_aic` / `aic_serial_arc` 为新增，`register` 的对外签名未变，`publish`、`request_change` 只加了带缺省值的参数。
@@ -156,3 +156,24 @@ moon test examples/sm2_assertion --target native      # 三、四两节闭环（
 ```
 
 四条命令全绿，即可认为五次驳回的意见都已在库内闭环；其余数字（覆盖率/变异/许可/页面/文档治理）按第五节逐条复核。
+
+
+---
+
+## 八、复审者自己跑（15 分钟，不依赖 CI）
+
+上表给的是「期望输出」，本节给的是「不用信任何人、自己在空目录敲一遍」的路径。2026-12-24 在一个干净临时目录实测，逐步耗时如实写在下面（合计 14 分 47 秒，变异矩阵占 96%）。
+
+| # | 命令 | 实测输出 | 耗时 |
+| - | - | - | - |
+| 8.1 | `git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt`（**不要 `--depth 1`**：DG31 要读 tag） | 34 个顶层条目，`moon.mod` 的 `version = "0.15.2"` | 5.1 s |
+| 8.2 | `moon new ../probe --user coldread --name probe && cd ../probe` | 生成消费模块（`--user`/`--name` 必填） | 8.8 s（含 8.3） |
+| 8.3 | `moon add walkzzz/gbz185.mbt@0.15.2` | 依赖解析成功，`moon.mod` 出现该依赖——这一步才证明「已发布的制品能被别人用」 | 同上 |
+| 8.4 | `moon test --target native -p registry` | `Total tests: 181, passed: 181` | 3.9 s |
+| 8.5 | `moon test --target native` | `Total tests: 535, passed: 535`（本机 Windows 口径；CI Linux 为 538） | 9.9 s |
+| 8.6 | `moon run scripts/mutation_test.mbtx` | `killed=172 survived=0 run=174 total=174` + `baseline restored: tests green` | **857 s** |
+| 8.7 | `node scripts/check_docs.mjs` | `docs gate: green` | 1.5 s |
+
+三点提前说明，都是实测撞出来的，不是设想：① 8.3 必须在 8.2 建好的**消费模块**里跑，库仓库自己不需要这个依赖，在仓库根直接 `moon add` 跑成功也证明不了什么；② 8.1 若用了 `--depth 1`，8.7 会报 `FAIL DG31`（没有 tag），报错本身给了处置（`fetch-depth: 0` 或 `git fetch --tags`）——门禁没坏，是克隆方式不对；③ 8.6 是唯一长尾，跑它之前可以先看 8.4/8.5/8.7 三项，1 分钟内就能验证「测试与文档两侧对得上」。
+
+完整实测记录（含与 `metrics.json`、CI 日志的逐项对照）见 [coldread-20261224.md](coldread-20261224.md)。

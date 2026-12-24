@@ -1,4 +1,4 @@
-# 方案对比（gbz185.mbt 0.4.0）
+# 方案对比（gbz185.mbt 0.15.2）
 
 > 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
