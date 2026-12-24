@@ -1,0 +1,22 @@
+# 行尾统一（2026-12-24）
+# 背景：Windows 上 core.autocrlf=true，库内 LF / 工作树 CRLF，同一份文件换台机器就整体「改写」。
+# 本项目两次踩坑：CHANGELOG 被 Set-Content 翻成 LF 后又修回 CRLF，两次提交各带 2400 行噪音；
+# 一次 9 文件批量暂存把 8 份 LF 文件按原始 CRLF 写进库。根因都是「没有 attributes，行尾由环境决定」。
+# 规则：库内与检出统一 LF；只有 Windows 专属脚本保留 CRLF。
+* text=auto eol=lf
+
+# Windows PowerShell 5.1 对 LF-only 脚本容错不如 pwsh 7，这两个平台脚本保留 CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制：不做行尾转换、不做文本 diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.xlsx binary
+*.pptx binary
