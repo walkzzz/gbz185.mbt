@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG31）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG32）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -395,6 +395,21 @@ function releaseTripletIssues({ version, published, tagExists, tagVersion, ances
   return out;
 }
 
+// DG32 判据：known-gaps 台账（编号连续无重号、所有 GAP-NN 引用都有定义）
+function gapIssues(defIds, refs) {
+  const out = [];
+  const dup = [...new Set(defIds.filter((x, i) => defIds.indexOf(x) !== i))];
+  if (dup.length) out.push(`重复定义：${dup.map((x) => `GAP-${x}`).join(', ')}`);
+  const max = Math.max(0, ...defIds);
+  const missing = [];
+  for (let i = 1; i <= max; i++) if (!defIds.includes(i)) missing.push(i);
+  if (missing.length) out.push(`缺号：${missing.slice(0, 8).map((x) => `GAP-${x}`).join(', ')}${missing.length > 8 ? ' …' : ''}`);
+  const known = new Set(defIds);
+  const dangling = [...new Set(refs.filter((r) => !known.has(r.id)).map((r) => `GAP-${r.id}（${r.file}）`))];
+  if (dangling.length) out.push(`悬空引用：${dangling.slice(0, 8).join(', ')}${dangling.length > 8 ? ' …' : ''}`);
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -478,7 +493,22 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  release  ${JSON.stringify(state)}  issues=${n} expect=${expect}`);
     }
   }
-  const total = cases.length + matrixCases.length + dateCases.length + releaseCases.length;
+  // DG32 判据的夹具：台账完好 / 悬空引用 / 缺号 / 重复定义 / 从 GAP-2 起缺首条
+  const gapCases = [
+    [[1, 2, 3], [{ id: 1, file: 'a.md' }, { id: 3, file: 'b.md' }], 0],
+    [[1, 2], [{ id: 1, file: 'a.md' }, { id: 3, file: 'b.md' }], 1],
+    [[1, 3], [{ id: 1, file: 'a.md' }], 1],
+    [[1, 1, 2], [{ id: 2, file: 'a.md' }], 1],
+    [[2, 3], [{ id: 2, file: 'a.md' }], 1],
+  ];
+  for (const [defs, refs, expect] of gapCases) {
+    const n = gapIssues(defs, refs).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  gap  defs=${JSON.stringify(defs)} refs=${JSON.stringify(refs.map((r) => r.id))}  issues=${n} expect=${expect}`);
+    }
+  }
+  const total = cases.length + matrixCases.length + dateCases.length + releaseCases.length + gapCases.length;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
 }
@@ -726,6 +756,34 @@ if (process.argv.includes('--self-check')) {
   for (const msg of issues) fail('DG31', `tag ${tag}`, msg);
   if (!results.some((r) => r.id === 'DG31' && !r.ok)) {
     pass('DG31', `tag ${tag} → moon.mod ${tagVersion}`, `= metrics.published=${published}，且在 HEAD 历史内`);
+  }
+}
+
+/* ---------- DG32 known-gaps 台账（编号连续无重号 + 引用无悬空） ---------- */
+{
+  // 来由：known-gaps 是「真话台账」，49 条编号散着被 AGENTS / 架构文档 / 回应信引用，
+  // 但没有任何门禁：删一条定义、跳号、或引用一个不存在的 GAP-99，全部静默通过。
+  // 判据见 gapIssues()。边界：只扫活文档与根目录文档，代码注释里的 GAP 引用不在此列。
+  const kgPath = path.join(ROOT, 'docs', 'known-gaps.md');
+  const defIds = [];
+  fs.readFileSync(kgPath, 'utf8').split(/\r?\n/).forEach((line) => {
+    const m = line.match(/^\|\s*GAP-(\d+)\s*\|/);
+    if (m) defIds.push(+m[1]);
+  });
+  const scan = new Set(liveFiles);
+  for (const extra of ['AGENTS.md', 'README.md', 'CONTRIBUTING.md']) {
+    const p = path.join(ROOT, extra);
+    if (fs.existsSync(p)) scan.add(p);
+  }
+  const refs = [];
+  for (const p of scan) {
+    const text = fs.readFileSync(p, 'utf8');
+    for (const m of text.matchAll(/GAP-(\d+)/g)) refs.push({ id: +m[1], file: rel(p) });
+  }
+  const issues = gapIssues(defIds, refs);
+  for (const msg of issues) fail('DG32', 'docs/known-gaps.md', msg);
+  if (!results.some((r) => r.id === 'DG32' && !r.ok)) {
+    pass('DG32', `${defIds.length} 条 GAP（GAP-1…GAP-${Math.max(...defIds)}）`, `${refs.length} 处引用全部有定义，无重号缺号`);
   }
 }
 

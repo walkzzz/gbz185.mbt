@@ -5,7 +5,7 @@
 > `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
 > 一并适配并登记 GAP-49。
 
-### Added — 文档治理门禁（DG23–DG31）
+### Added — 文档治理门禁（DG23–DG32）
 
 - DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」「最新发布 X」「最新版本 X」必须等于 `metrics.version`。
 - DG24 驳回次数：「N 次初审驳回」的 N 必须等于 `metrics.rejections.total`（相对序数豁免）。
@@ -13,12 +13,15 @@
 - DG26 变异矩阵自洽：`mutation_test.mbtx` 的 `M##` 数量与编号连续性必须与 `metrics.mutation` 一致。
 - DG27 协议包数：根包 + 12 子包的 `moon.pkg` 数必须等于 `metrics.packages`。
 - DG28 证明义务数：`verify/*.mbt` 的 `pub fn` 数与 `proof_ensure` 数必须等于 `metrics.prove.obligations`。
-- DG29 CI 证据：活文档里的 ctions/runs/<id> / CI run <id> / un `<id>` 与 main @ <sha> / 发布证据提交 <sha> 必须等于 metrics.ci（历史证据行加 metrics:history 豁免；日期类声称仍人工）。
+- DG29 CI 证据：活文档里的 `actions/runs/<id>` / `CI run <id>` / `run `<id>`` 与 `main` @ `<sha>` / 发布证据提交 `<sha>` 必须等于 `metrics.ci`（历史证据行加 `metrics:history` 豁免；日期类声称仍人工）。
+- DG30 日期声称：「（YYYY-MM-DD，tag `vX`」的发布日、`YYYY-MM-DD 复核/复测` 的复核日必须等于 `metrics.published_at` / `metrics.date`，且「复核/复测/已发布/已上架」的行不得出现晚于 `metrics.date` 的日期（计划类日期放行）。
+- DG31 发布三件套：`metrics.version == metrics.published`、`tag v{published}` 存在、tag 树内 `moon.mod` 版本一致、tag 在 HEAD 历史内——第一条直接向 git 要证据的门禁（CI checkout 需 `fetch-depth: 0`）。
+- DG32 known-gaps 台账：`GAP-N` 定义行自 1 起连续无重号，活文档与根目录文档里的每个 `GAP-N` 引用都必须有定义（代码注释不在范围内）。
 
 ### Added — L4 数字闭环
 
 - `scripts/render_metrics.mjs`：从 `docs/metrics.json` 渲染 README 四个数字徽章与 `docs/index.html` 的品牌徽章 / 安装命令 / stat-grid 四项；`--check` 接入 CI（DG19 已覆盖），过期即红。
-- 判据夹具 `node scripts/check_docs.mjs --self-check` 扩到 16 条（DG23/DG24/DG26），CI 第一步执行。
+- 判据夹具 `node scripts/check_docs.mjs --self-check` 从 16 条扩到 39 条（DG23/DG24/DG26/DG29/DG30/DG32 的正负例），CI 第一步执行。
 
 ### Changed — 工具链适配（GAP-49）
 
