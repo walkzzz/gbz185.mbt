@@ -10,7 +10,7 @@
 2. **0.15.2 是当前状态**：注册入口生成标准形态身份码，生成即用本栈解析器自检；外部正式码可原样接入；AIP 注册响应换成同一把尺子；前四次的修复原样保留、未回退。
 3. **这一版不是补措辞**：0.15.2 之后的主线又加了 DG23–DG36 共 14 条文档门禁（累计 36 条），把「文档声称与仓库实况不一致」这个反复被驳回的根因变成 CI 里会红的规则——包括版本串、驳回次数、CI run、发布日期、发布三件套、缺口台账编号、不可见控制字符、文档命令行的开关。
 4. **边界照旧登记、不粉饰**：新增 GAP-48（外部码的段由谁给）、GAP-50（用例数分平台），与既有的 GAP 一起写在 `docs/known-gaps.md`。
-5. **任何人都能在十分钟内自行验证**：§6 给了四条命令，期望输出都写在旁边。
+5. **任何人都能在十五分钟内自行验证**：§6 给了可直接照抄的命令与期望输出；干净目录实测 **14 分 47 秒**，其中变异矩阵 857 秒占 96%，逐条耗时见 [coldread-20261224.md](coldread-20261224.md)。
 
 | 项 | 现状 |
 | - | - |
@@ -18,7 +18,7 @@
 | 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.2` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.2`、`build_status=success` |
 | tag | `v0.15.2` = 发布提交 `d000362`（tag 树内 `moon.mod` 亦为 0.15.2，且在 HEAD 历史内） |
 | CI | run `51293754249`（`main` @ `8f96525`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
-| 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG36** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 52 条 |
+| 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG36** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 58 条 |
 
 ## 1. 五次驳回一览
 
@@ -135,8 +135,9 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 ## 6. 复审入口
 
 ```bash
-git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
-moon add walkzzz/gbz185.mbt@0.15.2             # 已发布制品
+git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt   # 不要 --depth 1：DG31 要读 tag
+moon new ../probe --user coldread --name probe && cd ../probe   # 消费模块（--user/--name 必填）
+moon add walkzzz/gbz185.mbt@0.15.2             # 已发布制品，落到 moon.mod
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
 moon test --target native                      # 期望 538/538（CI 口径；Windows 本机 535）
 moon run scripts/mutation_test.mbtx            # 期望 174/174 KILLED

@@ -40,6 +40,7 @@
 | [hardening-20261221-r6.md](hardening-20261221-r6.md) | 0.15.1 第六轮加固：注册序列回滚与耗尽、凭证缺时钟、断言序列饱和、空白声明、空会话/裸群组边界 | 安全加固 / 复验 |
 | [hardening-20261224-r7.md](hardening-20261224-r7.md) | 0.15.2 第七轮加固：Republish 原版本在线判据、证据包空白接受人、挑战与断言缺时钟 | 安全加固 / 复验 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
+| [coldread-20261224.md](coldread-20261224.md) | 冷读复现记录：空目录按回应信 §6 敲一遍的逐步耗时与三个发现 | 复审前 / 答辩 |
 | [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.14.2 口径） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |

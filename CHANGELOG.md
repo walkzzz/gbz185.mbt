@@ -30,6 +30,11 @@
 - DG35 页面项数：`metrics.pages.checks` 必须等于 `check_pages.mjs` 实测（`PASS · N checks`），读不到项数也算失败。
 - DG36 受审材料章节引用：三份材料互指时「`xxx.md` §N」的目标必须是这三份之一、§N 必须在目标标题集合里（`## 3.` / `## 三、` 都认），且同一处点名的 `F-NN`（含区间展开）必须真在目标正文里——回应信重排后申报书那句「F-05~F-12 见 §3」就地悬空，节号还在、内容换了，这是首跑红出来的真实缺陷。
 
+### Added — 冷读复现记录（docs/coldread-20261224.md）
+
+- 空目录按回应信 §6 从零敲一遍（浅克隆 → 建消费模块拉制品 → registry 用例 → 全量 → 变异 → 文档门禁），逐步计时：5.1 s / 8.8 s / 3.9 s（181 例）/ 9.9 s（`Total tests: 535`）/ **857 s**（`killed=172 survived=0 run=174`，baseline 已还原）/ 1.5 s，合计 14 分 47 秒。
+- 三个发现：① §6 的 `moon add` 不能紧跟 `git clone` 直接抄——库仓库自己不需要该依赖，须先 `moon new --user --name` 建消费模块（这两个参数必填，`--lib` 写法会打印用法退出）；② `--depth 1` 克隆会让 DG31 变红（无 tag），门禁报错本身是可操作的，§6 已注明「完整克隆，浅克隆则 `git fetch --tags`」；③ 「十分钟」是低报，已改为「十五分钟」并注明变异矩阵占 96%。
+- 与登记口径对照：CI Linux 538 / 本机 Windows 535（差 3 条 tls_loopback，GAP-50）/ 便携 480 / 变异 174 — 干净机器上可独立复现同一组数，不只靠 CI 绿。
 ### Added — L4 数字闭环
 
 - `scripts/render_metrics.mjs`：从 `docs/metrics.json` 渲染 README 四个数字徽章与 `docs/index.html` 的品牌徽章 / 安装命令 / stat-grid 四项；`--check` 接入 CI（DG19 已覆盖），过期即红。
