@@ -32,6 +32,10 @@
 - 新增 `.gitattributes`：`* text=auto eol=lf`，库内与检出统一 LF；`*.ps1` / `*.bat` / `*.cmd` 保留 CRLF（Windows PowerShell 5.1 容错），图片与 Office 产物标 `binary`。
 - `git add --renormalize .` 一次性抹平历史：实际改动只有 CHANGELOG（CRLF→LF）与新增的 attributes，其余工作树 CRLF 文件的库内内容本就是 LF，零语义变化。两次行尾噪音提交（`2f85309` 修回、DG32 那轮 amend）的根因由此消除。
 
+### Changed — 回应信重写（docs/response-to-committee-202612.md）
+
+- 原结构停在 0.14.0（先讲 AIC 修法，前四次驳回压成一张尾表），三轮增量补丁叠出「只回答了最后一次」的观感。重排为三段：**一页结论（现状五件套表）→ 五次驳回一览（每条都可指到行）→ 逐条证据索引**（声称 → 文件 → 哪条 DG 在盯），AIC 细节下沉为 §2 四小节，前四次驳回各自展开为 §3，七部分落点表与边界（GAP-48 / GAP-50）保留原文，末尾「可直接发送的回复正文」同步为 0.15.2 口径。
+
 ### Changed — 工具链适配（GAP-49）
 
 - 五个句柄类型（`AuthorizedSessions` / `ChallengeBook` / `DescriptionPublisher` / `TokenRegistry` / `ToolRegistry`）改 `pub(all) struct`，字段仍 `priv`：.mbti 只差关键字，契约不放松。

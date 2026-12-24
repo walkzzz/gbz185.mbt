@@ -4,17 +4,35 @@
 
 回应对象：2026-12-11、12-14、12-18（两次）、12-21《未通过报名初审》通知。全文可直接转发。
 
-## 0. 结论
+## 0. 一页结论
 
-1. **2026-12-21 驳回成立。** 0.15.0 的注册入口生成的是示意段码 `1.2.156.185.2.1.{序号}`，而本栈标准形态解析器 `aic_parse` 只接受 `1.2.156.3088.` 前缀；源码注释当时甚至写明「本栈内生成 AIC 使用示意段，不通过本解析」。生成的码自己解析不了，身份码只在名字上接进了注册流程。
-2. **0.15.2 不是补措辞。** 分配路径改为标准形态（`1.2.156.3088.1.{服务方}.{请求方}.{35 进制序号}`），生成后立即用 `aic_parse` 自检，失败关闭并回退已取序号；新增 `register_with_aic`，外部注册服务（ACPs）分配的正式码原样接入，不消耗也不改写本段序号。
-3. **同类缺口一并收口**：AIP 注册响应（`aip/protocol.mbt`）原先只过宽松点分校验，现与注册表侧同一把尺子——标准形态，历史示意段拒收，并新增黑盒用例钉住。
-4. **七部分如何共用这一个码**在 §3 逐条列表：身份码进注册表后，断言/会话（185.3）、发布（185.4）、发现（185.5）、信封与注册响应（185.6）、控制与工具（185.7）读的都是同一条目里的 `aic`。
-5. **本轮实测**：native **534/534**、便携目标（js/wasm/wasm-gc）各 **476/476**、变异 **170/170 KILLED**、核心覆盖 **3164/3176 = 99.6%**、文档门禁 DG1–DG35 全绿；版本号升至 0.15.2（moon.mod）。**0.15.2 已通过 `moon publish` 上架 mooncakes（`latest_version=0.15.2`、`build_status=success`，`Server status: 200 OK`）**，tag `v0.15.2` 指向发布提交 `d000362`，CI run `51293754249` 全绿。
-6. **前四次驳回的修复原样保留**，逐条现状见 §6；新增与收窄的边界登记在 §7，不粉饰。
-7. **一处口径要说明**：native 534 是 Linux/CI 口径；本机 Windows 单独跑是 531，差 3 条来自 `examples/tls_loopback/tls_loopback_test.mbt` 里 `#cfg(not(platform="windows"))` 的握手类用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2）。不是用例缺失——CI 的 ubuntu job 全跑这 3 条。
+1. **五次驳回全部成立，无一辩解。** 每一条都对应本仓库里可以指到行的缺陷，逐条的事实、修法、现状见 §1（一览）与 §2–§3（展开）。
+2. **0.15.2 是当前状态**：注册入口生成标准形态身份码，生成即用本栈解析器自检；外部正式码可原样接入；AIP 注册响应换成同一把尺子；前四次的修复原样保留、未回退。
+3. **这一版不是补措辞**：0.15.2 之后的主线又加了 DG23–DG35 共 13 条文档门禁（累计 35 条），把「文档声称与仓库实况不一致」这个反复被驳回的根因变成 CI 里会红的规则——包括版本串、驳回次数、CI run、发布日期、发布三件套、缺口台账编号、不可见控制字符、文档命令行的开关。
+4. **边界照旧登记、不粉饰**：新增 GAP-48（外部码的段由谁给）、GAP-50（用例数分平台），与既有的 GAP 一起写在 `docs/known-gaps.md`。
+5. **任何人都能在十分钟内自行验证**：§6 给了四条命令，期望输出都写在旁边。
 
-## 1. 事实核对（三处证据，指向同一件事）
+| 项 | 现状 |
+| - | - |
+| 版本 | `moon.mod` = **0.15.2**（`docs/metrics.json` 唯一数字源） |
+| 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.2` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.2`、`build_status=success` |
+| tag | `v0.15.2` = 发布提交 `d000362`（tag 树内 `moon.mod` 亦为 0.15.2，且在 HEAD 历史内） |
+| CI | run `51293754249`（`main` @ `8f96525`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
+| 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG35** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 52 条 |
+
+## 1. 五次驳回一览
+
+| 日期 | 驳回要点 | 当时的缺陷（可指到行） | 修复版本 | 现状证据 |
+| - | - | - | - | - |
+| 2026-12-11 | 凭证验证是占位实现 | `CAIVerifier::verify` 只回布尔，主体身份未参与判定 | 0.13.x | §3 第 1 行；回归用例 + M66/M67 |
+| 2026-12-14 | `"*"` 通配被当作普通串，可越权 | `scope_subset` 单向比较，`"*"` 被跳过 | 0.13.5 | §3 第 2 行；256 组子集对 + 4096 组三元穷举，M68 |
+| 2026-12-18 | 185.4 §7/§8 写成「不做」 | 描述发布被当作非目标，标准条款无落点 | 0.14.0 → 0.15.0 | §3 第 3 行；`publication_test.mbt` 52 例，M104–M118 / M124–M125 |
+| 2026-12-18 | 发布证书被说成发布回执 | 两个概念共用一个结构，无法分别校验 | 0.15.0 | §3 第 4 行；缺证 / 摘要不符 / 签发方不符三条拒绝路径 |
+| 2026-12-21 | 注册生成的 AIC 本栈解析器不接受；外部正式码如何接入未说明 | 生成 `1.2.156.185.2.1.{序号}` 示意段，`aic_parse` 只认 `1.2.156.3088.` 前缀；无外部码入口 | 0.15.2 | §2 全文；`registry_aic_test.mbt` 7 例 + 变异 M159–M162 |
+
+## 2. 12-21 驳回（AIC）：事实核对与两条修法
+
+### 2.1 缺陷事实：三处证据指向同一件事
 
 | 位置 | 0.15.0 原文 | 性质 |
 | - | - | - |
@@ -24,7 +42,7 @@
 
 驳回第 2 句（申报材料未说明外部正式码如何接入）同样成立：0.15.0 只有「自建节点自动分配」一条入口，没有把外部码带进来的 API，也没有说明它如何进入七部分。
 
-## 2. 修法一：分配路径生成标准形态码（GB/Z 185.2 §5.2–5.6）
+### 2.2 修法一：分配路径生成标准形态码（GB/Z 185.2 §5.2–5.6）
 
 - **段结构**：`1.2.156.3088.`（§5.2 固定前缀）+ 版本 1 位（本栈恒 `1`）+ 注册服务方 ≤6 位 + 注册请求方 ≤6 位 + 本体序列号 ≤9 位，可选实例序列号（≤9 位或特定字符 `0`，§5.6c）。
 - **字符集**：每段是「1~Z」共 35 个字符（1-9 与 A-Z，不含 `0`）。十进制序号到 10 就含 `0`，直接照搬只能落进非法段——这正是示意段的成因。故序号写成 **1 起点 35 进制**：第 1 个 `1`、第 10 个 `A`、第 35 个 `Z`、第 36 个 `11`。
@@ -39,7 +57,7 @@
 | 自定义段（服务方 `34C2`、请求方 `478BDF`） | 不适用 | `1.2.156.3088.1.34C2.478BDF.1` | **Some** |
 | 自定义段含 `0` | 不适用 | 拒绝并回退序号 | 失败关闭 |
 
-## 3. 修法二：外部正式身份码如何接入（`register_with_aic`）
+### 2.3 修法二：外部正式身份码如何接入（`register_with_aic`）
 
 ```moonbit
 // 段配置：正式值来自 ACPs 注册服务；本栈不代申请，也不猜
@@ -57,7 +75,7 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 | `register` / `register_with_validity` | 本栈 | 是 | `mint_aic` → `aic_parse` 自检 → `admit`（URN/AIC 唯一 + 凭证） |
 | `register_with_aic` | ACPs 注册服务 | 否 | `aic_parse` 非 `None` → `admit`（同上） |
 
-**这个码在七部分里的位置**（同一份注册表条目，不另造标识）：
+### 2.4 这个码在七部分里的位置（同一份注册表条目，不另造标识）
 
 | 标准部分 | 落点 | 身份码在这里的角色 |
 | - | - | - |
@@ -71,61 +89,70 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 
 **外部码的语义边界**（不代劳）：服务方段、请求方段由接入方按其在 ACPs 的注册信息给出；实例序列号不由本栈分配（§5.6c 的 `0` 与实例段由签发方给）。登记为 **GAP-48**。
 
-## 4. 同类缺口的收口（AIP 注册响应）
+### 2.5 同类缺口的收口（AIP 注册响应）
 
 `aip/protocol.mbt` 的 `handle_register_response` 原先用 `aic_validate`（只要求点分、每段数字/字母），因此外部注册服务回一个历史示意段也能把身份置成 `Active`。0.15.2 改为 `aic_parse`（标准形态），并新增用例：回 `1.2.156.185.2.1.42` 必须 `Registry` 拒绝，且 `aic` 保持空、状态不进入 `Active`；变异 M132 的击杀模式随源码更新。
 
-## 5. 证据
+## 3. 前四次驳回：修法与现状（未回退）
 
-| 项 | 内容 |
-| - | - |
-| `registry/registry_aic_test.mbt`（新增 7 例） | 生成码 == `1.2.156.3088.1.1.1.1` 且各段（版本/服务方/请求方/本体）逐段断言；第 10 个序号 == `…1.1.1.A`；外部附录 C 码原样落表；历史示意段与尾点码拒收；一码不得绑两 URN；外部码不消耗序号（随后自建仍为 `…1.1.1.1`）；自定义段 `34C2`/`478BDF` 生效、非法段 `0` 拒绝且表为空 |
-| `aip/protocol_deep_test.mbt`（新增 1 例） | 注册响应带历史示意段 → `Registry` 拒绝，身份不置 `Active` |
-| 第六轮加固（新增 10 例） | 失败注册回滚序列号与分配区间耗尽短路、AIC 冲突回滚、断言序列饱和拒绝、凭证缺时钟过期拒绝（认证/续期/断言）、控制卡/工具空白字段拒绝、空会话负到期拒绝、裸群组前缀派发拒绝 |
-| 测试 | native **534/534**；js / wasm / wasm-gc 各 **476/476**（差额 58 全为 native-only 包） |
-| 变异 | **170/170 KILLED**；本轮新增 M159（`admit` 唯一性比对反转）、M160（35 进制偏移丢失）、M161（`register_with_aic` 形态守卫移除）、M162（分配路径自检移除）、M163–M170（第六轮硬化八点） |
-| 覆盖率 | 核心 **3164/3176 = 99.6%**（`node scripts/coverage.mjs` 逐包求和；`registry/registry` 283/291 = 97.2%） |
-| 门禁 | `moon check --target all --warn-list +73 --deny-warn` 零警告；`check_pages` 163 项；`check_licensing` 27/27；`check_docs` DG1–DG35 全绿 |
-| 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.2` 已上架（`moon publish`：打包 zip 校验、解包 `moon check`、上传 `200 OK`）；`latest_version=0.15.2`、`build_status=success`；tag `v0.15.2` = 发布提交 `d000362` |
-| CI | run `51293754249`（`main` @ `8f96525`）全绿：四目标 check（含 `--warn-list +73`）、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
-| 制品探针 | 独立模块 `moon add walkzzz/gbz185.mbt@0.15.2` 跑 [artifact-probe.md](artifact-probe.md)：`no warrant: rejected` / `warrant … digest=d213` / `receipt … audit_seq=3` / `change … state=applied live_version=1.0.1` / `after withdraw live: false`，与 0.15.0 探针逐行一致（0.15.2 只增不改） |
-
-## 6. 前四次驳回的处置现状（未回退）
-
-| 驳回 | 修法 | 现状 |
+| 驳回 | 修法 | 现状与回归证据 |
 | - | - | - |
 | 12-11 凭证验证占位 | `CAIVerifier::verify` 返回 `CredentialVerdict?`（主体/签发者/指纹），四入口 `verified_subject` 二次比对 | 回归用例与变异 M66/M67 在门禁内 |
 | 12-14 `"*"` 越权 | `scope_subset` fail-closed（双向显式通配） | 256 组子集对 + 4096 组三元穷举；M68 |
 | 12-18 §7/§8「不做」 | 0.14.0 建态机，0.15.0 补证书、附加信息、变更载荷、生效判据 | `publication_test.mbt` 52 例；M104–M118 / M124–M125 |
 | 12-18 §7 a) 证书 ≠ 回执 | `PublishWarrant` 与 `PublishReceipt` 分开，发布默认持证 | 缺证/摘要不符/签发方不符三条拒绝路径 |
 
-## 7. 主动登记的边界（不掩饰）
+## 4. 逐条证据索引（哪个数字由哪条规则看着）
+
+这张表是给复核用的：左边每一句都是正文里出现过的声称，右边指出它落到哪个文件、被哪条门禁盯着。门禁不是给人看的文档，是 CI 里会红的脚本（`node scripts/check_docs.mjs`）。
+
+| 声称 | 证据来源 | 机器校验 |
+| - | - | - |
+| 版本 0.15.2（文档内所有版本串、`CHANGELOG` 顶部） | `moon.mod` / `docs/metrics.json` | DG10 / DG11 / DG23 |
+| 五次驳回 | `docs/metrics.json` 的 `rejections.dates` | DG24 |
+| 发布日、复核日不是笔误 | `metrics.published_at` / `metrics.date` | DG30 |
+| `tag v0.15.2` 存在、tag 树内版本一致、tag 在 HEAD 历史内 | git | DG31 |
+| CI run `51293754249` 与 `main` @ `8f96525` | `metrics.ci` | DG29 |
+| 测试 native **534/534**（CI 口径）、便携各 **476/476** | `metrics.tests`；CI 日志 | DG2–DG5（口径一致；数本身来自 CI） |
+| 变异 **170/170 KILLED** | `scripts/mutation_test.mbtx` | DG26（点数）；DG2–DG5（文档一致） |
+| 核心覆盖 **3164/3176 = 99.6%** | `metrics.coverage`（`node scripts/coverage.mjs` 逐包求和） | DG2–DG5 |
+| 形式化证明 **29/29** | `verify/*.mbt` 的 `pub fn` 与 `proof_ensure:` | DG28 |
+| 13 个包 | 仓库内 `moon.pkg` 计数 | DG27 |
+| 页面自检 **163 项** | `node scripts/check_pages.mjs` 实测 | DG35 |
+| 缺口编号（GAP-48 / GAP-50 等）都存在、无重号 | `docs/known-gaps.md` | DG32 |
+| 文档里的命令真能跑（开关是脚本认的） | 脚本源码 | DG34 |
+| 文档里没有不可见控制字符 | 全部受管文本文件 | DG33 |
+
+## 5. 主动登记的边界（不掩饰）
 
 - **GAP-48（0.15.2 新增）**：注册标准码的接入边界——服务方段/请求方段由接入方按 ACPs 注册信息给出，本栈不代向注册服务申请、不缓存其分配状态；实例序列号不由本栈分配。链验、主体绑定、唯一性三项能力不受影响；接入正式码只需 `register_with_aic` 或构造时给两个段参数，校验代码不变。
+- **GAP-50（0.15.2 之后新增）**：用例数分平台——CI（Linux）`moon test --target native` 跑 534 条，本机 Windows 跑 531 条，差 3 条为 `examples/tls_loopback` 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2）。文档里的 534 一律指 CI 口径；本地跑出 531 不是缺陷。
 - **GAP-43（0.15.2 收窄）**：0.13.4 登记的三处不可达防御臂中，`register_with_validity` 的 AIC 守卫已换成 `aic_parse` 自检并**可经自定义段到达**（新用例覆盖）；`list_active` / `find_by_capability` 的两处 `None => ()` 仍保留。
 - **GAP-45 / GAP-46 / GAP-47**：发布的传输与时刻调度、六处「宜/可」级条款、表 1 自定义数据类型以字符串承载——性质与处置见 `docs/known-gaps.md`，本轮未改。
 - **GAP-19 / GAP-20 / GAP-16**：整仓 `coverage report -f summary` 的合并冲突（逐包求和替代）、SM2 无常量时间承诺、`verify` 29 条义务已在 CI prove job 全证。
 - **GAP-41 / GAP-42 / GAP-44 / GAP-29**：其余不可达防御臂与变异覆盖边界照旧，7 个插桩点如实计入未覆盖，不造用例凑数。
 
-## 8. 复审入口
+## 6. 复审入口
 
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
 moon add walkzzz/gbz185.mbt@0.15.2             # 已发布制品
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
-moon test --target native                      # 期望 534/534
+moon test --target native                      # 期望 534/534（CI 口径；Windows 本机 531）
 moon run scripts/mutation_test.mbtx            # 期望 170/170 KILLED
 node scripts/check_docs.mjs                    # 期望 DG1–DG35 全绿
 ```
 
 想只看本轮改动：`registry/registry.mbt` 的 `aic_serial_arc` / `mint_aic` / `admit` / `register_with_aic` / `register_with_validity`（自检与回退），`identity/identity.mbt` 的 `aic_parse`，`aip/protocol.mbt` 的 `handle_register_response`。
 
-## 9. 可直接发送的回复正文（复制即用）
+## 7. 可直接发送的回复正文（复制即用）
 
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
 
-12-21 的驳回意见成立：注册入口固定生成 1.2.156.185.2.1.{序号} 这种示意段码，而本栈的标准形态解析器 aic_parse 只认 1.2.156.3088. 前缀，源码注释当时还写着"本栈生成示意段、不通过本解析"。等于身份码只在名字上接进了注册流程。0.15.2 从两条路改：
+五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.2、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 51293754249（main @ 8f96525）全绿，文档门禁 DG1–DG35 全绿。
+
+最新一次（12-21）的驳回意见成立：注册入口固定生成 1.2.156.185.2.1.{序号} 这种示意段码，而本栈的标准形态解析器 aic_parse 只认 1.2.156.3088. 前缀，源码注释当时还写着"本栈生成示意段、不通过本解析"。等于身份码只在名字上接进了注册流程。0.15.2 从两条路改：
 
 一、分配路径改成标准形态
 结构 1.2.156.3088. + 版本(1位) + 服务方(≤6) + 请求方(≤6) + 本体序列(≤9)，每段字符集是 1~Z（1-9 与 A-Z，不含 0）。十进制序号到 10 必含 0，所以序号改写成 1 起点 35 进制：第 10 个是 A、第 35 个是 Z、第 36 个是 11。生成后立即用 aic_parse 自检，不通过就退回序号并抛 InvalidAic。首个注册现在是 1.2.156.3088.1.1.1.1，本栈自己解析得开。
@@ -140,18 +167,19 @@ admit：URN 唯一 → 容量 → AIC 唯一（同一码绑第二个 URN 直接�
 AIP 注册响应 aip/protocol.mbt 原先只过宽松点分校验，现在也用 aic_parse；回历史示意段会被拒，身份不会进 Active。
 
 五、七部分怎么共用这个码
-185.2 定形态（identity.aic_parse）、185.3 注册与断言（条目 aic 进断言规范串的 aic= 行）、185.4 发布按 URN 定位、185.5 发现随节点返回 aic、185.6 注册响应严格校验后才 Active、185.7 会话与工具用 aic_of(urn) 反查。外部码的段由接入方给、实例段不由本栈分配，这条边界登记为 GAP-48，写在 docs/known-gaps.md。
+185.2 定形态（identity.aic_parse）、185.3 注册与断言（条目 aic 进断言规范串的 aic= 行）、185.4 发布按 URN 定位、185.5 发现随节点返回 aic、185.6 注册响应严格校验后才 Active、185.7 会话与工具用 aic_of(urn) 反查。外部码的段由接入方给、实例段不由本栈分配，这条边界登记为 GAP-48。
 
-证据（0.15.2 本机实跑）：
+证据（0.15.2 实跑）：
   registry/registry_aic_test.mbt 7 例（生成码逐段断言、35 进制边界、外部码原样接入、示意段拒收、一码一主体、外部码不占序号、自定义段与非法段）
   aip/protocol_deep_test.mbt 新增 1 例（注册响应拒收历史示意段）
   native 534/534（Linux/CI 口径）；js/wasm/wasm-gc 各 476/476
-  本机 Windows 单跑为 531，差 3 条是 tls_loopback 里 #cfg(not(platform="windows")) 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2），CI 的 ubuntu job 全跑
-  变异 170/170 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖第六轮硬化边界）
+  本机 Windows 单跑为 531，差 3 条是 tls_loopback 里 #cfg(not(platform="windows")) 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2、GAP-50），CI 的 ubuntu job 全跑
+  变异 170/170 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖硬化边界）
   核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG35 全绿
-  tag v0.15.2 指向发布提交 d000362；0.15.2 制品已由 moon publish 上架 mooncakes（latest_version=0.15.2、build_status=success）
-  CI run 51293754249（main @ 8f96525）全绿
+
 前四次驳回的修复原样保留：凭证验证返回身份结论（12-11）、通配 fail-closed（12-14）、185.4 §7/§8 态机与发布证书（12-18 两次）。
+
+0.15.2 之后我又把「文档说的和仓库实际不一致」这类问题做成了 CI 规则：版本串、驳回次数、CI run 与 head、发布日期、发布三件套、缺口台账编号、文档命令行的开关，全都由脚本比对，写错就红。
 
 若仍有不满足之处，请指出具体条款号，我按条整改并在同一仓库留痕，谢谢。
 ```
