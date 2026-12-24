@@ -38,9 +38,9 @@ jobs:
         run: node scripts/check_licensing.mjs
       - name: Metrics render freshness（L4：docs/metrics.json → README 徽章 / 落地页统计）
         run: node scripts/render_metrics.mjs --check
-      - name: Docs gate fixtures (DG23 / DG24 / DG26 / DG29 / DG30 / DG32 / DG33 / DG34 判据的负例夹具，49 条，规则自己也要被测)
+      - name: Docs gate fixtures (DG23 / DG24 / DG26 / DG29 / DG30 / DG32 / DG33 / DG34 / DG35 判据的负例夹具，52 条，规则自己也要被测)
         run: node scripts/check_docs.mjs --self-check
-      - name: Docs governance gate (DG1–DG34 — numbers / links / status / index / version / paths / counts)
+      - name: Docs governance gate (DG1–DG35 — numbers / links / status / index / version / paths / counts)
         run: node scripts/check_docs.mjs
       - name: License banner present in shipped assets
         run: node scripts/license_banner.mjs --check docs/playground.js

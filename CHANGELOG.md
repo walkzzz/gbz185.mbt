@@ -5,7 +5,7 @@
 > `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
 > 一并适配并登记 GAP-49。
 
-### Added — 文档治理门禁（DG23–DG34）
+### Added — 文档治理门禁（DG23–DG35）
 
 - DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」「最新发布 X」「最新版本 X」必须等于 `metrics.version`。
 - DG24 驳回次数：「N 次初审驳回」的 N 必须等于 `metrics.rejections.total`（相对序数豁免）。
@@ -19,11 +19,13 @@
 - DG32 known-gaps 台账：`GAP-N` 定义行自 1 起连续无重号，活文档与根目录文档里的每个 `GAP-N` 引用都必须有定义（代码注释不在范围内）。
 - DG33 控制字符：受版本管理的文本文件只允许 `\t` `\n` `\r`，出现 BEL / ESC / DEL 直接报文件与行号（含 NUL 的按二进制跳过）。
 - DG34 文档命令行：文档里每个 `node scripts/…` 命令的 `--flag` 必须是该脚本源码真认的（剥掉注释后按词边界比对；一行多命令按字符位置归因）。
+- DG35 页面项数：`metrics.pages.checks` 必须等于 `check_pages.mjs` 实测（`PASS · N checks`），读不到项数也算失败。
 
 ### Added — L4 数字闭环
 
 - `scripts/render_metrics.mjs`：从 `docs/metrics.json` 渲染 README 四个数字徽章与 `docs/index.html` 的品牌徽章 / 安装命令 / stat-grid 四项；`--check` 接入 CI（DG19 已覆盖），过期即红。
-- 判据夹具 `node scripts/check_docs.mjs --self-check` 从 16 条扩到 49 条（DG23/DG24/DG26/DG29/DG30/DG32/DG33/DG34 的正负例），CI 第一步执行。
+- 判据夹具 `node scripts/check_docs.mjs --self-check` 从 16 条扩到 52 条（DG23/DG24/DG26/DG29/DG30/DG32/DG33/DG34/DG35 的正负例），CI 第一步执行。
+- `scripts/collect_metrics.mjs`：把 `metrics.json` 里可静态复算的三个字段（`pages.checks` / `packages` / `mutation.total`）从仓库实况回填，`--check` 只比对不写；刻意**不写 tests**——本机 Windows 531 vs CI Linux 534（GAP-50）。
 
 ### Changed — 行尾统一（0.15.2 之后主线）
 

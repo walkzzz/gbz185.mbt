@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG34）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG35）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -466,6 +466,14 @@ function commandFlagIssues(commands, scriptTextOf) {
   return [...out];
 }
 
+/* ---------- DG35 判据：metrics.pages.checks 必须等于 check_pages.mjs 的实测项数 ---------- */
+function pagesCountIssue(stdout, claimed) {
+  const m = String(stdout).match(/PASS · (\d+) checks/);
+  if (!m) return '读不到 check_pages.mjs 的实测项数（输出格式变了？）';
+  const actual = Number(m[1]);
+  return actual === claimed ? null : `实测 ${actual} 项，metrics.pages.checks=${claimed}`;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -603,6 +611,19 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  cmd  ${JSON.stringify(cmds.map((c) => c.text))}  issues=${n} expect=${expect}`);
     }
   }
+  // DG35 判据的夹具：一致 / 项数不符 / 输出没有可读项数
+  const pagesCases = [
+    ['=== pages check: PASS · 163 checks ===', 163, 0],
+    ['=== pages check: PASS · 164 checks ===', 163, 1],
+    ['=== pages check: green ===', 163, 1],
+  ];
+  for (const [out, claimed, expect] of pagesCases) {
+    const n = pagesCountIssue(out, claimed) ? 1 : 0;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  pages  ${JSON.stringify(out)} claimed=${claimed}  issues=${n} expect=${expect}`);
+    }
+  }
   const total =
     cases.length +
     matrixCases.length +
@@ -611,6 +632,7 @@ if (process.argv.includes('--self-check')) {
     gapCases.length +
     ctrlCases.length +
     cmdCases.length +
+    pagesCases.length +
     1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
@@ -956,6 +978,30 @@ if (process.argv.includes('--self-check')) {
   }
   if (!results.some((r) => r.id === 'DG34' && !r.ok)) {
     pass('DG34', `${commands.length} 条文档命令行`, '脚本存在、flag 都是脚本真认的');
+  }
+}
+
+/* ---------- DG35 metrics 的页面项数必须等于实测 ---------- */
+{
+  // 来由：metrics.pages.checks 是手抄的。check_pages 新增一条断言（163 → 164）后，
+  // 除了重跑没人知道；DG20/DG22 只校验文档之间一致，不校验这个数字本身从哪来。
+  // 判据见 pagesCountIssue()；`scripts/collect_metrics.mjs` 是它的回填工具。
+  let out = '';
+  try {
+    out = String(execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'check_pages.mjs')], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }));
+  } catch (e) {
+    out = String(e.stdout || '') + String(e.stderr || '');
+  }
+  const issue = pagesCountIssue(out, METRICS.pages.checks);
+  if (issue) {
+    fail('DG35', 'docs/metrics.json', issue);
+  } else {
+    pass('DG35', `pages.checks=${METRICS.pages.checks}`, '与 check_pages.mjs 实测一致');
   }
 }
 
