@@ -23,6 +23,11 @@
 - `scripts/render_metrics.mjs`：从 `docs/metrics.json` 渲染 README 四个数字徽章与 `docs/index.html` 的品牌徽章 / 安装命令 / stat-grid 四项；`--check` 接入 CI（DG19 已覆盖），过期即红。
 - 判据夹具 `node scripts/check_docs.mjs --self-check` 从 16 条扩到 39 条（DG23/DG24/DG26/DG29/DG30/DG32 的正负例），CI 第一步执行。
 
+### Changed — 行尾统一（0.15.2 之后主线）
+
+- 新增 `.gitattributes`：`* text=auto eol=lf`，库内与检出统一 LF；`*.ps1` / `*.bat` / `*.cmd` 保留 CRLF（Windows PowerShell 5.1 容错），图片与 Office 产物标 `binary`。
+- `git add --renormalize .` 一次性抹平历史：实际改动只有 CHANGELOG（CRLF→LF）与新增的 attributes，其余工作树 CRLF 文件的库内内容本就是 LF，零语义变化。两次行尾噪音提交（`2f85309` 修回、DG32 那轮 amend）的根因由此消除。
+
 ### Changed — 工具链适配（GAP-49）
 
 - 五个句柄类型（`AuthorizedSessions` / `ChallengeBook` / `DescriptionPublisher` / `TokenRegistry` / `ToolRegistry`）改 `pub(all) struct`，字段仍 `priv`：.mbti 只差关键字，契约不放松。
