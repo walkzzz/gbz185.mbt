@@ -113,9 +113,9 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 | 发布日、复核日不是笔误 | `metrics.published_at` / `metrics.date` | DG30 |
 | `tag v0.15.2` 存在、tag 树内版本一致、tag 在 HEAD 历史内 | git | DG31 |
 | CI run `51293754249` 与 `main` @ `8f96525` | `metrics.ci` | DG29 |
-| 测试 native **534/534**（CI 口径）、便携各 **476/476** | `metrics.tests`；CI 日志 | DG2–DG5（口径一致；数本身来自 CI） |
-| 变异 **170/170 KILLED** | `scripts/mutation_test.mbtx` | DG26（点数）；DG2–DG5（文档一致） |
-| 核心覆盖 **3164/3176 = 99.6%** | `metrics.coverage`（`node scripts/coverage.mjs` 逐包求和） | DG2–DG5 |
+| 测试 native **538/538**（CI 口径）、便携各 **480/480** | `metrics.tests`；CI 日志 | DG2–DG5（口径一致；数本身来自 CI） |
+| 变异 **174/174 KILLED** | `scripts/mutation_test.mbtx` | DG26（点数）；DG2–DG5（文档一致） |
+| 核心覆盖 **3168/3180 = 99.6%** | `metrics.coverage`（`node scripts/coverage.mjs` 逐包求和） | DG2–DG5 |
 | 形式化证明 **29/29** | `verify/*.mbt` 的 `pub fn` 与 `proof_ensure:` | DG28 |
 | 13 个包 | 仓库内 `moon.pkg` 计数 | DG27 |
 | 页面自检 **163 项** | `node scripts/check_pages.mjs` 实测 | DG35 |
@@ -126,7 +126,7 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 ## 5. 主动登记的边界（不掩饰）
 
 - **GAP-48（0.15.2 新增）**：注册标准码的接入边界——服务方段/请求方段由接入方按 ACPs 注册信息给出，本栈不代向注册服务申请、不缓存其分配状态；实例序列号不由本栈分配。链验、主体绑定、唯一性三项能力不受影响；接入正式码只需 `register_with_aic` 或构造时给两个段参数，校验代码不变。
-- **GAP-50（0.15.2 之后新增）**：用例数分平台——CI（Linux）`moon test --target native` 跑 534 条，本机 Windows 跑 531 条，差 3 条为 `examples/tls_loopback` 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2）。文档里的 534 一律指 CI 口径；本地跑出 531 不是缺陷。
+- **GAP-50（0.15.2 之后新增）**：用例数分平台——CI（Linux）`moon test --target native` 跑 538 条，本机 Windows 跑 531 条，差 3 条为 `examples/tls_loopback` 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2）。文档里的 538 一律指 CI 口径；本地跑出 531 不是缺陷。
 - **GAP-43（0.15.2 收窄）**：0.13.4 登记的三处不可达防御臂中，`register_with_validity` 的 AIC 守卫已换成 `aic_parse` 自检并**可经自定义段到达**（新用例覆盖）；`list_active` / `find_by_capability` 的两处 `None => ()` 仍保留。
 - **GAP-45 / GAP-46 / GAP-47**：发布的传输与时刻调度、六处「宜/可」级条款、表 1 自定义数据类型以字符串承载——性质与处置见 `docs/known-gaps.md`，本轮未改。
 - **GAP-19 / GAP-20 / GAP-16**：整仓 `coverage report -f summary` 的合并冲突（逐包求和替代）、SM2 无常量时间承诺、`verify` 29 条义务已在 CI prove job 全证。
@@ -138,8 +138,8 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt
 moon add walkzzz/gbz185.mbt@0.15.2             # 已发布制品
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
-moon test --target native                      # 期望 534/534（CI 口径；Windows 本机 531）
-moon run scripts/mutation_test.mbtx            # 期望 170/170 KILLED
+moon test --target native                      # 期望 538/538（CI 口径；Windows 本机 535）
+moon run scripts/mutation_test.mbtx            # 期望 174/174 KILLED
 node scripts/check_docs.mjs                    # 期望 DG1–DG36 全绿
 ```
 
@@ -172,10 +172,10 @@ AIP 注册响应 aip/protocol.mbt 原先只过宽松点分校验，现在也用 
 证据（0.15.2 实跑）：
   registry/registry_aic_test.mbt 7 例（生成码逐段断言、35 进制边界、外部码原样接入、示意段拒收、一码一主体、外部码不占序号、自定义段与非法段）
   aip/protocol_deep_test.mbt 新增 1 例（注册响应拒收历史示意段）
-  native 534/534（Linux/CI 口径）；js/wasm/wasm-gc 各 476/476
-  本机 Windows 单跑为 531，差 3 条是 tls_loopback 里 #cfg(not(platform="windows")) 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2、GAP-50），CI 的 ubuntu job 全跑
-  变异 170/170 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖硬化边界）
-  核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG36 全绿
+  native 538/538（Linux/CI 口径）；js/wasm/wasm-gc 各 480/480
+  本机 Windows 单跑为 535，差 3 条是 tls_loopback 里 #cfg(not(platform="windows")) 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2、GAP-50），CI 的 ubuntu job 全跑
+  变异 174/174 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖硬化边界）
+  核心覆盖 3168/3180 = 99.6%；moon check 四目标零警告；DG1–DG36 全绿
 
 前四次驳回的修复原样保留：凭证验证返回身份结论（12-11）、通配 fail-closed（12-14）、185.4 §7/§8 态机与发布证书（12-18 两次）。
 

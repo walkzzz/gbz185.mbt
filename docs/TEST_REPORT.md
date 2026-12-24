@@ -102,9 +102,9 @@
 | 0.15.0 第五轮加固（挑战非正 TTL、空会话授权、审计链快照、路由/委托空标识） | `registry/challenge_test.mbt` / `aip/auth_test.mbt` / `aip/route_test.mbt` / `registry/audit_test.mbt` / `registry/delegation_accessor_test.mbt` 增补与 `registry/audit_wbtest.mbt` 迁移 | 5 |
 | 0.15.1 标准身份码接线（分配路径生成标准形态并可自检、外部正式码原样接入不占序号、一码不得绑两主体、自定义段非法值失败关闭、注册响应拒收历史示意段） | `registry/registry_aic_test.mbt` 新增 + `aip/protocol_deep_test.mbt` 增补 | 8 |
 | 0.15.1 第六轮加固（失败注册回滚序列号、分配区间耗尽短路、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期拒绝、控制卡/工具描述空白字段、空会话负到期、裸群组前缀派发拒绝） | `registry/registry_clock_test.mbt` 新增 + `registry/registry_wbtest.mbt` / `control/control_test.mbt` / `tooling/tooling_errors_test.mbt` / `aip/auth_test.mbt` / `aip/protocol_deep_test.mbt` 增补 | 10 |
-**合计（native，实测）** | | **534 / 534 全绿**（2026-12-21） |
+**合计（native，实测）** | | **538 / 538 全绿**（2026-12-24） |
 
-js / wasm / wasm-gc：各 **476 / 476**（差额 58，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
+js / wasm / wasm-gc：各 **480 / 480**（差额 58，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`）。
 
 注：矩阵行为文件维度累计口径（同一文件多次增补只计一次文件），合计行为 `moon test` 实测口径。
 
@@ -191,7 +191,7 @@ moon coverage report -f full_summary
 
 0.7.3 的 CI 侧证据：run `48507707205`（`f25e581`，含夹具竞态修复）与 run `48508914427`（`f81d440`，文档收尾）均 **11/11 success**，`moon coverage analyze` 同口径通过；修复后 11 个 job 全部 ≤0.9 min 完成，此前的挂起（run `48502627625`）已定位为并行用例共用 PEM 的竞态（GAP-27）。 <!-- metrics:history 0.7.3 -->
 
-## 3. 变异测试（170 点，全部 KILLED）
+## 3. 变异测试（174 点，全部 KILLED）
 
 | ID | 变异 | 文件 | 结果 |
 | --- | --- | --- | --- |
@@ -365,9 +365,13 @@ moon coverage report -f full_summary
 | M168 | 工具描述符空白字符判据丢失（空格算必填字段） | tooling/tooling | KILLED |
 | M169 | 负会话到期被当作授权记录写入 | aip/auth | KILLED |
 | M170 | 裸群组前缀被当作派发目标 | aip/protocol | KILLED |
+| M171 | Republish 生效判据不比对在线版本（新版本上线后旧版本重发布仍放行） | registry/publication | KILLED |
+| M172 | 证据包残余风险/接受人用非空串判定（纯空白算已接受） | control/evidence | KILLED |
+| M173 | 挑战缺时钟守卫移除（`now=0` 当作尚未到期） | registry/challenge | KILLED |
+| M174 | `is_expired` 缺时钟守卫移除（`now=0` 断言判未过期） | registry/assertion | KILLED |
 **结果：killed=85 / survived=0（击杀率 100%）**；基线恢复后 377/377 绿（2026-12-15；M83–M85 为 0.9.2 新增的「时钟缺省」守卫，M73–M82 为 0.9.1 新增，M71/M72 为 0.9.0 新增，M68–M70 为 0.8.2 新增，M42/M66 由补的用例转杀，M21/M63 的 NOT-APPLIED 已修）。 <!-- metrics:history 0.9.2 -->
 
-**结果（0.15.1 现行）：killed=170 / survived=0 / NOT-APPLIED=0（击杀率 100%）**；基线恢复后 534/534 绿（2026-12-21；0.15.1 第六轮加固新增 M163–M170：失败注册回滚序号与区间耗尽预检、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白判据、空会话负到期与裸群组前缀；本轮同时按源码现状同步既有模式 M30/M38/M40/M141/M142/M152；0.15.1 新增 M159–M162：唯一性比对反转、35 进制偏移丢失、两条标准形态守卫；M151–M158 为第五轮加固新增的挑战非正 TTL / 空会话授权 / 审计链快照 / 路由与委托空标识守卫，M136–M150 为第四轮测试系统加固新增的快照隔离 / 会话空标识 / MCP 空 server / 证据包空值去重 / 预算数值饱和守卫，M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
+**结果（0.15.2 现行）：killed=174 / survived=0 / NOT-APPLIED=0（击杀率 100%）**；基线恢复后 538/538 绿（2026-12-24；0.15.2 第七轮加固新增 M171–M174：Republish 不比对在线版本、证据残余风险空白放行、挑战缺时钟放行、`is_expired` 缺时钟放行；0.15.1 第六轮加固新增 M163–M170：失败注册回滚序号与区间耗尽预检、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白判据、空会话负到期与裸群组前缀；本轮同时按源码现状同步既有模式 M30/M38/M40/M141/M142/M152；0.15.1 新增 M159–M162：唯一性比对反转、35 进制偏移丢失、两条标准形态守卫；M151–M158 为第五轮加固新增的挑战非正 TTL / 空会话授权 / 审计链快照 / 路由与委托空标识守卫，M136–M150 为第四轮测试系统加固新增的快照隔离 / 会话空标识 / MCP 空 server / 证据包空值去重 / 预算数值饱和守卫，M132–M135 为第三轮加固新增的注册响应 AIC 校验 / 接收空发送者 / MQ 队列表容量与扇出预检守卫，M127–M131 为第二轮加固新增的安全整数域 / 空种子 / AIP 容量与空 URN 守卫，M119–M126 为 0.15.0 加固新增的规范串转义 / wire 三分型 / Int32 范围 / 证书键 / 挑战熵下限守卫，M113–M118 为 0.15.0 新增的发布证书 / 已注册摘要 / 变更载荷 / 生效判据守卫，M104–M112 为 0.14.0 新增的描述发布/变更态机与规范串守卫，M101–M103 为 0.13.0 新增的 SM2 随机源守卫，M86–M90 为 0.9.4 新增的拒绝臂/截尾检测守卫）。
 
 0.8.2 同时修复了变异器自身：core 新版 `String::split` 返回 `Iter[StringView]`，`.length()` 会消费迭代器使替换结果为空串，编译失败被误判成 KILLED（假绿）；现改为先 `to_array()`、按 CRLF 归一化模式串，并对「替换后空文件」判 HARNESS-ERROR。M21/M63 因此从长期 NOT-APPLIED 转为真实执行。
 

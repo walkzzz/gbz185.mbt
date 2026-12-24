@@ -46,7 +46,7 @@
 
 **证据**：`registry/registry_aic_test.mbt` **7 例**（生成码逐段断言、35 进制边界、外部码原样接入、示意段/尾点拒收、一码一主体、外部码不占序号、自定义段与非法段失败关闭）+ `aip/protocol_deep_test.mbt` **1 例**；第六轮加固再补 10 例（序列号回滚与耗尽短路、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白字段、空会话负到期、裸群组前缀派发）；变异 **M159–M162**（唯一性比对反转、35 进制偏移丢失、两条形态守卫移除）全部 KILLED；`identity/identity.mbt` 原注释与 `registry_test.mbt` 两处旧示意码断言同步改写。
 
-**发布**：0.15.2（tag `v0.15.2` = 发布提交 `d000362`；已通过 `moon publish` 上架 mooncakes，`latest_version=0.15.2` / `build_status=success`）；native **534/534**、便携目标 **476/476**、变异 **170/170 KILLED**、文档门禁 DG1–DG36 全绿。边界登记 **GAP-48**（服务方/请求方段与实例段由接入方给，本栈不代向 ACPs 申请）。
+**发布**：0.15.2（tag `v0.15.2` = 发布提交 `d000362`；已通过 `moon publish` 上架 mooncakes，`latest_version=0.15.2` / `build_status=success`）；native **538/538**、便携目标 **480/480**、变异 **174/174 KILLED**、文档门禁 DG1–DG36 全绿。边界登记 **GAP-48**（服务方/请求方段与实例段由接入方给，本栈不代向 ACPs 申请）。
 
 ### 上一条：2026-12-18 初审驳回（0.14.0 建态机 → 0.15.0 按原文补齐 §7 证书与 §8 载荷）
 
@@ -72,7 +72,7 @@
 - **§8 a) 变更申请载荷**：`request_change` 增必填 `registered_info`（空白 `RegistrationInfoRequired`）与可选 `publish_request`；
 - **§8 d) 变更生效**：`apply_change` 要求 `Modify` 的 live 版本真换掉、`Republish` 的 live 版本仍在线，否则 `ChangeNotEffective` 停在 `Approved`。
 
-**证据**：`registry/publication_test.mbt` **52 例**（0.14.0 的 34 例 + 0.15.0 新增 16 例 + 加固 2 例：证书键碰撞、Int32 越界）+ `capability/canonical_test.mbt` 4 例；变异 **M104–M118 / M124–M125** 全部 KILLED；`registry/publication.mbt` 覆盖 **464/464 = 100.0%**；边界登记 GAP-45（传输 / 时刻调度 / 发布授权 / 摘要算法属于编排，`PublishReceipt` 与 `PublishWarrant` 都不是第三方时间戳）与 GAP-47（表 1 自定义数据类型以字符串承载）。
+**证据**：`registry/publication_test.mbt` **52 例**（0.14.0 的 34 例 + 0.15.0 新增 16 例 + 加固 2 例：证书键碰撞、Int32 越界）+ `capability/canonical_test.mbt` 4 例；变异 **M104–M118 / M124–M125** 全部 KILLED；`registry/publication.mbt` 覆盖 **465/465 = 100.0%**；边界登记 GAP-45（传输 / 时刻调度 / 发布授权 / 摘要算法属于编排，`PublishReceipt` 与 `PublishWarrant` 都不是第三方时间戳）与 GAP-47（表 1 自定义数据类型以字符串承载）。
 
 **发布**：0.15.0（tag `v0.15.0`，mooncakes `@0.15.0`）；native **519/519**、便携目标 **461/461**、变异 **158/158 KILLED**、核心覆盖 **3111/3118 = 99.8%**、文档门禁 DG1–DG35（22 条）全绿。 <!-- metrics:history 0.15.0 -->
 ### 上一条：2026-12-14 初审驳回（0.8.2 修复 → 0.8.3 同步文档 → 0.9.0 委托链密钥绑定 → 0.9.1 变异扩容 → 0.9.2 时钟缺省守卫 → 0.9.3 CI `+73` 注解修正 → 0.9.4 拒绝臂补测 → 0.9.5–0.10.0 文档门禁扩容（DG10–DG19））
@@ -83,7 +83,7 @@
 
 **修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `test-audit-20261214.md` §11。
 
-**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0、SM 边界用例补齐版 0.13.1、工具报文可选字段边界版 0.13.2、安装指令门禁与打包卫生版 0.13.3（tag `v0.13.4`；mooncakes 上架版本 0.15.2、发布字段 `build_status=success`，`latest_version=0.15.2`）；native **534/534**、变异 **170/170 KILLED**、核心覆盖 **3164/3176 = 99.6%**、CI 10 项门禁全绿；0.13.6 为 `ff5bdc0` → #141 success，代码提交 `6b0c826` → #129 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
+**发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0、SM 边界用例补齐版 0.13.1、工具报文可选字段边界版 0.13.2、安装指令门禁与打包卫生版 0.13.3（tag `v0.13.4`；mooncakes 上架版本 0.15.2、发布字段 `build_status=success`，`latest_version=0.15.2`）；native **538/538**、变异 **174/174 KILLED**、核心覆盖 **3168/3180 = 99.6%**、CI 10 项门禁全绿；0.13.6 为 `ff5bdc0` → #141 success，代码提交 `6b0c826` → #129 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
 
 ### 上一轮：2026-12-11 初审驳回（0.8.1 已关闭）
 
@@ -267,9 +267,9 @@ Authorized session: true / Replay rejected: true / Tampered claims rejected: tru
 | 门禁     | 结果                                                                                     | 命令                                    |
 | ------ | -------------------------------------------------------------------------------------- | ------------------------------------- |
 | 四目标零警告 | 通过                                                                                     | `moon check --target all --warn-list +73 --deny-warn` |
-| 测试     | native **534/534**；js/wasm/wasm-gc 各 **476/476**（差 58，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`） | `moon test --target <t>`              |
-| 覆盖率    | 核心包 **3164/3176 = 99.6%**（逐包报告求和，2026-12-21，534 例插桩；新增 `registry/publication.mbt` 未覆盖行 0）；`registry/assertion.mbt` **146/146（100.0%）**。整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数 | `moon coverage report -f full_summary <trace 列表>` |
-| 变异矩阵   | **170/170 KILLED**（170 个变异点覆盖 wire/identity/aip/registry/capability/discovery/tooling/control/sm 九类判定；0.15.2 第六轮加固含失败注册回滚序号与区间耗尽预检、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白判据、空会话负到期、裸群组前缀派发 M163–M170；0.15.0 第五轮加固含挑战非正 TTL、空会话授权、审计链快照、路由/委托空标识 M151–M158；0.15.0 第四轮测试系统加固含快照隔离、会话空标识、MCP 空 server、证据包空值/重复项、预算数值饱和与变异器源文件守卫 M136–M150；0.15.0 第三轮加固含注册响应 AIC 校验、接收空发送者 URN、MQ 队列表容量与扇出原子预检 M132–M135；0.8.2 起含通配越权 M68、剥证续期 M69、自封根 M70；0.9.0 含缺钥降级 M71、每跳绑定塌缩 M72；0.9.1 含 wire 严格性、会话授权门禁与工具表约束 M73–M82；0.14.0 含描述发布态机与变更流程 M104–M112；0.15.0 含发布证书、已注册摘要、变更载荷与生效判据守卫 M113–M118；加固轮含规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限 M119–M126） | `moon run scripts/mutation_test.mbtx` |
+| 测试     | native **538/538**；js/wasm/wasm-gc 各 **480/480**（差 58，全部来自 native-only 包：`transport_async`、`sm`、`signer` 与 `examples/*`） | `moon test --target <t>`              |
+| 覆盖率    | 核心包 **3168/3180 = 99.6%**（逐包报告求和，2026-12-24，538 例插桩；新增 `registry/publication.mbt` 未覆盖行 0）；`registry/assertion.mbt` **147/147（100.0%）**。整仓 `-f summary` 仍被 GAP-19 的 `conflicting trace metadata` 阻塞，故不报整仓数 | `moon coverage report -f full_summary <trace 列表>` |
+| 变异矩阵   | **174/174 KILLED**（174 个变异点覆盖 wire/identity/aip/registry/capability/discovery/tooling/control/sm 九类判定；0.15.2 第六轮加固含失败注册回滚序号与区间耗尽预检、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白判据、空会话负到期、裸群组前缀派发 M163–M170；0.15.0 第五轮加固含挑战非正 TTL、空会话授权、审计链快照、路由/委托空标识 M151–M158；0.15.0 第四轮测试系统加固含快照隔离、会话空标识、MCP 空 server、证据包空值/重复项、预算数值饱和与变异器源文件守卫 M136–M150；0.15.0 第三轮加固含注册响应 AIC 校验、接收空发送者 URN、MQ 队列表容量与扇出原子预检 M132–M135；0.8.2 起含通配越权 M68、剥证续期 M69、自封根 M70；0.9.0 含缺钥降级 M71、每跳绑定塌缩 M72；0.9.1 含 wire 严格性、会话授权门禁与工具表约束 M73–M82；0.14.0 含描述发布态机与变更流程 M104–M112；0.15.0 含发布证书、已注册摘要、变更载荷与生效判据守卫 M113–M118；加固轮含规范串转义、wire 三分型、Int32 范围、证书键与挑战熵下限 M119–M126） | `moon run scripts/mutation_test.mbtx` |
 | 形式化验证  | `verify/` 29 个函数 / 29 条义务，**全部**已机器证明（`29 goals proved` / `1 of 1 packages proved`，run 48768279906） | `moon prove`                          |
 | 页面门禁   | **163 项 PASS**（结构 / 窄屏 / 钩子 / 12 导出 / AIP・URN・MCP 语义 / 产物许可头）                          | `node scripts/check_pages.mjs`        |
 | 许可与分发  | **27 条判据 PASS**                                                                        | `node scripts/check_licensing.mjs`    |

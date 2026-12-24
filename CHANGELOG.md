@@ -5,6 +5,14 @@
 > `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
 > 一并适配并登记 GAP-49。
 
+### Changed — 第七轮加固（0.15.2 之后主线）
+
+- R7-1 `DescriptionPublisher::apply_change(Republish)` 判据改为「在线版本 == `base_version`」（原先只查 live 槽位非空，新版本上线后旧版本的 Republish 仍被判生效）。
+- R7-2 `EvidencePack::residual_risk_accepted` 改 `evidence_blank` 口径，纯空白残余风险/接受人不再算已被接受（与 `missing()` 同口径）。
+- R7-3 `ChallengeBook::consume` 缺时钟（`now <= 0`）按过期拒绝并回收条目（与凭证/会话/断言缺时钟守卫同向）。
+- R7-4 `AuthAssertion::is_expired` 缺时钟不放行带到期时刻的断言，与 `check_assertion` 同向。
+- 证据：新增 4 例回归测试与 M171–M174（**174/174 KILLED**）；native **538/538**（便携 **480/480**）、核心覆盖 **3168/3180 = 99.6%**；细节见 `docs/hardening-20261224-r7.md`，前一轮 `hardening-20261221-r6.md` 转快照。
+
 ### Added — 文档治理门禁（DG23–DG36）
 
 - DG23 内联版本声称：「mooncakes @X」「mooncakes 上架 X」「`moon.mod` = X」「已发布版本为 X」「最新发布 X」「最新版本 X」必须等于 `metrics.version`。

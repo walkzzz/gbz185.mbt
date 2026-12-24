@@ -17,9 +17,9 @@ gbz185.mbt 是国标协议栈**库**（非应用）：wire 统一错误契约 + 
 
 ```bash
 moon check --target all --warn-list +73 --deny-warn   # 与 CI 逐字一致；+73 开 unnecessary_annotation（本地漏开曾致 CI run #100 红）
-moon test --target native             # 534/534（seed 固定可复现）
+moon test --target native             # 538/538（seed 固定可复现）
 moon run examples/echo_demo --target native   # 演示含 `Guarded chain: authorized=... recv=... revoked_rejects=...`
-moon test --target js                 # 476/476；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
+moon test --target js                 # 480/480；wasm / wasm-gc 同（transport_async / sm / signer / examples/sm2_assertion 为 native-only）
 moon run examples/echo_demo --target native  # 端到端演示（§9 走 SM2 真签名）
 moon fmt                              # 格式化
 moon info                             # 更新 .mbti 契约（git 入库，diff 必查；当前工具链不覆盖 native-only 包——transport_async / sm，GAP-7）
@@ -43,7 +43,7 @@ node scripts/coverage.mjs                 # 核心 12 包（含 native-only 的 
 node scripts/coverage.mjs --all           # 连演示与传输扩展一起看，并列出无可用 trace 的包
 node scripts/coverage.mjs --run           # 先 moon coverage clean + 插桩测试再汇总（约 3 分钟）
 node scripts/coverage.mjs --write-metrics # 把核心合计写回 docs/metrics.json
-# 目标：>= 95%（当前核心 3164/3176 = 99.6%，2026-12-21 复算）
+# 目标：>= 95%（当前核心 3168/3180 = 99.6%，2026-12-21 复算）
 ```
 
 形式化验证走 WSL（Windows 本地 moon prove 有 `\\?` mkdir 平台 bug——EINVAL/EACCES，勿反复重试）：
@@ -65,11 +65,11 @@ wsl -e bash -c "cd /mnt/d/forMoonbit/gbz185.mbt && ~/.moon/bin/moon prove"   # 2
 - 函数值字段调用必须括号：`(entry.handler)(inv)`。
 - 注释纪律：中英双语 doc 只写非自明语义，禁止零价值注释。
 - 文档即实现：任何协议语义变更先改 `docs/TEST_REPORT.md` 对应节，再动实现。
-- 变异基线：`scripts/mutation_test.mbtx` 170 变异点全 KILLED（击杀率 100%）是回归红线（判据为显式 `--target native`——本工具链裸 `moon test` 默认便携目标，不含 native-only 包）；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
+- 变异基线：`scripts/mutation_test.mbtx` 174 变异点全 KILLED（击杀率 100%）是回归红线（判据为显式 `--target native`——本工具链裸 `moon test` 默认便携目标，不含 native-only 包）；变异 old_sub 必须随实现演进同步更新（曾因签名重构出现 NOT-APPLIED）。
 - 行尾与写入纪律：库内与检出统一 LF（`.gitattributes` `* text=auto eol=lf`，仅 `*.ps1` / `*.bat` / `*.cmd` 保留 CRLF）。改写大文档用 `[IO.File]::WriteAllText` 或 node `fs.writeFileSync`；**禁止**用 PowerShell 双引号字符串承载含反引号的 Markdown（`` `a `` 会变 BEL、`` `r `` 会变 CR，曾把 CHANGELOG 条目吃成两行）。提交前必看 `git diff --stat` 行数。
 - 已知边界见 `docs/known-gaps.md`（真话台账），README 只写能力不写尚未兑现的承诺。
 - 工具链浮动（GAP-49）：CI 只能装 `MOONBIT_VERSION: latest`（版本化二进制 403）。0.1.20261218 起上游新增 `pub_struct_all_private` 告警、`.mbti` 首行文案由「Generated using `moon info`」改为「Generated file」——代码没动也会红。处置：句柄类型写 `pub(all) struct`（字段仍 `priv`，契约只差关键字）；contract job 逐行比对跳过首行。上游再改版可能再红，按同法适配并更新 GAP-49。
 - 排序语义：MoonBit `Compare for String` 是 shortlex（长度优先）——不要假设 `sort()` 为字典序；新增确定性清单 API 须在 doc 中写明。
 - 覆盖率口径：native 插桩点（full_summary），排除 transport_async/playground/examples；数字只改 docs/metrics.json，其余文档引用它，由 check_docs.mjs 校验（DG2–DG5）。
 - 文档状态：docs/ 每份文档前 10 行必须有 > 状态：【现行|快照 · 版本】｜责任：…；历史数字行加 <!-- metrics:history 版本 -->；新增文档须登记进 docs/README.md（DG7/DG8）。
-- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 170 个变异点全部有对应断言）。
+- 新增 API 纪律：每个公开函数至少一处黑盒断言 + 可被变异矩阵覆盖（当前 174 个变异点全部有对应断言）。

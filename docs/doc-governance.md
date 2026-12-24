@@ -133,7 +133,7 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 
 **DG23 / DG24 的负例演练（2026-12-23 实测）**：把自查表第 12 行的 `mooncakes @0.15.1` 改回 `@0.15.0`，门禁立刻报 `FAIL DG23 … mooncakes @X 写作 0.15.0，metrics.version=0.15.1`；把第 8 行驳回首句的次数由五改回四，报 `FAIL DG24 … 次数 4 ≠ metrics.rejections.total=5`；两处还原后均 `PASS`，`docs gate: green`。同一批还让 DG16/DG17 把范围写到 DG22、收尾仍写 21 条的 14 处旧编号全部翻出来——规则自己也要被规则管。 <!-- metrics:history 0.15.1 -->
 
-**DG25 / DG26 的负例演练（2026-12-23 实测）**：DG25 首跑就是红的——落地页品牌徽章停在 `v0.13.4`，而安装命令里的 `@0.15.1` 让 `check_pages` 的「shows published version」一路绿灯，DG20 又只管 stat-grid 四个数字，徽章成了唯一没人看管的版本副本；改成 `v0.15.1` 后转绿。为确认不是靠「刚好写对」，把徽章临时改回 `v0.13.4`，报 `FAIL DG25 docs/index.html:33 品牌徽章 v0.13.4，metrics.version=0.15.1`，还原后 `PASS`。DG26 同理：把 `metrics.mutation.total` 临时改成 171，报 `FAIL DG26 scripts/mutation_test.mbtx 实测 170 个变异点，metrics.mutation.total=171`，还原后 `PASS`。
+**DG25 / DG26 的负例演练（2026-12-23 实测）**：DG25 首跑就是红的——落地页品牌徽章停在 `v0.13.4`，而安装命令里的 `@0.15.1` 让 `check_pages` 的「shows published version」一路绿灯，DG20 又只管 stat-grid 四个数字，徽章成了唯一没人看管的版本副本；改成 `v0.15.1` 后转绿。为确认不是靠「刚好写对」，把徽章临时改回 `v0.13.4`，报 `FAIL DG25 docs/index.html:33 品牌徽章 v0.13.4，metrics.version=0.15.1`，还原后 `PASS`。DG26 同理：把 `metrics.mutation.total` 临时改成 171，报 `FAIL DG26 scripts/mutation_test.mbtx 实测 174 个变异点，metrics.mutation.total=171`，还原后 `PASS`。
 
 **DG27 / DG28 的负例演练（2026-12-23 实测）**：DG27 首跑即绿（13 个 `moon.pkg` == `metrics.packages`），为确认不是碰巧，把 `metrics.packages` 临时改成 12，报 `FAIL DG27 … 实测 13 个包，metrics.packages=12`；DG28 同理，把 `metrics.prove.obligations` 临时改成 30，报 `FAIL DG28 0/3 … proved=29 与 obligations=30 不等`（`pub fn` 数与 `proof_ensure` 数也一并报出）；还原后均 `PASS`。这两条的共同点：数字本来就在 `metrics.json` 里，缺的只是「有人拿仓里的真数去对」。
 
@@ -150,7 +150,7 @@ S(d) = ( 数字一致率, 断链数, 状态标注率, 索引覆盖率, 陈旧文
 
 **DG35 与 `collect_metrics.mjs` 的负例演练（2026-12-24 实测）**：L4 的上一轮只做到「改 `metrics.json` 之后徽章自动重渲染」，数字本身仍是手抄。`pages.checks` 就是典型：`check_pages` 从 163 变 164 之后，除了重跑没人会知道，DG20/DG22 只校验文档之间一致。先写回填器 `scripts/collect_metrics.mjs`（pages.checks / packages / mutation.total 三个字段从仓库实况复算，`--check` 只比对不写），再加 DG35 把「`metrics.pages.checks` == `check_pages` 实测项数」钉进 CI。演练：把 `pages.checks` 改成 162，报 `FAIL DG35 … 实测 163 项，metrics.pages.checks=162`；`collect_metrics.mjs` 一次回填（`pages.checks: 162 → 163`）后绿。
 
-这一轮真正的教训来自回填器自己：第一版数 `moon.pkg` 没排除 `examples/`，把 19 个包写进 `metrics.packages`，随即 `check_pages` 报 `FAIL package count 19`——自动回填也能制造新错，而且比手抄更隐蔽，因为它自称「从仓库实况复算」。改成与 DG27 同口径（根包 + 12 子包，排除 `playground` / `examples`）后才一致。第二条边界是平台：本机 `moon test --target native` 实测 531，而 metrics 记的是 CI 的 534，差 3 条是 `examples/tls_loopback`（GAP-50）。所以采集器**刻意不写 tests**——在 Windows 上自动回填 531 会把口径差异洗成「事实」。夹具 49 → 52。
+这一轮真正的教训来自回填器自己：第一版数 `moon.pkg` 没排除 `examples/`，把 19 个包写进 `metrics.packages`，随即 `check_pages` 报 `FAIL package count 19`——自动回填也能制造新错，而且比手抄更隐蔽，因为它自称「从仓库实况复算」。改成与 DG27 同口径（根包 + 12 子包，排除 `playground` / `examples`）后才一致。第二条边界是平台：本机 `moon test --target native` 实测 531，而 metrics 记的是 CI 的 538，差 3 条是 `examples/tls_loopback`（GAP-50）。所以采集器**刻意不写 tests**——在 Windows 上自动回填 531 会把口径差异洗成「事实」。夹具 49 → 52。
 
 **DG36 的负例演练（2026-12-24 实测）**：这条门禁不是设想出来的，是重排回应信时**自己踩出来的**——回应信从 9 章改成「一页结论 / 五次驳回一览 / 前四次驳回 / 逐条证据索引」后 §3 换了内容，而申报书里那句「同批消解的另外 8 项缺陷（F-05~F-12）见 response §3」还在原地：节号**存在**，讲的事**没了**，所有数字门禁全绿。DG6 只问「链接指向的文件在不在」，从没人问过「你引的那一节还是你以为的那一节吗」。首跑即红（`FAIL DG36 0/8`，8 条正是 F-05…F-12 逐个落空），把该句改指到 `test-audit-20261214.md` §11（F-05~F-12 的真出处）后转绿。判据分三层：目标必须是三份受审材料之一；§N 必须在目标标题集合里（`## 3.` 与 `## 三、` 两种写法都认，中文数字折成阿拉伯）；同一处点名的 `F-NN`（含 `F-05~F-07` 区间展开）必须真的出现在目标正文——前两层只保证「节在」，第三层才保证「节里真有这件事」。边界两条：只扫三份材料互指，其它文档对历史版本章节的追述不参与（历史不是承诺）；围栏代码块内的示例引用不参与。夹具新增 6 条（节存在 / 节不存在 / 目标不是受审材料 / F 编号在目标里 / F 编号不在目标里 / 区间端点缺一），52 → 58。
 
