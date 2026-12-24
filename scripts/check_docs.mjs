@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG35）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG36）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -474,6 +474,34 @@ function pagesCountIssue(stdout, claimed) {
   return actual === claimed ? null : `实测 ${actual} 项，metrics.pages.checks=${claimed}`;
 }
 
+/* ---------- DG36 判据：受审材料之间的章节引用必须真的落地 ---------- */
+// 三份受审材料（回应信 / 自查表 / 申报书）互相引用时写「xxx.md §3」。
+// 重排一次章节，引用就全成了猜谜：回应信从 9 章重排后 §3 换了内容，
+// 申报书那句「F-05~F-12 见 response §3」当场失去落点，而所有数字门禁都绿。
+// 判据三层：① 目标文件必须是这三份之一；② §N 必须在目标文件的标题集合里
+// （支持 `## 3.` 与 `## 三、` 两种写法）；③ 同一处引用里点名的 F-NN（含 F-05~F-07 区间）
+// 必须真的出现在目标文件正文——②只保证「节在」，③才保证「节里真有这件事」。
+function sectionRefIssues(refs, heads, bodies) {
+  const out = [];
+  for (const r of refs) {
+    const set = heads[r.target];
+    if (!set) {
+      out.push(`${r.file}:${r.line} 目标不是受审材料：${r.target}`);
+      continue;
+    }
+    if (!set.has(r.section)) {
+      out.push(`${r.file}:${r.line} 引用 ${r.target} §${r.section}，该文件没有这一节`);
+      continue;
+    }
+    for (const fid of r.fids || []) {
+      if (!new RegExp(`${fid}(?![0-9])`).test(bodies[r.target] || '')) {
+        out.push(`${r.file}:${r.line} 声称 ${r.target} §${r.section} 讲了 ${fid}，目标文件里没有这个编号`);
+      }
+    }
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -624,6 +652,24 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  pages  ${JSON.stringify(out)} claimed=${claimed}  issues=${n} expect=${expect}`);
     }
   }
+  // DG36 判据的夹具：节存在 / 节不存在 / 目标不是受审材料 / F 编号在目标里 / F 编号不在目标里 / 区间端点缺一
+  const secHeads = { 'a.md': new Set(['1', '2', '3', '2.4']) };
+  const secBodies = { 'a.md': '## 3. 前四次\n\n缺陷 F-05、F-06 与 F-07 在这里。\n' };
+  const secCases = [
+    [[{ file: 'b.md', line: 1, target: 'a.md', section: '3' }], 0],
+    [[{ file: 'b.md', line: 2, target: 'a.md', section: '2.4' }], 0],
+    [[{ file: 'b.md', line: 3, target: 'a.md', section: '9' }], 1],
+    [[{ file: 'b.md', line: 4, target: 'z.md', section: '1' }], 1],
+    [[{ file: 'b.md', line: 5, target: 'a.md', section: '3', fids: ['F-05', 'F-07'] }], 0],
+    [[{ file: 'b.md', line: 6, target: 'a.md', section: '3', fids: ['F-05', 'F-12'] }], 1],
+  ];
+  for (const [refs, expect] of secCases) {
+    const n = sectionRefIssues(refs, secHeads, secBodies).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  section  ${JSON.stringify(refs)}  issues=${n} expect=${expect}`);
+    }
+  }
   const total =
     cases.length +
     matrixCases.length +
@@ -633,6 +679,7 @@ if (process.argv.includes('--self-check')) {
     ctrlCases.length +
     cmdCases.length +
     pagesCases.length +
+    secCases.length +
     1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
@@ -1002,6 +1049,55 @@ if (process.argv.includes('--self-check')) {
     fail('DG35', 'docs/metrics.json', issue);
   } else {
     pass('DG35', `pages.checks=${METRICS.pages.checks}`, '与 check_pages.mjs 实测一致');
+  }
+}
+
+/* ---------- DG36 三份受审材料之间的章节引用必须真的落地 ---------- */
+{
+  // 来由：回应信按「现状 → 五次驳回复盘 → 逐条证据索引」重排后，§3 从「修法二」变成
+  // 「前四次驳回」，申报书里那句「F-05~F-12 见 response-to-committee-202612.md §3」
+  // 就地悬空——节号存在（§3 还在），但它讲的事不在了。DG6 只管链接指向的文件存在，
+  // 没有任何门禁问过「你引的那一节，内容还是你以为的那个吗」。
+  // 边界：只查三份受审材料互指（指名文件 + §N）；其它文档里对历史版本章节的追述不参与。
+  const MATERIALS = ['response-to-committee-202612.md', 'review-checklist-202612.md', 'submission-202612.md'];
+  const CN = { 零: '0', 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9' };
+  const cnNum = (s) => (s.length === 1 ? CN[s] : s === '十' ? '10' : s[0] === '十' ? `1${CN[s[1]]}` : `${CN[s[0]]}${s[1] === '十' ? '0' : CN[s[1]] ?? ''}`);
+  const heads = {};
+  const bodies = {};
+  for (const name of MATERIALS) {
+    const text = fs.readFileSync(path.join(ROOT, 'docs', name), 'utf8');
+    bodies[name] = text;
+    const set = new Set();
+    for (const line of text.split(/\r?\n/)) {
+      const m = line.match(/^#{1,4}\s+(?:(\d+(?:\.\d+)?)[.、]?|([零一二三四五六七八九十]+)、)/);
+      if (m) set.add(m[1] ?? cnNum(m[2]));
+    }
+    heads[name] = set;
+  }
+  const refs = [];
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced) return; // 代码块里的示例引用不是对本仓章节的承诺
+      for (const m of line.matchAll(/(response-to-committee-202612|review-checklist-202612|submission-202612)\.md/g)) {
+        const tail = line.slice(m.index + m[0].length, m.index + m[0].length + 40);
+        const s = tail.match(/§(\d+(?:\.\d+)?)/);
+        if (!s) continue;
+        const fids = [];
+        for (const r of line.matchAll(/F-(\d{2})\s*[~～\-–]\s*F-(\d{2})/g)) {
+          for (let k = +r[1]; k <= +r[2]; k++) fids.push(`F-${String(k).padStart(2, '0')}`);
+        }
+        for (const f of line.matchAll(/\bF-(\d{2})(?![0-9])/g)) fids.push(`F-${f[1]}`);
+        refs.push({ file: rel(p), line: i + 1, target: `${m[1]}.md`, section: s[1], fids: [...new Set(fids)] });
+      }
+    });
+  }
+  const issues = sectionRefIssues(refs, heads, bodies);
+  issues.forEach((msg) => fail('DG36', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
+  if (!issues.length) {
+    pass('DG36', `${refs.length} 处受审材料互指`, '节号与点名的缺陷编号都在目标文件里');
   }
 }
 

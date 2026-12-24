@@ -46,7 +46,7 @@
 
 **证据**：`registry/registry_aic_test.mbt` **7 例**（生成码逐段断言、35 进制边界、外部码原样接入、示意段/尾点拒收、一码一主体、外部码不占序号、自定义段与非法段失败关闭）+ `aip/protocol_deep_test.mbt` **1 例**；第六轮加固再补 10 例（序列号回滚与耗尽短路、AIC 冲突回滚、断言序列饱和、凭证缺时钟过期、控制卡/工具空白字段、空会话负到期、裸群组前缀派发）；变异 **M159–M162**（唯一性比对反转、35 进制偏移丢失、两条形态守卫移除）全部 KILLED；`identity/identity.mbt` 原注释与 `registry_test.mbt` 两处旧示意码断言同步改写。
 
-**发布**：0.15.2（tag `v0.15.2` = 发布提交 `d000362`；已通过 `moon publish` 上架 mooncakes，`latest_version=0.15.2` / `build_status=success`）；native **534/534**、便携目标 **476/476**、变异 **170/170 KILLED**、文档门禁 DG1–DG35 全绿。边界登记 **GAP-48**（服务方/请求方段与实例段由接入方给，本栈不代向 ACPs 申请）。
+**发布**：0.15.2（tag `v0.15.2` = 发布提交 `d000362`；已通过 `moon publish` 上架 mooncakes，`latest_version=0.15.2` / `build_status=success`）；native **534/534**、便携目标 **476/476**、变异 **170/170 KILLED**、文档门禁 DG1–DG36 全绿。边界登记 **GAP-48**（服务方/请求方段与实例段由接入方给，本栈不代向 ACPs 申请）。
 
 ### 上一条：2026-12-18 初审驳回（0.14.0 建态机 → 0.15.0 按原文补齐 §7 证书与 §8 载荷）
 
@@ -81,7 +81,7 @@
 
 **驳回成立。** 0.8.1 的 `scope_subset` 对子集合元素写成 `if s == "*" { continue }`——把「请求全部能力」当成「无需检查」。该函数是断言校验（`check_assertion`）、会话授权（`authorize_session`）、委托链单调性（`verify_delegation_chain`）三处判定的共同底座，因此越权面覆盖整个授权链路。
 
-**修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `response-to-committee-202612.md` §3。
+**修法（fail-closed）**：通配必须双向显式——`sub` 含 `"*"` 时只有 `sup` 也含 `"*"` 才成立；`sup` 含 `"*"` 仍覆盖任意请求。`["*"] vs ["cap:read"]`、`["cap:read","*"] vs ["cap:read"]` 由 `true` 变为 `false`，`["cap:read"] vs ["*"]` 不变。回归：`registry/scope_test.mbt` 双向成对用例、`registry/scope_algebra_test.mbt` 256 组子集对 + 4096 组三元穷举，变异点 **M68** 专打「把跳过逻辑硬编码回去」。同批消解的另外 8 项缺陷（F-05~F-12）见 `test-audit-20261214.md` §11。
 
 **发布**：代码修复于 0.8.2，文档同步版 0.8.3，委托链绑定版 0.9.0、变异扩容版 0.9.1、时钟缺省守卫版 0.9.2、CI `+73` 注解修正版 0.9.3、拒绝臂补测版 0.9.4、文档门禁扩容版 0.9.5–0.10.0、时间语义与链长上界版 0.11.0、断言哨兵守卫版 0.12.0、SM2 随机源守卫版 0.13.0、SM 边界用例补齐版 0.13.1、工具报文可选字段边界版 0.13.2、安装指令门禁与打包卫生版 0.13.3（tag `v0.13.4`；mooncakes 上架版本 0.15.2、发布字段 `build_status=success`，`latest_version=0.15.2`）；native **534/534**、变异 **170/170 KILLED**、核心覆盖 **3164/3176 = 99.6%**、CI 10 项门禁全绿；0.13.6 为 `ff5bdc0` → #141 success，代码提交 `6b0c826` → #129 success，[run 清单](https://github.com/walkzzz/gbz185.mbt/actions/workflows/ci.yml?query=branch%3Amain)）。
 

@@ -8,7 +8,7 @@
 
 1. **五次驳回全部成立，无一辩解。** 每一条都对应本仓库里可以指到行的缺陷，逐条的事实、修法、现状见 §1（一览）与 §2–§3（展开）。
 2. **0.15.2 是当前状态**：注册入口生成标准形态身份码，生成即用本栈解析器自检；外部正式码可原样接入；AIP 注册响应换成同一把尺子；前四次的修复原样保留、未回退。
-3. **这一版不是补措辞**：0.15.2 之后的主线又加了 DG23–DG35 共 13 条文档门禁（累计 35 条），把「文档声称与仓库实况不一致」这个反复被驳回的根因变成 CI 里会红的规则——包括版本串、驳回次数、CI run、发布日期、发布三件套、缺口台账编号、不可见控制字符、文档命令行的开关。
+3. **这一版不是补措辞**：0.15.2 之后的主线又加了 DG23–DG36 共 14 条文档门禁（累计 36 条），把「文档声称与仓库实况不一致」这个反复被驳回的根因变成 CI 里会红的规则——包括版本串、驳回次数、CI run、发布日期、发布三件套、缺口台账编号、不可见控制字符、文档命令行的开关。
 4. **边界照旧登记、不粉饰**：新增 GAP-48（外部码的段由谁给）、GAP-50（用例数分平台），与既有的 GAP 一起写在 `docs/known-gaps.md`。
 5. **任何人都能在十分钟内自行验证**：§6 给了四条命令，期望输出都写在旁边。
 
@@ -18,7 +18,7 @@
 | 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.2` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.2`、`build_status=success` |
 | tag | `v0.15.2` = 发布提交 `d000362`（tag 树内 `moon.mod` 亦为 0.15.2，且在 HEAD 历史内） |
 | CI | run `51293754249`（`main` @ `8f96525`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
-| 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG35** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 52 条 |
+| 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG36** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 52 条 |
 
 ## 1. 五次驳回一览
 
@@ -140,7 +140,7 @@ moon add walkzzz/gbz185.mbt@0.15.2             # 已发布制品
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
 moon test --target native                      # 期望 534/534（CI 口径；Windows 本机 531）
 moon run scripts/mutation_test.mbtx            # 期望 170/170 KILLED
-node scripts/check_docs.mjs                    # 期望 DG1–DG35 全绿
+node scripts/check_docs.mjs                    # 期望 DG1–DG36 全绿
 ```
 
 想只看本轮改动：`registry/registry.mbt` 的 `aic_serial_arc` / `mint_aic` / `admit` / `register_with_aic` / `register_with_validity`（自检与回退），`identity/identity.mbt` 的 `aic_parse`，`aip/protocol.mbt` 的 `handle_register_response`。
@@ -150,7 +150,7 @@ node scripts/check_docs.mjs                    # 期望 DG1–DG35 全绿
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
 
-五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.2、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 51293754249（main @ 8f96525）全绿，文档门禁 DG1–DG35 全绿。
+五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.2、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 51293754249（main @ 8f96525）全绿，文档门禁 DG1–DG36 全绿。
 
 最新一次（12-21）的驳回意见成立：注册入口固定生成 1.2.156.185.2.1.{序号} 这种示意段码，而本栈的标准形态解析器 aic_parse 只认 1.2.156.3088. 前缀，源码注释当时还写着"本栈生成示意段、不通过本解析"。等于身份码只在名字上接进了注册流程。0.15.2 从两条路改：
 
@@ -175,7 +175,7 @@ AIP 注册响应 aip/protocol.mbt 原先只过宽松点分校验，现在也用 
   native 534/534（Linux/CI 口径）；js/wasm/wasm-gc 各 476/476
   本机 Windows 单跑为 531，差 3 条是 tls_loopback 里 #cfg(not(platform="windows")) 的握手用例（Windows 走 schannel，服务端只接受 PKCS#12，GAP-2、GAP-50），CI 的 ubuntu job 全跑
   变异 170/170 KILLED（新增 M159–M162 专打唯一性比对、35 进制偏移、两条形态守卫；M163–M170 覆盖硬化边界）
-  核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG35 全绿
+  核心覆盖 3164/3176 = 99.6%；moon check 四目标零警告；DG1–DG36 全绿
 
 前四次驳回的修复原样保留：凭证验证返回身份结论（12-11）、通配 fail-closed（12-14）、185.4 §7/§8 态机与发布证书（12-18 两次）。
 
