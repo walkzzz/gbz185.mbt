@@ -52,3 +52,17 @@ test "evidence pack rejects blank scalars, blank entries and duplicate alternati
   assert_false(p.missing().contains("review-due"))
   assert_true(p.is_complete())
 }
+
+///|
+test "evidence pack: 纯空白残余风险/接受人不能算已接受" {
+  let p = @control.EvidencePack::new("是否剥离反欺诈调用")
+  p.set_residual_risk("  ")
+  p.set_acceptor("\t")
+  assert_true(p.missing().contains("residual-risk"))
+  assert_true(p.missing().contains("acceptor"))
+  assert_false(p.residual_risk_accepted())
+  p.set_acceptor("技术负责人")
+  assert_false(p.residual_risk_accepted())
+  p.set_residual_risk("5s 判定延迟")
+  assert_true(p.residual_risk_accepted())
+}

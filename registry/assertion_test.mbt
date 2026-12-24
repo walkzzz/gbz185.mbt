@@ -470,3 +470,23 @@ test "assertion: expired credential blocks issuance" {
   }
   assert_true(blocked)
 }
+
+///|
+test "assertion: is_expired 缺时钟不放行带到期时刻的断言" {
+  let urn = "urn:agent:assert"
+  let reg = registry9(urn)
+  let a = @registry.TokenRegistry::issue_assertion(
+    reg,
+    urn,
+    "cai:ok",
+    AcceptAll9::{ },
+    PrefixSigner::{ },
+    session_id="sess-1",
+    now=1000L,
+    ttl=300L,
+  )
+  assert_true(a.is_expired(now=0L))
+  assert_true(a.is_expired(now=-1L))
+  assert_false(a.is_expired(now=1300L))
+  assert_true(a.is_expired(now=1301L))
+}

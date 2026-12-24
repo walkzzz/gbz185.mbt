@@ -228,11 +228,18 @@ pub fn AuthAssertion::mac(self : AuthAssertion) -> String {
 }
 
 ///|
-/// 断言是否已过期（now > expires_at；边界时刻仍有效，与凭证有效期同口径）
+/// 断言是否已过期（now > expires_at；边界时刻仍有效，与凭证有效期同口径）。
+/// 缺时钟（now <= 0）不放行带到期时刻的断言：忘记传 now 是配置错误，不是「未过期」，
+/// 与 `check_assertion` 的缺时钟守卫同向。
+/// Whether the assertion is expired; a missing clock (now <= 0) counts as expired
+/// for assertions that carry an expiry, matching `check_assertion`.
 pub fn AuthAssertion::is_expired(
   self : AuthAssertion,
   now~ : Int64 = 0L,
 ) -> Bool {
+  if self.expires_at != 0L && now <= 0L {
+    return true
+  }
   now > self.expires_at
 }
 

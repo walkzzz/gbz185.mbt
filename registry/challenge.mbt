@@ -110,7 +110,9 @@ pub fn ChallengeBook::consume(
   match self.entries.get(challenge) {
     None => Err(ChallengeUnknown)
     Some(entry) =>
-      if !entry.valid || now >= entry.expires_at {
+      // 缺时钟（now <= 0）不放行带到期时刻的挑战：与凭证/会话授权/断言的缺时钟口径一致，
+      // 忘记传 now 是配置错误，不能等价于「尚未到期」。过期条目按一次性台账口径一并回收。
+      if !entry.valid || now <= 0L || now >= entry.expires_at {
         let _ = self.entries.remove(challenge)
         Err(ChallengeExpired)
       } else if entry.session != session {

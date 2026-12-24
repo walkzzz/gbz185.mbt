@@ -1316,6 +1316,42 @@ test "publication: §8 d) Republish 需要原版本仍在线" {
 }
 
 ///|
+test "publication: §8 d) Republish 只认原版本仍在线（新版本上线后旧版本不可重发）" {
+  let p = @registry.DescriptionPublisher::new(require_warrant=false)
+  let d = FxDigest::{ }
+  let urn = "urn:agent:x"
+  pub_live(p, d)
+  let id = p
+    .request_change(
+      d,
+      urn~,
+      kind=Republish,
+      summary="换发布点",
+      requester="ops",
+      registered_info="desc@1",
+      now=1L,
+    )
+    .unwrap()
+  let _ = p.decide_change(d, id~, approve=true, now=2L)
+  // 新版本上线，v1 已让位：原版本不在线了
+  let _ = p.submit(
+    d,
+    desc=pid(urn, "2"),
+    publisher="urn:agent:ops",
+    now=3L,
+    effective_at=3L,
+  )
+  let _ = p.verify(d, AdmitAll::{ }, urn~, version="2", now=3L)
+  let _ = p.publish(d, urn~, version="2", now=4L)
+  let _ = p.activate(d, urn~, now=4L)
+  match p.apply_change(d, id~, now=5L) {
+    Err(ChangeNotEffective(chg)) => assert_eq(chg, id)
+    _ => die("原版本已不在线时的 Republish 不应算生效")
+  }
+  assert_eq(p.change(id).unwrap().state, Approved)
+}
+
+///|
 test "publication: 证书签发事件进入同一条审计链" {
   let p = @registry.DescriptionPublisher::new()
   let d = FxDigest::{ }

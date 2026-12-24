@@ -1315,8 +1315,13 @@ pub fn DescriptionPublisher::apply_change(
         None => return Err(ChangeNotEffective(id))
       }
     Republish =>
+      // 原版本仍在线：在线的必须正是本次重发布的 base_version。只看 live 槽位非空，
+      // 会让「新版本已上线、旧版本已退位」之后的 v1 Republish 也算生效（与原文不符）。
       match self.live_map.get(current.urn) {
-        Some(_) => ()
+        Some(live) =>
+          if live.version != current.base_version {
+            return Err(ChangeNotEffective(id))
+          }
         None => return Err(ChangeNotEffective(id))
       }
   }

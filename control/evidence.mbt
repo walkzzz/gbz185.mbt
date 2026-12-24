@@ -196,8 +196,8 @@ pub fn EvidencePack::complete_per_mille(self : EvidencePack) -> Int32 {
 }
 
 ///|
-/// 残余风险是否已被有权者接受（两项同时非空）
+/// 残余风险是否已被有权者接受（两项同时非空；纯空白不算写了，与 `missing()` 同口径）
 /// Whether the residual risk has an accepting authority (both slots present).
 pub fn EvidencePack::residual_risk_accepted(self : EvidencePack) -> Bool {
-  self.residual_risk != "" && self.acceptor != ""
+  !evidence_blank(self.residual_risk) && !evidence_blank(self.acceptor)
 }

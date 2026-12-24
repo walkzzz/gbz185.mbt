@@ -1213,6 +1213,34 @@ let mutations : Array[Mutation] = [
     new_sub: "  if false {",
     desc: "bare group prefix accepted as dispatch target",
   },
+  {
+    id: "M171",
+    file: "registry/publication.mbt",
+    old_sub: "          if live.version != current.base_version {",
+    new_sub: "          if false {",
+    desc: "Republish accepted when live holds another version (original version offline)",
+  },
+  {
+    id: "M172",
+    file: "control/evidence.mbt",
+    old_sub: "  !evidence_blank(self.residual_risk) && !evidence_blank(self.acceptor)",
+    new_sub: "  self.residual_risk != \"\" && self.acceptor != \"\"",
+    desc: "evidence residual-risk acceptance lets whitespace-only acceptor pass",
+  },
+  {
+    id: "M173",
+    file: "registry/challenge.mbt",
+    old_sub: "      if !entry.valid || now <= 0L || now >= entry.expires_at {",
+    new_sub: "      if !entry.valid || now >= entry.expires_at {",
+    desc: "challenge consume accepts a missing clock as not-yet-expired",
+  },
+  {
+    id: "M174",
+    file: "registry/assertion.mbt",
+    old_sub: "  if self.expires_at != 0L && now <= 0L {",
+    new_sub: "  if false {",
+    desc: "is_expired treats missing clock as not expired",
+  },
 ]
 
 ///|

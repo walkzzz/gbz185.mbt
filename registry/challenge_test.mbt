@@ -144,3 +144,17 @@ test "challenge: non-positive ttl fail-closed even with clock rollback" {
   assert_eq(book.len(), 0)
   assert_eq(book.issued_count(), 3)
 }
+
+///|
+test "challenge: 缺时钟（now <= 0）不放行有效挑战" {
+  let book = @registry.ChallengeBook::new()
+  let src = ChSeqSource::{ i: 0, }
+  let c = book.issue(src, session="s1", now=1000L, ttl=100L)
+  assert_true(ch_is_expired(book.consume(c, session="s1", now=0L)))
+  assert_eq(book.len(), 0)
+  assert_eq(book.consumed_count(), 0)
+  let c2 = book.issue(src, session="s1", now=1000L, ttl=100L)
+  assert_true(ch_is_expired(book.consume(c2, session="s1", now=-5L)))
+  assert_eq(book.len(), 0)
+  assert_eq(book.consumed_count(), 0)
+}
