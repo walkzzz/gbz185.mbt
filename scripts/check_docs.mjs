@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG32）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG33）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -410,6 +410,24 @@ function gapIssues(defIds, refs) {
   return out;
 }
 
+/* ---------- DG33 判据：文本文件里不得有 \t \n \r 之外的控制字符 ---------- */
+function controlCharIssues(samples) {
+  const out = [];
+  for (const { file, buf } of samples) {
+    let line = 1;
+    for (let i = 0; i < buf.length; i++) {
+      const b = buf[i];
+      if (b === 0x0a) line++;
+      else if (b === 0x09 || b === 0x0d) continue;
+      else if (b < 0x20 || b === 0x7f) {
+        out.push(`${file}:${line} 控制字符 0x${b.toString(16).padStart(2, '0')}`);
+        break; // 一处就够定位，避免同一行刷屏
+      }
+    }
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -508,7 +526,28 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  gap  defs=${JSON.stringify(defs)} refs=${JSON.stringify(refs.map((r) => r.id))}  issues=${n} expect=${expect}`);
     }
   }
-  const total = cases.length + matrixCases.length + dateCases.length + releaseCases.length + gapCases.length;
+  // DG33 判据的夹具：干净文本 / BEL / CR 与 tab 合法 / 行号准确
+  const ctrlCases = [
+    [[Buffer.from('ok\tline\r\nnext\n')], 0],
+    [[Buffer.from('a\nbad\x07line\n')], 1],
+    [[Buffer.from('\x1b[31mred\n')], 1],
+    [[Buffer.from('x'.repeat(10) + '\n' + 'y\x7f\n')], 1],
+  ];
+  for (const [bufs, expect] of ctrlCases) {
+    const n = controlCharIssues(bufs.map((b, i) => ({ file: `f${i}.md`, buf: b }))).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  ctrl  ${JSON.stringify(bufs.map((b) => b.toString('utf8')))}  issues=${n} expect=${expect}`);
+    }
+  }
+  // 行号必须指向真正那一行（第 2 行）
+  const lineMsg = controlCharIssues([{ file: 'f.md', buf: Buffer.from('ok\nbad\x07\n') }])[0] || '';
+  if (!lineMsg.includes(':2 ')) {
+    bad++;
+    console.log(`FAIL  self-check  ctrl  line number  报出 ${JSON.stringify(lineMsg)}，应为 f.md:2`);
+  }
+  const total =
+    cases.length + matrixCases.length + dateCases.length + releaseCases.length + gapCases.length + ctrlCases.length + 1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
 }
@@ -784,6 +823,35 @@ if (process.argv.includes('--self-check')) {
   for (const msg of issues) fail('DG32', 'docs/known-gaps.md', msg);
   if (!results.some((r) => r.id === 'DG32' && !r.ok)) {
     pass('DG32', `${defIds.length} 条 GAP（GAP-1…GAP-${Math.max(...defIds)}）`, `${refs.length} 处引用全部有定义，无重号缺号`);
+  }
+}
+
+/* ---------- DG33 文本文件控制字符（不可见噪声不入库） ---------- */
+{
+  // 来由：CHANGELOG 的 DG29 条目被 PowerShell 反引号转义吃成 BEL + CR，整条截断，
+  // 全仓没有任何检查能发现——它渲染出来只是「少了个字母、多了个换行」。
+  // 判据见 controlCharIssues()。边界：只看受版本管理的文件；含 NUL 的按二进制跳过。
+  const tracked = String(
+    execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }),
+  )
+    .split('\0')
+    .filter(Boolean);
+  const samples = [];
+  for (const f of tracked) {
+    const p = path.join(ROOT, f);
+    if (!fs.existsSync(p)) continue;
+    const buf = fs.readFileSync(p);
+    if (buf.includes(0)) continue; // 二进制
+    samples.push({ file: f, buf });
+  }
+  const issues = controlCharIssues(samples);
+  for (const msg of issues.slice(0, 12)) {
+    const at = msg.indexOf(':');
+    fail('DG33', msg.slice(0, at), msg.slice(at + 1).trim());
+  }
+  if (issues.length > 12) fail('DG33', '(多份文件)', `还有 ${issues.length - 12} 处未列出`);
+  if (!results.some((r) => r.id === 'DG33' && !r.ok)) {
+    pass('DG33', `${samples.length} 份受管文本文件`, '只有 \\t \\n \\r，无其他控制字符');
   }
 }
 
