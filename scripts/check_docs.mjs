@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG37）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG38）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -64,6 +64,11 @@
  *   DG31 发布三件套：metrics.version == metrics.published，`tag v{published}` 存在、其树内
  *        `moon.mod` 版本 == published、且 tag 在 HEAD 历史内。来由：五次驳回里三次是「声称的
  *        发布状态与制品不一致」，而 DG10/DG23 只校验文档里的版本串，从没问过 git。
+ *
+ *   DG38 反序版本声称：受审材料（申报书 / 回应信 / 复审清单 / 立项现状页所在的 proposal）里
+ *        「X 已发布」「X 已上架」的 X 必须 == metrics.version。来由：DG23 的六种句式全是正序，
+ *        submission §8 的「计划（0.8.1 已发布，以下是剩余项）」把七个版本前的口径当现况读，
+ *        却全绿通过；历史台账（acceptance / GATE_REPORT / 加固记录 / 快照文档）逐条带日期，不参与。
  *
  * 数字检查范围：docs/ 全树（licenses/ 只免 DG7/DG8 的注释约束）+ 根目录文档 + docs/index.html（落地页徽章同样是对现状的断言）
  * （README/AGENTS/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/THIRD_PARTY_NOTICES）
@@ -535,6 +540,25 @@ function titleVersionIssues(entries) {
   return out;
 }
 
+/* ---------- DG38 判据：受审材料里的反序版本声称「X 已发布 / 已上架」 ---------- */
+// DG23 认的六种句式（mooncakes @X / mooncakes 上架 X / moon.mod = X / 已发布版本为 X /
+// 最新发布 X / 最新版本 X）全是**版本在前或带标签的正序写法**；而「计划（0.8.1 已发布…）」
+// 这种版本在前的反序句，正好能把七个版本前的口径当现况读，且一个门禁都不响。
+// 判据：受审材料里反序声称的版本必须 == metrics.version。历史台账不在此列——
+// 它们逐条带日期（0.7.3 已发布（2026-12-10）），属于记录而非现况。
+const REVERSE_PUBLISHED_RE = /(\d+\.\d+\.\d+)[`*\s]{0,3}已(?:经)?(?:发布|上架)/g;
+function publishedClaims(line) {
+  return [...line.matchAll(REVERSE_PUBLISHED_RE)].map((m) => m[1]);
+}
+function publishedClaimIssues(entries, version) {
+  const out = [];
+  for (const e of entries) {
+    const bad = [...new Set(e.versions.filter((v) => v !== version))];
+    if (bad.length) out.push(`${e.where} 写 ${bad.join('/')} 已发布，metrics.version=${version}`);
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -720,6 +744,35 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  title  ${JSON.stringify(entries)}  issues=${n} expect=${expect}`);
     }
   }
+  // DG38 判据的夹具：抽取层（反序句）与判定层（同版 / 旧版 / 混写 / 无声称）
+  const claimCases = [
+    ['0.15.2 已发布，配方见下', ['0.15.2']],
+    ['**计划**（0.8.1 已发布，以下是剩余项）', ['0.8.1']],
+    ['tag `v0.8.1` 已发布', ['0.8.1']],
+    ['mooncakes 已上架 0.15.2（正序，归 DG23）', []],
+    ['发布到 mooncakes.io | 0.7.3 已发布（2026-12-10）', ['0.7.3']],
+  ];
+  for (const [line, want] of claimCases) {
+    const got = publishedClaims(line);
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      bad++;
+      console.log(`FAIL  self-check  published  «${line}»  got=${JSON.stringify(got)} want=${JSON.stringify(want)}`);
+    }
+  }
+  const pubCases = [
+    [[{ where: 'a.md:1', versions: ['0.15.2'] }], 0],
+    [[{ where: 'a.md:1', versions: ['0.8.1'] }], 1],
+    [[{ where: 'a.md:1', versions: ['0.15.2', '0.8.1'] }], 1],
+    [[{ where: 'a.md:1', versions: ['0.8.1', '0.8.1'] }], 1],
+    [[], 0],
+  ];
+  for (const [entries, expect] of pubCases) {
+    const n = publishedClaimIssues(entries, '0.15.2').length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  published  ${JSON.stringify(entries)}  issues=${n} expect=${expect}`);
+    }
+  }
   const total =
     cases.length +
     matrixCases.length +
@@ -731,6 +784,8 @@ if (process.argv.includes('--self-check')) {
     pagesCases.length +
     secCases.length +
     titleCases.length +
+    claimCases.length +
+    pubCases.length +
     1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
@@ -1192,6 +1247,39 @@ if (process.argv.includes('--self-check')) {
   issues.forEach((msg) => fail('DG37', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
   if (!issues.length) {
     pass('DG37', `${entries.filter((e) => e.versions.length).length} 处标题/索引版本串`, '都与状态抬头同口径');
+  }
+}
+
+/* ---------- DG38 受审材料里的反序版本声称 ---------- */
+{
+  // 来由：2026-12-24 立项材料复查——`docs/submission-202612.md` §8 写着
+  // 「**计划**（0.8.1 已发布，以下是剩余项）」，而抬头是【现行 · 0.15.2】，
+  // 「不承诺」段还写着 0.8.1 的 96.0% 覆盖率。DG23 的六种句式全是正序，
+  // DG37 只管 H1 标题与索引行，于是「材料停在 0.8.1」这句话全绿地留在主申报材料里。
+  // 判据：只查评审当作「现况」读的四份材料；历史台账（acceptance / GATE_REPORT /
+  // 加固记录 / 快照文档）逐条带日期，属于记录，不参与。
+  const MATERIALS = new Set([
+    'proposal.md',
+    'submission-202612.md',
+    'response-to-committee-202612.md',
+    'review-checklist-202612.md',
+  ]);
+  const entries = [];
+  for (const p of liveFiles) {
+    if (!MATERIALS.has(path.basename(p))) continue;
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced || HISTORY_RE.test(line)) return;
+      const versions = publishedClaims(line);
+      if (versions.length) entries.push({ where: `${rel(p)}:${i + 1}`, versions });
+    });
+  }
+  const issues = publishedClaimIssues(entries, METRICS.version);
+  issues.forEach((msg) => fail('DG38', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
+  if (!issues.length) {
+    pass('DG38', `${entries.length} 处受审材料版本声称`, `反序写法全部等于 ${METRICS.version}`);
   }
 }
 
