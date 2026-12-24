@@ -16,7 +16,7 @@
 
 | 文档 | 作用 | 何时读 |
 | --- | --- | --- |
-| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG33、豁免机制 | 改文档前 |
+| [doc-governance.md](doc-governance.md) | 文档治理规范：分层、状态、门禁 DG1–DG34、豁免机制 | 改文档前 |
 | [metrics.json](metrics.json) | 单一事实源：版本、测试、覆盖、变异、页面、命令 | 写任何数字时 |
 | [architecture.md](architecture.md) | 包结构、依赖方向、sans-I/O 边界 | 接入前 |
 | [standard-conformance.md](standard-conformance.md) | GB/Z 185-2026 七分部逐条对照与缺口 | 对标标准时 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG33）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG34）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -428,6 +428,44 @@ function controlCharIssues(samples) {
   return out;
 }
 
+/* ---------- DG34 判据：文档命令行里的 `node scripts/x.mjs --flag` 必须是脚本真认的 ---------- */
+function commandFlagIssues(commands, scriptTextOf) {
+  const out = new Set();
+  const cmdRe = /node\s+(scripts\/[\w.-]+\.mjs)/g;
+  for (const { file, line, text } of commands) {
+    // 一行里常并排多条命令（`node a.mjs --x` 与 `node b.mjs --y`，或 `moon check --deny-warn / node scripts/x.mjs`）。
+    // 按「字符位置」把每个 flag 归给它前面最近的那个 node 命令，而不是切段猜。
+    const starts = [...text.matchAll(cmdRe)].map((m) => ({ idx: m.index, script: m[1] }));
+    if (!starts.length) continue;
+    const srcCache = new Map();
+    const srcOf = (s) => {
+      if (!srcCache.has(s)) {
+        const raw = scriptTextOf(s);
+        // 注释里的示例不算「脚本认这个开关」——否则门禁会被自己的说明文字说服
+        srcCache.set(
+          s,
+          raw == null ? null : raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''),
+        );
+      }
+      return srcCache.get(s);
+    };
+    for (const st of starts) {
+      if (srcOf(st.script) == null) out.add(`${file}:${line} 脚本不存在：${st.script}`);
+    }
+    for (const m of text.matchAll(/--[a-z][a-z-]+/g)) {
+      let owner = null;
+      for (const st of starts) if (st.idx < m.index) owner = st;
+      if (!owner) continue;
+      const src = srcOf(owner.script);
+      if (src == null) continue;
+      // 词边界：`--write-metric` 不能被 `--write-metrics` 兜住
+      const re = new RegExp(`${m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z-])`);
+      if (!re.test(src)) out.add(`${file}:${line} ${owner.script} 不认 ${m[0]}`);
+    }
+  }
+  return [...out];
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -546,8 +584,34 @@ if (process.argv.includes('--self-check')) {
     bad++;
     console.log(`FAIL  self-check  ctrl  line number  报出 ${JSON.stringify(lineMsg)}，应为 f.md:2`);
   }
+  // DG34 判据的夹具：flag 存在 / flag 拼错 / 脚本不存在 / 非 node 命令不参与 / 只写在注释里不算
+  const scripts = {
+    'scripts/ok.mjs': 'if (process.argv.includes("--write-metrics")) {}',
+    'scripts/comment-only.mjs': '// 例：node comment-only.mjs --fake\nconst a = 1;\n',
+  };
+  const cmdCases = [
+    [[{ file: 'a.md', line: 1, text: 'node scripts/ok.mjs --write-metrics' }], 0],
+    [[{ file: 'a.md', line: 2, text: 'node scripts/ok.mjs --write-metric' }], 1],
+    [[{ file: 'a.md', line: 3, text: 'node scripts/none.mjs --check' }], 1],
+    [[{ file: 'a.md', line: 4, text: 'moon test --target native' }], 0],
+    [[{ file: 'a.md', line: 5, text: 'node scripts/comment-only.mjs --fake' }], 1],
+  ];
+  for (const [cmds, expect] of cmdCases) {
+    const n = commandFlagIssues(cmds, (k) => scripts[k] ?? null).length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  cmd  ${JSON.stringify(cmds.map((c) => c.text))}  issues=${n} expect=${expect}`);
+    }
+  }
   const total =
-    cases.length + matrixCases.length + dateCases.length + releaseCases.length + gapCases.length + ctrlCases.length + 1;
+    cases.length +
+    matrixCases.length +
+    dateCases.length +
+    releaseCases.length +
+    gapCases.length +
+    ctrlCases.length +
+    cmdCases.length +
+    1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
 }
@@ -852,6 +916,46 @@ if (process.argv.includes('--self-check')) {
   if (issues.length > 12) fail('DG33', '(多份文件)', `还有 ${issues.length - 12} 处未列出`);
   if (!results.some((r) => r.id === 'DG33' && !r.ok)) {
     pass('DG33', `${samples.length} 份受管文本文件`, '只有 \\t \\n \\r，无其他控制字符');
+  }
+}
+
+/* ---------- DG34 文档命令行与脚本真实开关一致 ---------- */
+{
+  // 来由：DG13 只查「scripts/x.mjs 这个文件在不在」，DG14 只查 `moon check` 的口径；
+  // 评审照着文档敲 `--write-metric`（少个 s）或 `--selfcheck`，脚本会当没传、静默跑默认路径，
+  // 于是「文档写着这么跑、实际跑的是另一件事」——正是五次驳回归纳的那类根因。
+  // 判据见 commandFlagIssues()。边界：只认「脚本源码里出现过这个 flag」，不验证语义组合
+  // （如 `--run` 与 `--write-metrics` 同时用是否合理），那要真跑一遍才知道。
+  const scan = new Set(liveFiles);
+  for (const extra of ['AGENTS.md', 'README.md', 'CONTRIBUTING.md']) {
+    const p = path.join(ROOT, extra);
+    if (fs.existsSync(p)) scan.add(p);
+  }
+  const commands = [];
+  for (const p of scan) {
+    fs.readFileSync(p, 'utf8')
+      .split(/\r?\n/)
+      .forEach((text, i) => {
+        if (/node\s+scripts\/[\w.-]+\.mjs/.test(text)) commands.push({ file: rel(p), line: i + 1, text });
+      });
+  }
+  const cache = new Map();
+  const scriptTextOf = (relPath) => {
+    if (!cache.has(relPath)) {
+      const full = path.join(ROOT, relPath);
+      cache.set(relPath, fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : null);
+    }
+    return cache.get(relPath);
+  };
+  const issues = commandFlagIssues(commands, scriptTextOf);
+  for (const msg of issues) {
+    const at = msg.indexOf(' ');
+    const head = msg.slice(0, at);
+    const cut = head.lastIndexOf(':');
+    fail('DG34', head.slice(0, cut), `第 ${head.slice(cut + 1)} 行 ${msg.slice(at + 1)}`);
+  }
+  if (!results.some((r) => r.id === 'DG34' && !r.ok)) {
+    pass('DG34', `${commands.length} 条文档命令行`, '脚本存在、flag 都是脚本真认的');
   }
 }
 
