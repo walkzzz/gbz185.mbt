@@ -41,6 +41,25 @@
     "script": "scripts/check_pages.mjs",
     "note": "页面自检项数（check_pages.mjs 实测输出）；散文里的「N 项 PASS」由 DG22 校验"
   },
+  "derived": {
+    "verified_at": "2026-12-24",
+    "note": "派生数字（单文件覆盖率 / 单包用例数 / 冷读耗时）：CI 不重跑它们，DG39 只保证全仓同源。复算方式见各项 source，边界登记在 known-gaps 的 GAP-51",
+    "publication_coverage": {
+      "file": "registry/publication.mbt",
+      "hit": 465,
+      "total": 465,
+      "source": "node scripts/coverage.mjs（逐包 trace 求和）"
+    },
+    "registry_tests": {
+      "count": 181,
+      "source": "moon test --target native -p registry 的 Total tests"
+    },
+    "coldread": {
+      "seconds": 887,
+      "mutation_seconds": 857,
+      "source": "docs/coldread-20261224.md 逐步实测（空目录从零敲）"
+    }
+  },
   "defects": {
     "total": 18,
     "ledger": "docs/test-audit-20261214.md",

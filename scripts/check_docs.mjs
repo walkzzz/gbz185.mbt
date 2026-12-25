@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check_docs.mjs — 开源文档治理门禁（DG1–DG38）。
+ * check_docs.mjs — 开源文档治理门禁（DG1–DG39）。
  *
  * 背景：本项目 24 份 docs 文档里，「352」「2439/2895 = 84.2%」「65/65」等旧口径
  * 分别出现 54 / 45 / 37 次，同一份 README 的中英文把插桩用例数写成 352 与 349，
@@ -559,6 +559,58 @@ function publishedClaimIssues(entries, version) {
   return out;
 }
 
+/* ---------- DG39 判据：派生数字必须与 metrics.derived 同源 ---------- */
+// 465/465（单文件覆盖率）、181（registry 包用例数）、14 分 47 秒 / 857 秒（冷读耗时）
+// 都是「脚本跑出来、但 CI 不重跑」的派生值：DG2–DG5 只校验 metrics 里已有的字段，
+// DG35 只回填 pages.checks / packages / mutation.total。这类数字过去散在五六份文档里手抄，
+// 改一次覆盖率没人知道哪句该跟着改。判据：全仓出现处必须等于 metrics.derived 的单一值；
+// verified_at 不得晚于 metrics.date（防把未来日期写成已核对）。
+const DERIVED_PATTERNS = [
+  ['publication', /`registry\/publication\.mbt`[^\n]{0,20}?(\d+)\/(\d+)/g],
+  ['registryTests', /Total tests: (\d+), passed: (\d+)/g],
+  ['registryTests', /(\d+) 例全绿/g],
+  ['coldread', /(\d+) 分 (\d+) 秒/g],
+];
+// 变异耗时只认「变异」那一句里的整段秒数：`47 秒` 不能从 `14 分 47 秒` 里被截出来
+const MUTATION_SECONDS_RE = /(?<!分 )(?<!\d)(\d+) 秒/g;
+
+function derivedClaims(line) {
+  const out = [];
+  for (const [kind, re] of DERIVED_PATTERNS) {
+    for (const m of line.matchAll(re)) {
+      // `Total tests:` 也出现在跑全仓的那一行（535 例），只有 `-p registry` 那行才是本项口径
+      if (kind === 'registryTests' && m[0].startsWith('Total') && !line.includes('-p registry')) continue;
+      out.push({ kind, nums: m.slice(1).map(Number) });
+    }
+  }
+  if (line.includes('变异')) for (const m of line.matchAll(MUTATION_SECONDS_RE)) out.push({ kind: 'mutationSeconds', nums: [Number(m[1])] });
+  return out;
+}
+
+function derivedIssues(entries, derived, date) {
+  const out = [];
+  if (!derived) return ['metrics.derived 缺失——派生数字没有单一事实源'];
+  if (derived.verified_at > date) out.push(`derived.verified_at=${derived.verified_at} 晚于 metrics.date=${date}，核对日期不能是未来`);
+  const want = {
+    publication: [derived.publication_coverage.hit, derived.publication_coverage.total],
+    registryTests: [derived.registry_tests.count],
+    coldread: [derived.coldread.seconds],
+    mutationSeconds: [derived.coldread.mutation_seconds],
+  };
+  for (const e of entries) {
+    for (const { kind, nums } of e.claims) {
+      const w = want[kind];
+      const ok = kind === 'publication'
+        ? nums[0] === w[0] && nums[1] === w[1] && nums[0] === nums[1]
+        : kind === 'coldread'
+          ? nums[0] * 60 + nums[1] === w[0]
+          : nums.every((n) => n === w[0]);
+      if (!ok) out.push(`${e.where} 写 ${kind} ${nums.join('/')}，metrics.derived 是 ${w.join('/')}`);
+    }
+  }
+  return out;
+}
+
 /* ---------- --self-check：判据的负例夹具（规则自己也要被测试） ----------
  * 为什么需要：DG23/DG24 上线前是靠人手改文档、跑一遍、再改回来「演练」的，
  * 这种验证只在当时成立。把夹具固化下来，正则被改坏会在 CI 第一步就红。 */
@@ -773,6 +825,48 @@ if (process.argv.includes('--self-check')) {
       console.log(`FAIL  self-check  published  ${JSON.stringify(entries)}  issues=${n} expect=${expect}`);
     }
   }
+  // DG39 判据的夹具：抽取层四条句式 + 判定层（同值 / 旧值 / 未来核对日 / 缺块 / 覆盖率不等）
+  const derClaimCases = [
+    ['- 证据：`registry/publication.mbt` 覆盖率 **465/465 = 100.0%**', [{ kind: 'publication', nums: [465, 465] }]],
+    ['| 3 | `moon test --target native -p registry` | `Total tests: 181, passed: 181, failed: 0` | 3.9 s |', [{ kind: 'registryTests', nums: [181, 181] }]],
+    ['| registry 包 | 181 例全绿（含 `registry_aic_test.mbt` 7 例） | 一致 |', [{ kind: 'registryTests', nums: [181] }]],
+    ['合计约 **14 分 47 秒**，其中第 5 步占 96%。', [{ kind: 'coldread', nums: [14, 47] }]],
+    ['且 857 秒全在变异矩阵——Windows 本机串行', [{ kind: 'mutationSeconds', nums: [857] }]],
+    ['30 秒复现：identity → capability → dispatch', []],
+  ];
+  for (const [line, want] of derClaimCases) {
+    const got = derivedClaims(line);
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      bad++;
+      console.log(`FAIL  self-check  derived  «${line.slice(0, 40)}»  got=${JSON.stringify(got)} want=${JSON.stringify(want)}`);
+    }
+  }
+  const D = { verified_at: '2026-12-24', publication_coverage: { hit: 465, total: 465 }, registry_tests: { count: 181 }, coldread: { seconds: 887, mutation_seconds: 857 } };
+  const derCases = [
+    [[{ where: 'a.md:1', claims: [{ kind: 'publication', nums: [465, 465] }] }], 0],
+    [[{ where: 'a.md:1', claims: [{ kind: 'publication', nums: [464, 465] }] }], 1],
+    [[{ where: 'a.md:1', claims: [{ kind: 'registryTests', nums: [181] }] }], 0],
+    [[{ where: 'a.md:1', claims: [{ kind: 'registryTests', nums: [180, 181] }] }], 1],
+    [[{ where: 'a.md:1', claims: [{ kind: 'coldread', nums: [14, 47] }] }], 0],
+    [[{ where: 'a.md:1', claims: [{ kind: 'coldread', nums: [9, 3] }] }], 1],
+    [[{ where: 'a.md:1', claims: [{ kind: 'mutationSeconds', nums: [857] }] }], 0],
+    [[{ where: 'a.md:1', claims: [{ kind: 'mutationSeconds', nums: [300] }] }], 1],
+  ];
+  for (const [entries, expect] of derCases) {
+    const n = derivedIssues(entries, D, '2026-12-24').length;
+    if (n !== expect) {
+      bad++;
+      console.log(`FAIL  self-check  derived  ${JSON.stringify(entries)}  issues=${n} expect=${expect}`);
+    }
+  }
+  if (derivedIssues([], { ...D, verified_at: '2027-01-01' }, '2026-12-24').length !== 1) {
+    bad++;
+    console.log('FAIL  self-check  derived  verified_at 未来必须报 1 条');
+  }
+  if (derivedIssues([], null, '2026-12-24').length !== 1) {
+    bad++;
+    console.log('FAIL  self-check  derived  缺 block 必须报 1 条');
+  }
   const total =
     cases.length +
     matrixCases.length +
@@ -786,6 +880,9 @@ if (process.argv.includes('--self-check')) {
     titleCases.length +
     claimCases.length +
     pubCases.length +
+    derClaimCases.length +
+    derCases.length +
+    2 +
     1;
   console.log(bad ? `self-check: ${bad}/${total} 失败` : `self-check: PASS ${total} 条夹具`);
   process.exit(bad ? 1 : 0);
@@ -1280,6 +1377,31 @@ if (process.argv.includes('--self-check')) {
   issues.forEach((msg) => fail('DG38', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
   if (!issues.length) {
     pass('DG38', `${entries.length} 处受审材料版本声称`, `反序写法全部等于 ${METRICS.version}`);
+  }
+}
+
+/* ---------- DG39 派生数字与 metrics.derived 同源 ---------- */
+{
+  // 来由：465/465、181、857 秒这些数字是「跑出来一次、抄进五六份文档」的派生值。
+  // DG2–DG5 只认 metrics 里已有的字段，DG35 只回填 pages / packages / mutation.total；
+  // 于是覆盖率的单文件口径与冷读耗时一旦重测，没有任何门禁知道哪句话该跟着改。
+  // 判据：全仓出现处必须等于 metrics.derived；核对日期不得晚于 metrics.date。
+  const entries = [];
+  for (const p of liveFiles) {
+    const lines = fs.readFileSync(p, 'utf8').split(/\r?\n/);
+    let fenced = false;
+    lines.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+      if (fenced || HISTORY_RE.test(line)) return;
+      const claims = derivedClaims(line);
+      if (claims.length) entries.push({ where: `${rel(p)}:${i + 1}`, claims });
+    });
+  }
+  const issues = derivedIssues(entries, METRICS.derived, METRICS.date);
+  issues.forEach((msg) => fail('DG39', msg.split(' ')[0], msg.slice(msg.indexOf(' ') + 1)));
+  if (!issues.length) {
+    const n = entries.reduce((s, e) => s + e.claims.length, 0);
+    pass('DG39', `${n} 处派生数字`, `与 metrics.derived 同源（核对于 ${METRICS.derived.verified_at}）`);
   }
 }
 

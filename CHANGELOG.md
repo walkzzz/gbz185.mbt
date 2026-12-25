@@ -5,6 +5,14 @@
 > `docs/metrics.json` 反向渲染（L4 构件）；同期上游工具链 0.1.20261218 让 CI 一夜转红，
 > 一并适配并登记 GAP-49。
 
+### Added — DG39 派生数字同源（metrics.derived，2026-12-24）
+
+- `docs/metrics.json` 新增 `derived` 块：单文件覆盖率（`registry/publication.mbt` 465/465）、`-p registry` 用例数（181）、冷读总耗时（887 秒 = 14 分 47 秒）与变异耗时（857 秒），各带 `source` 复算命令与 `verified_at` 核对日。
+- **DG39**：全仓出现处必须等于 `metrics.derived`；`verified_at` 不得晚于 `metrics.date`。来由：这些数字是「跑一次、抄进五六份文档」的派生值，DG2–DG5 只认 metrics 已有字段、DG35 只回填 pages / packages / mutation.total，重测后没有任何门禁知道哪句话要改。
+- 负例演练：把答辩十问里的 `465/465` 改成 `464/465` → `FAIL DG39 0/1`，还原转绿。首跑替两条边界收口：跑全仓那行的 `Total tests: 535` 不算本项口径（只认带 `-p registry` 的行）；`14 分 47 秒` 里的秒段不能被截成变异耗时（数字前须非数字边界）。
+- 边界登记为 GAP-51：CI 不重跑插桩与冷读，DG39 保证「全仓同源」，不保证「与时点一致」——重测后人工更新 `derived` 并前推 `verified_at`。
+- 判据夹具 75 → **91**（抽取 6 条 + 判定 8 条 + 未来核对日 + 缺块）；范围串 14 处 DG1–DG38 → DG1–DG39，DG17 条数、§8 表与 DG39 演练段同步。
+
 ### Added — DG38 反序版本声称（受审材料，2026-12-24）
 
 - **DG38**：受审材料（`proposal` / `submission` / `response` / `review-checklist`）里「X 已发布」「X 已上架」这类**反序**版本声称，X 必须等于 `metrics.version`。来由：立项材料复查发现 `submission` §8 写着「计划（0.8.1 已发布，以下是剩余项）」而抬头是【现行 · 0.15.2】——DG23 的六种句式全是正序写法，DG37 只管 H1 标题与索引行，这句话一直全绿放着。
