@@ -42,7 +42,7 @@
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
 | [coldread-20261224.md](coldread-20261224.md) | 冷读复现记录：空目录按回应信 §6 敲一遍的逐步耗时与三个发现 | 复审前 / 答辩 |
 | [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.15.2 口径，含逐批整改与五次驳回回应） | 报名 |
-| [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复 | 答辩 |
+| [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复；§8 为立项评审版回复正文（复制即用） | 答辩 |
 | [committee-qa-20261224.md](committee-qa-20261224.md) | 立项答辩问题预判：十问十答（凭什么信 / 覆盖率口径 / 变异质量 / 1.0 差额 / 边界自认） | 立项答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |
 | [proposal-osc2026.md](proposal-osc2026.md) | OSC 2026 议题提案 | 投稿 |
