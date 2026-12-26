@@ -28,6 +28,7 @@
 | [performance.md](performance.md) | 基准实测与口径 | 评估开销时 |
 | [security.md](security.md) | 威胁模型与安全边界 | 安全评审 |
 | [roadmap.md](roadmap.md) | 版本路线与完成状态 | 排期 |
+| [design-history.md](design-history.md) | 逐版本设计过程概要：设计问题 → 决策 → 代价，含走偏与回头 | 追溯为何这样设计 |
 | [known-gaps.md](known-gaps.md) | 真话台账：每个未兑现承诺的编号、证据、关闭条件 | 任何承诺前 |
 | [TEST_REPORT.md](TEST_REPORT.md) | 测试矩阵、覆盖率、变异、基准 | 复验质量 |
 | [artifact-probe.md](artifact-probe.md) | 制品探针：从 mooncakes 拉已发布版本跑通 185.4 §7/§8 | 验证发布物可用 |
