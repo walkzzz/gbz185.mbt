@@ -1,5 +1,13 @@
 ## [0.15.2] - 2026-12-23
 
+### Added — 验收前自查与 README 复现性修补（2026-12-27）
+
+- 新增 `docs/acceptance-20261231.md`：把 12 月验收指南九条逐条落成「判据 → 可重跑命令 → 本轮实测」，附平台口径（Linux 538 / Windows 535）、CI 十作业证据、与参照项目（abc2midi 约 70 分档）的完成度/代码质量对照与五条主动认的短板。
+- README 补四块：**环境要求**（`moonc` ≥ 1.0.0-rc3，实测 `v1.0.0-rc3+59b6157b9`）、**可运行的快速开始**、**可运行示例**（四条命令与期望输出）、**从零复现**（热缓存 38 秒 / 冷缓存十余分钟）。
+- **修掉一处真实的复现缺陷**：旧快速开始用 `@identity.NoIdentity` 调 `dispatch`，照抄会中止（"dispatch requires active identity (register first)"）。现改为 `@identity.Active` 的可跑通片段，并写明「身份须 Active 才能收发」「`timestamp` 由调用方给」。
+- Windows 测试数口径写进 README 与验收文档：538 是 Linux/macOS 值，Windows 535，差额为 3 条 `#cfg(not(platform="windows"))` 的 TLS 用例——此前只说 538，本地复验会读到 535 而以为文档漂移。
+- 制品探针复跑：干净模块 `moon add walkzzz/gbz185.mbt@0.15.2` 后按 README 片段运行成功，信封 JSON 与序号符合预期。
+
 ### Added — 版本设计过程概要（docs/design-history.md，2026-12-26）
 
 - 新增 `docs/design-history.md`：把 0.1.0 起的五十余个版本按七个阶段归并，每版给「设计问题 → 决策 → 代价 / 留下的边界」，另附五条贯穿主线（注入而非内置、缺省 fail-closed、sans-I/O、数字单一事实源、历史与现行分治）、七条「走偏与回头」表，以及「今天还成立 / 已被取代 / 仍是边界」三分类。

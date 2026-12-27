@@ -14,7 +14,7 @@
 
 **简体中文（默认）** · [English](#english)
 
-**目录**：[协议栈总览](#协议栈总览) · [安装](#安装) · [快速开始](#快速开始) · [API 速览](#api-速览) · [质量门禁](#质量门禁) · [能力与边界](#能力与边界) · [FAQ](#常见问题--faq) · [文档](#文档) · [许可证](#许可证)
+**目录**：[协议栈总览](#协议栈总览) · [环境要求](#环境要求) · [安装](#安装) · [快速开始](#快速开始可直接跑通) · [可运行示例](#可运行示例仓库内四条命令) · [从零复现](#从零复现) · [API 速览](#api-速览) · [质量门禁](#质量门禁) · [能力与边界](#能力与边界) · [FAQ](#常见问题--faq) · [文档](#文档) · [许可证](#许可证)
 
 ---
 
@@ -59,6 +59,17 @@ MoonBit 实现的 **GB/Z 185-2026《人工智能 智能体互联》国家标准�
 - 本地预览：`node scripts/serve_pages.mjs` → <http://127.0.0.1:8080/>
 - 启用 GitHub Pages（维护者一次性）：Settings → Pages → Source = *Deploy from a branch* → `main` / `/docs`（`docs/playground.js` 已入库，零构建）；或 Actions 模式并运行 `gh workflow run pages.yml -R walkzzz/gbz185.mbt`。
 
+## 环境要求
+
+| 项 | 要求 | 本文实测 |
+| --- | --- | --- |
+| 编译器 | **`moonc` ≥ 1.0.0-rc3** | `v1.0.0-rc3+59b6157b9`（2026-12-22 构建） |
+| 构建工具 | `moon`（随工具链分发） | `0.1.20261218 (6ec65ea)` |
+| 目标后端 | `native` / `js` / `wasm` / `wasm-gc` | 四目标全绿（见「质量门禁」） |
+| 系统依赖 | 无。依赖由 `moon` 自动拉取（`moonbitlang/async`、`cc06b/mooncry`、`moonbitstack/mooncred` 等） | 干净克隆仅需 `moon check` 即可 |
+
+升级工具链：`moon version --all` 查看当前版本，`moon upgrade` 升级；本仓库 CI 始终跟最新稳定版（浮动工具链的适配记录见 [docs/known-gaps.md](docs/known-gaps.md) 的 GAP-49）。
+
 ## 安装
 
 ```bash
@@ -66,22 +77,78 @@ moon add walkzzz/gbz185.mbt
 moon update
 ```
 
-## 快速开始
+## 快速开始（可直接跑通）
+
+建一个空模块，粘贴以下两个文件后 `moon run . --target native`。
+
+`moon.pkg`：
+
+```
+import {
+  "walkzzz/gbz185.mbt/aip",
+  "walkzzz/gbz185.mbt/discovery",
+  "walkzzz/gbz185.mbt/identity",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"
+```
+
+`main.mbt`：
 
 ```moonbit
-// GB/Z 185.5：构造智能体节点（AGENTS.md frontmatter 字段映射）
-let node = @discovery.AgentNode::from_frontmatter(
-  "urn:agent:walkzzz:node-1", "演示智能体", @identity.NoIdentity, true,
-  ["skill:demo"], ["text"], ["text"],
-)
-let proto = @aip.AipProtocol::new(node)
+fn main {
+  // GB/Z 185.5：构造智能体节点（AGENTS.md frontmatter 字段映射）
+  let node = @discovery.AgentNode::from_frontmatter(
+    "urn:agent:probe:node-1", "验收探针", @identity.Active, true,
+    ["skill:demo"], ["text"], ["text"],
+  )
+  let proto = @aip.AipProtocol::new(node)
 
-// GB/Z 185.3：注册 → 身份激活（AIC 由注册表分配并校验）
-// GB/Z 185.6：交互 —— 群组 URN 直通分发，单调序号防重放
-let env = @aip.AipProtocol::dispatch(
-  proto, @aip.Event, "urn:agent:group:ops", ("hello" : Json),
-)
+  // GB/Z 185.6：交互 —— 群组 URN 直通分发，单调序号（seq 从 1 起）防重放
+  let env = @aip.AipProtocol::dispatch(
+    proto, @aip.Event, "urn:agent:group:ops", ("hello" : Json),
+  )
+  println("seq=\{env.seq} to=\{env.recipient_urn} id=\{@aip.AipEnvelope::message_id(env)}")
+  println("json=\{@aip.AipEnvelope::to_json(env).stringify()}")
+}
 ```
+
+实测输出（2026-12-27，`moonc v1.0.0-rc3`，消费 mooncakes 上的 `0.15.2`）：
+
+```
+seq=1 to=urn:agent:group:ops id=urn:agent:probe:node-1#1
+json={"envelope_version":"1","protocol":"aip","sender_urn":"urn:agent:probe:node-1","recipient_urn":"urn:agent:group:ops","seq":1,"timestamp":0,"kind":"event","payload":"hello"}
+```
+
+两点约定，先看能省一轮排查：
+
+- **身份须为 `Active` 才能收发**：`NoIdentity` / `Locked` / `Revoked` 节点调 `dispatch` 会中止并提示先注册（注册与凭证校验见「API 速览」的 `TokenRegistry`，需注入 `CAIVerifier`）。上面为了独立跑通直接用 `@identity.Active`。
+- **`timestamp` 是调用方给的**：库不自带时钟，示例里为 0；生产路径一律显式传 `now`，缺时钟的判定一律 fail-closed。
+
+## 可运行示例（仓库内，四条命令）
+
+| 命令 | 看到什么 |
+| --- | --- |
+| `moon run examples/echo_demo --target native` | 端到端演示：`Replay rejected: true` / `Tampered claims rejected: true` / `Guarded chain: authorized=true recv=true revoked_rejects=true` / `Session messages: 1` |
+| `moon test examples/sm2_assertion --target native` | SM2 真签名断言（`Total tests: 5, passed: 5`） |
+| `moon test examples/x509_anchor --target native` | X.509 两段链（自签根 → 叶）（`Total tests: 8, passed: 8`） |
+| `moon test examples/tls_loopback --target native` | TLS 回环与错误路径（Linux/macOS 6 条；Windows 3 条，另 3 条带 `#cfg(not(platform="windows"))`） |
+
+浏览器版（同一份 MoonBit 编译到 JavaScript）：`node scripts/serve_pages.mjs` → <http://127.0.0.1:8080/>，或线上页 <https://walkzzz.github.io/gbz185.mbt/>。
+
+## 从零复现
+
+```bash
+git clone https://github.com/walkzzz/gbz185.mbt.git
+cd gbz185.mbt
+moon check --target all --warn-list +73 --deny-warn   # 首次会自动拉取依赖
+moon test --target native
+moon run examples/echo_demo --target native
+```
+
+实测耗时（2026-12-27，Windows 11 + `moonc v1.0.0-rc3`）：**依赖与编译器缓存已热时全流程 38 秒**；空缓存首次约十几分钟（逐分钟记录见 [docs/coldread-20261224.md](docs/coldread-20261224.md)）。平台口径：`moon test --target native` 在 Linux/macOS 报 `Total tests: 538`，Windows 报 `535`——差额是 3 条 Windows 上不参与编译的 TLS 用例，不是缺失或跳过。
 
 ## API 速览
 
@@ -107,7 +174,7 @@ let env = @aip.AipProtocol::dispatch(
 | 门禁 | 结果 |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | 四目标零警告 |
-| `moon test --target native` | **538/538 全绿（2026-12-24 实测）**；js / wasm / wasm-gc 各 **480/480**（差额 58 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现） |
+| `moon test --target native` | **538/538 全绿（2026-12-24 实测）**；js / wasm / wasm-gc 各 **480/480**（差额 58 全部来自 native-only 包：`transport_async` / `sm` / `signer` / examples；黑盒/白盒/Fake Transport/quickcheck 属性/小模型 mock 消费，seed 固定可复现）。Windows 本地报 `Total tests: 535`——3 条 TLS 用例带 `#cfg(not(platform="windows"))`（Windows 的 schannel 只收 PKCS#12），差额就这 3 条，不是跳过或缺失 |
 | 形式化验证 | `verify/` 包 `proof_enabled`——**29 条证明义务（29 个验证函数）**：全部由 CI prove job 机器证明（Z3；`moon prove` 报 `29 goals proved` / `1 of 1 packages proved`，2026-12-11，run 48768279906），含 MQ 容量义务 `mq_publish_within_capacity` 与 0.6.0 第四档 8 条控制回路义务——防重放、钳制、预算、熔断均由证明覆盖 |
 | 覆盖率 | 核心包 **3168/3180 = 99.6%**（`moon coverage report -f full_summary` + 显式 trace 列表，2026-12-24，538 例插桩；逐包报告求和（`node scripts/coverage.mjs`，含 native-only 的 `sm`/`signer`；GAP-19 已由逐包口径绕开））；`registry/assertion.mbt` **147/147（100.0%）**；`playground` 为交互演示，不计入插桩口径。唯一数字来源 [docs/metrics.json](docs/metrics.json) |
 | 变异测试 | **174/174 KILLED**（击杀率 100%；0.15.1 第六轮加固新增 M163–M170：失败注册回滚序列号与分配区间耗尽短路、注册 AIC 冲突回滚、断言序列饱和拒绝、凭证缺时钟过期拒绝（认证/续期/断言）、控制卡空白声明与工具描述空白字段拒绝、空会话授权（空标识/负到期）拒绝、裸群组前缀派发拒绝；0.15.1 新增 M159–M162：`admit` 的 AIC 唯一性比对反转、35 进制偏移丢失、`register_with_aic` 形态守卫移除、分配路径自检移除；0.15.0 第五轮加固新增 M151–M158：挑战非正 TTL、空会话授权、审计链快照与路由/委托空标识边界；0.15.0 第四轮测试系统加固新增 M136–M150：快照隔离、会话空标识、MCP 空 server、证据包空串/重复项与预算数值饱和，以及变异器源文件加载守卫；0.15.0 第三轮加固新增 M132–M135：注册响应 AIC 校验、接收空发送者 URN 拒绝、MQ 队列表容量上限与扇出原子预检；0.15.0 第二轮加固新增 M127–M131：安全整数域、空种子守卫、AIP 对端/发送者容量与空 URN 过滤；0.15.0 加固新增 M119–M126：授权规范串转义、wire 三分型、Int32 范围、证书存储键、挑战熵下限；0.15.0 新增 M113–M118：发布证书/摘要/签发方/载荷/生效判据；0.14.0 新增 M104–M112：描述发布态机的在途/生效/退位/撤回与变更决策；§9 共 M40–M62 二十三点：断言与会话门禁 16 点 + 范围/委托/审计/信任锚 7 点；0.8.0 加 M66/M67：凭证主体绑定与断言凭证指纹；0.9.1–0.13.0 扩到 M73–M103：wire 严格性 / 会话授权门禁 / 工具表约束 / 时钟与哨兵守卫 / SM2 重抽预算） |
@@ -290,7 +357,7 @@ let env = @aip.AipProtocol::dispatch(
 | Gate | Result |
 | --- | --- |
 | `moon check --target all --warn-list +73 --deny-warn` | zero warnings on 4 targets |
-| `moon test --target native` | **538/538 green (measured 2026-12-24)**; js / wasm / wasm-gc **480/480** each (the 58-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds) |
+| `moon test --target native` | **538/538 green (measured 2026-12-24)**; js / wasm / wasm-gc **480/480** each (the 58-test delta comes entirely from native-only packages: `transport_async` / `sm` / `signer` / examples; blackbox/whitebox/Fake Transport/quickcheck properties/model-based mock consumption, fixed seeds). On Windows the same command reports `Total tests: 535`: three TLS cases carry `#cfg(not(platform="windows"))` (schannel accepts PKCS#12 only) |
 | Formal verification | `verify/` with `proof_enabled` — **29 proof obligations (29 verified functions)**: all machine-proved by the CI prove job (Z3; `moon prove` reports `29 goals proved` / `1 of 1 packages proved`, 2026-12-11, run 48768279906) |
 | Coverage | Core packages **3168/3180 = 99.6%** (`-f full_summary` with an explicit trace list, 2026-12-24, 538 instrumented tests; the whole-repo summary is still blocked by GAP-19's `conflicting trace metadata`); `registry/assertion.mbt` **147/147（100.0%）**. Single source of numbers: [docs/metrics.json](docs/metrics.json) |
 | Mutation testing | **174/174 KILLED** (100% kill rate; M163–M170 cover failed-registration serial rollback and serial-range exhaustion short-circuit, registration AIC-collision rollback, assertion-sequence saturation, missing-clock expiry rejection (authenticate/renew/issue_assertion), blank control-card declarations and blank tool-descriptor fields, empty-session negative expiry and negative TTL grants, and bare group-prefix dispatch rejection; M159–M162 cover AIC uniqueness inversion, the 35-ary offset loss, and the two standard-form guards; M151–M158 cover non-positive challenge TTL, empty session grants, audit-chain snapshots and empty URN boundaries in routing/delegation; M136–M150 cover snapshot isolation, session identifier guards, empty MCP servers, evidence-pack blank/duplicate gating, budget numeric saturation and the mutation-harness source guard; M132–M135 cover register-response AIC validation, empty-sender rejection and the MQ queue-table cap with atomic fanout precheck; M127–M131 cover the safe-integer domain, empty-seed guard, AIP peer/sender caps and empty-URN filtering; M119–M126 cover canonical claim escaping, wire tri-class errors, Int32 range checks, warrant key separation and the challenge entropy floor; M104–M112 cover the description publication state machine and change flow; M40–M62 cover §9 assertions, session gating, scope/delegation/audit/trust anchors; M66/M67 cover credential-subject and credential-fingerprint binding) |
