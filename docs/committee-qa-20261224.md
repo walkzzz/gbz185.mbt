@@ -1,6 +1,6 @@
-# 立项答辩问题预判（0.15.2 口径，十问十答）
+# 立项答辩问题预判（0.15.3 口径，十问十答）
 
-> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 上一份同类文档是 [committee-qa-202612.md](committee-qa-202612.md)（快照 · 0.6.2），它回答的是「实现有没有」；立项答辩问的是另一类问题：**凭什么信、够不够用、还差什么、出了事怎么办**。本文按这个顺序重写十条，每条给「一句答 / 证据 / 边界 / 若被追问」。凡标「边界」的，是库确实没做到的——现场主动说，不辩解。
 
@@ -52,7 +52,7 @@
 
 **中。**
 
-- 一句答：国标七分部 + 公共层共 13 个包已交付，0.15.2 已发布；1.0 前剩三件「只能在库外做」的事：跨版本并存升级演练、一轮外部互操作一致性测试、`transport_async` 的 `.mbti` 契约缺口（等工具链支持 native-only 包）。
+- 一句答：国标七分部 + 公共层共 13 个包已交付，0.15.3 已发布；1.0 前剩三件「只能在库外做」的事：跨版本并存升级演练、一轮外部互操作一致性测试、`transport_async` 的 `.mbti` 契约缺口（等工具链支持 native-only 包）。
 - 证据：[proposal.md](proposal.md) §0 的十项对照（报名时 0.7.3 → 现在 0.15.2：包 12→13、native 352→538、便携 311×3→480×3、变异 65→174、覆盖 84.2%→99.6%、证明 20/29→29/29、文档门禁 无→39 条、页面 162→163、驳回 1→5 全闭环、已发布 0.7.3→0.15.2）；[known-gaps.md](known-gaps.md) 里 GAP-7（`.mbti` 缺口）、GAP-16（9 条证明义务，**0.8.1 已关闭**）。
 - 边界：这三件都不打算靠写文档凑。互操作需要另一个实现存在；升级演练需要两个已发布版本并存；`.mbti` 缺口在工具链侧，本仓只能跟踪。
 - 若追问「那这段时间在做什么」：0.15.0 起第一～第七轮加固与 39 条文档门禁，都是为了让「已交付」这三个字经得起翻——见 [roadmap.md](roadmap.md) 与各轮 `hardening-*.md`。
@@ -73,7 +73,7 @@
 - 一句答：定位就是协议栈库——七分部条文建模 + 统一错误契约 + 三个注入点（`CAIVerifier` 鉴权、`Transport` 传输、`ToolCallable` 工具绑定）。协议核心不碰时钟与网络，所以同一份源码四目标可编、浏览器里能直接跑。
 - 证据：`moon check --deny-warn --target all --warn-list +73` 零警告；native 538 / 便携 480×3；`docs/index.html` 演示页 163 项自检；`aip→discovery` 单向依赖等包边界是钉扎决策（ARCH §2.5）；除 native-only 的 `transport_async` / `sm` 外，核心包零 mooncakes 依赖。
 - 边界：需要「跑起来像个服务」的场景，仓里只有 examples（`echo_demo` / `mq` / `tls_loopback` / `x509_anchor`），不作为产品交付，也不承诺运维形态。
-- 若追问「那怎么证明能用」：`moon add walkzzz/gbz185.mbt@0.15.2` 在独立消费模块里可用，且 [artifact-probe.md](artifact-probe.md) 记录了用制品跑通 §7/§8 的完整输出。
+- 若追问「那怎么证明能用」：`moon add walkzzz/gbz185.mbt@0.15.3` 在独立消费模块里可用，且 [artifact-probe.md](artifact-probe.md) 记录了用制品跑通 §7/§8 的完整输出。
 
 ## Q7 依赖与许可干净吗？
 

@@ -1,6 +1,6 @@
 # 文档索引（docs/）
 
-> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 本目录是 gbz185.mbt 的全部工程文档入口。**唯一的数字来源是 [`metrics.json`](metrics.json)**；任何文档里出现的测试数、覆盖率、变异数都应与它一致，由 `node scripts/check_docs.mjs` 在提交前校验。治理规则见 [`doc-governance.md`](doc-governance.md)。
 
@@ -39,11 +39,11 @@
 | [test-system-audit-20261220.md](test-system-audit-20261220.md) | 全仓库测试系统审计（L1–L4/状态向量）与第四轮加固：快照隔离、证据包防刷、预算数值饱和、变异器反馈修正 | 测试系统 / 安全复评 |
 | [hardening-20261220-r5.md](hardening-20261220-r5.md) | 0.15.0 第五轮加固：挑战非正 TTL、空会话授权、审计快照、路由/委托空标识 | 安全加固 / 复验 |
 | [hardening-20261221-r6.md](hardening-20261221-r6.md) | 0.15.1 第六轮加固：注册序列回滚与耗尽、凭证缺时钟、断言序列饱和、空白声明、空会话/裸群组边界 | 安全加固 / 复验 |
-| [hardening-20261224-r7.md](hardening-20261224-r7.md) | 0.15.2 第七轮加固：Republish 原版本在线判据、证据包空白接受人、挑战与断言缺时钟 | 安全加固 / 复验 |
+| [hardening-20261224-r7.md](hardening-20261224-r7.md) | 第七轮加固（随 0.15.3 发布）：Republish 原版本在线判据、证据包空白接受人、挑战与断言缺时钟 | 安全加固 / 复验 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 可勾选的复验清单（命令 + 期望输出） | 发版 / 复审 |
 | [acceptance-20261231.md](acceptance-20261231.md) | 对照 12 月验收指南九条的自查：判据 / 命令 / 实测结果 + 平台口径 + 与参照项目对照 | 验收 / 抽查 |
 | [coldread-20261224.md](coldread-20261224.md) | 冷读复现记录：空目录按回应信 §6 敲一遍的逐步耗时与三个发现 | 复审前 / 答辩 |
-| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.15.2 口径，含逐批整改与五次驳回回应） | 报名 |
+| [submission-202612.md](submission-202612.md) | 十二月黑客松申报材料（0.15.3 口径，含逐批整改与五次驳回回应） | 报名 |
 | [response-to-committee-202612.md](response-to-committee-202612.md) | 对组委会历次关切的答复；§8 为立项评审版回复正文（复制即用） | 答辩 |
 | [committee-qa-20261224.md](committee-qa-20261224.md) | 立项答辩问题预判：十问十答（凭什么信 / 覆盖率口径 / 变异质量 / 1.0 差额 / 边界自认） | 立项答辩 |
 | [proposal.md](proposal.md) | 立项申报书（背景、目标、里程碑） | 立项 |

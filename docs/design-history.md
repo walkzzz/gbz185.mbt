@@ -1,6 +1,6 @@
 # 版本设计过程概要
 
-> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 这份文档回答一个 CHANGELOG 回答不了的问题：**每个版本当时在解决什么设计问题、为什么这样定、代价是什么**。CHANGELOG 记「改了什么」，roadmap 记「做到哪」，本文记「为什么这么设计、以及哪次设计错了又怎么退回来」。
 

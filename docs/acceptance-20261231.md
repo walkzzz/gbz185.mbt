@@ -1,6 +1,6 @@
 # 验收自查（对照 12 月验收指南九条）
 
-> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字唯一来源：docs/metrics.json｜自查日期：2026-12-27
+> 状态：【现行 · 0.15.3】｜责任：walkzzz｜数字唯一来源：docs/metrics.json｜自查日期：2026-12-27
 
 验收口径：2027 年 1 月第一周按 **12 月 31 日 23:59 的仓库快照** 验收。本文把验收指南九条逐条落成「判据 → 可重跑命令 → 本轮实测结果」，评审不必相信本文，照命令敲一遍即可复核。所有命令在 Windows 11 + `moonc v1.0.0-rc3+59b6157b9`（2026-12-22）上实测；CI 在 ubuntu / windows / wasm / js / wasm-gc / prove / mutation 七个作业上并行复核同一份提交。
 
@@ -34,7 +34,7 @@ moon run examples/echo_demo --target native
 ```bash
 mkdir probe && cd probe
 printf 'name = "probe/gbz185_probe"\n\nversion = "0.1.0"\n' > moon.mod
-moon add walkzzz/gbz185.mbt@0.15.2
+moon add walkzzz/gbz185.mbt@0.15.3
 # 按 README「快速开始」写 moon.pkg + main.mbt
 moon run . --target native
 ```

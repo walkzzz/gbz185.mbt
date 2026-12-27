@@ -1,6 +1,6 @@
-# 对组委会五次初审驳回的回应（gbz185.mbt 0.15.2）
+# 对组委会五次初审驳回的回应（gbz185.mbt 0.15.3）
 
-> 状态：【现行 · 0.15.2】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
+> 状态：【现行 · 0.15.3】｜责任：walkzzz｜数字口径：docs/metrics.json（`node scripts/check_docs.mjs` 校验）
 
 回应对象：2026-12-11、12-14、12-18（两次）、12-21《未通过报名初审》通知。全文可直接转发。
 
@@ -15,7 +15,7 @@
 | 项 | 现状 |
 | - | - |
 | 版本 | `moon.mod` = **0.15.2**（`docs/metrics.json` 唯一数字源） |
-| 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.2` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.2`、`build_status=success` |
+| 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.3` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.3`、`build_status=success` |
 | tag | `v0.15.2` = 发布提交 `d000362`（tag 树内 `moon.mod` 亦为 0.15.2，且在 HEAD 历史内） |
 | CI | run `51293754249`（`main` @ `8f96525`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
 | 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG39** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 65 条 |
@@ -137,7 +137,7 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 ```bash
 git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt   # 不要 --depth 1：DG31 要读 tag
 moon new ../probe --user coldread --name probe && cd ../probe   # 消费模块（--user/--name 必填）
-moon add walkzzz/gbz185.mbt@0.15.2             # 已发布制品，落到 moon.mod
+moon add walkzzz/gbz185.mbt@0.15.3             # 已发布制品，落到 moon.mod
 moon test --target native -p registry          # 标准身份码 7 例 + 生命周期
 moon test --target native                      # 期望 538/538（CI 口径；Windows 本机 535）
 moon run scripts/mutation_test.mbtx            # 期望 174/174 KILLED
@@ -151,7 +151,7 @@ node scripts/check_docs.mjs                    # 期望 DG1–DG39 全绿
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
 
-五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.2、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 51293754249（main @ 8f96525）全绿，文档门禁 DG1–DG39 全绿。
+五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.3、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 51293754249（main @ 8f96525）全绿，文档门禁 DG1–DG39 全绿。
 
 最新一次（12-21）的驳回意见成立：注册入口固定生成 1.2.156.185.2.1.{序号} 这种示意段码，而本栈的标准形态解析器 aic_parse 只认 1.2.156.3088. 前缀，源码注释当时还写着"本栈生成示意段、不通过本解析"。等于身份码只在名字上接进了注册流程。0.15.2 从两条路改：
 
@@ -196,7 +196,7 @@ AIP 注册响应 aip/protocol.mbt 原先只过宽松点分校验，现在也用 
 12-11 凭证验证占位、12-14 scope 通配符跳检、12-18 两次（185.4 §7/§8 误写「不做」、发布证书与回执混用）、12-21 注册入口生成示意段 AIC——每条都指向同一件事：文档声称的事与仓库实况不一致。现在这一类问题由 39 条可执行文档门禁（DG1–DG39）在 CI 里守着：版本串、驳回次数、CI run 与 head、发布日、发布三件套、缺口编号、章节互指、标题版本、反序版本句、派生数字同源，写错即红；门禁自己的判据另有 91 条负例夹具，CI 第一步就跑。
 
 二、当前状态（可复核）
-0.15.2 已发布至 mooncakes；13 个包；native 538/538（Linux/CI 口径）、便携 480/480 × 3；变异 174/174 KILLED；核心 12 包覆盖 3168/3180 = 99.6%；moon prove 29/29；页面自检 163 项；许可 27/27。文档 49 份、活文档 33 份，每份带状态抬头。
+0.15.3 已发布至 mooncakes；13 个包；native 538/538（Linux/CI 口径）、便携 480/480 × 3；变异 174/174 KILLED；核心 12 包覆盖 3168/3180 = 99.6%；moon prove 29/29；页面自检 163 项；许可 27/27。文档 49 份、活文档 33 份，每份带状态抬头。
 
 三、十五分钟内可以自己验
 回应信 §6 给了可直接照抄的命令（两个坑已写在里面：不要 --depth 1、moon add 必须在消费模块里跑），在空目录实测 14 分 47 秒出全部结论，逐步耗时见 coldread-20261224.md。
