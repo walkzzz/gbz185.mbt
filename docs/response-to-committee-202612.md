@@ -7,16 +7,16 @@
 ## 0. 一页结论
 
 1. **五次驳回全部成立，无一辩解。** 每一条都对应本仓库里可以指到行的缺陷，逐条的事实、修法、现状见 §1（一览）与 §2–§3（展开）。
-2. **0.15.2 是当前状态**：注册入口生成标准形态身份码，生成即用本栈解析器自检；外部正式码可原样接入；AIP 注册响应换成同一把尺子；前四次的修复原样保留、未回退。
+2. **0.15.3 是当前状态**：注册入口生成标准形态身份码，生成即用本栈解析器自检；外部正式码可原样接入；AIP 注册响应换成同一把尺子；前四次的修复原样保留、未回退。
 3. **这一版不是补措辞**：0.15.2 之后的主线又加了 DG23–DG37 共 15 条文档门禁（累计 39 条），把「文档声称与仓库实况不一致」这个反复被驳回的根因变成 CI 里会红的规则——包括版本串、驳回次数、CI run、发布日期、发布三件套、缺口台账编号、不可见控制字符、文档命令行的开关。
 4. **边界照旧登记、不粉饰**：新增 GAP-48（外部码的段由谁给）、GAP-50（用例数分平台），与既有的 GAP 一起写在 `docs/known-gaps.md`。
 5. **任何人都能在十五分钟内自行验证**：§6 给了可直接照抄的命令与期望输出；干净目录实测 **14 分 47 秒**，其中变异矩阵 857 秒占 96%，逐条耗时见 [coldread-20261224.md](coldread-20261224.md)。
 
 | 项 | 现状 |
 | - | - |
-| 版本 | `moon.mod` = **0.15.2**（`docs/metrics.json` 唯一数字源） |
-| 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.3` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.3`、`build_status=success` |
-| tag | `v0.15.2` = 发布提交 `d000362`（tag 树内 `moon.mod` 亦为 0.15.2，且在 HEAD 历史内） |
+| 版本 | `moon.mod` = **0.15.3**（`docs/metrics.json` 唯一数字源） |
+| 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.3` 已上架：`moon publish` 返回 `Server status: 200 OK`，模块接口 `latest_version=0.15.3` 且 `yanked=false`，独立探针模块装得上、跑得通（见 acceptance-20261231 §二） |
+| tag | `v0.15.3` = 发布提交 `7587ff5`（tag 树内 `moon.mod` 亦为 0.15.3，且在 HEAD 历史内） |
 | CI | run `52078012859`（`main` @ `e558534`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
 | 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG39** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 65 条 |
 
@@ -108,10 +108,10 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 
 | 声称 | 证据来源 | 机器校验 |
 | - | - | - |
-| 版本 0.15.2（文档内所有版本串、`CHANGELOG` 顶部） | `moon.mod` / `docs/metrics.json` | DG10 / DG11 / DG23 |
+| 版本 0.15.3（文档内所有版本串、`CHANGELOG` 顶部） | `moon.mod` / `docs/metrics.json` | DG10 / DG11 / DG23 |
 | 五次驳回 | `docs/metrics.json` 的 `rejections.dates` | DG24 |
 | 发布日、复核日不是笔误 | `metrics.published_at` / `metrics.date` | DG30 |
-| `tag v0.15.2` 存在、tag 树内版本一致、tag 在 HEAD 历史内 | git | DG31 |
+| `tag v0.15.3` 存在、tag 树内版本一致、tag 在 HEAD 历史内 | git | DG31 |
 | CI run `52078012859` 与 `main` @ `e558534` | `metrics.ci` | DG29 |
 | 测试 native **538/538**（CI 口径）、便携各 **480/480** | `metrics.tests`；CI 日志 | DG2–DG5（口径一致；数本身来自 CI） |
 | 变异 **174/174 KILLED** | `scripts/mutation_test.mbtx` | DG26（点数）；DG2–DG5（文档一致） |
@@ -151,7 +151,7 @@ node scripts/check_docs.mjs                    # 期望 DG1–DG39 全绿
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
 
-五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.3 已由 moon publish 上架 mooncakes（latest_version=0.15.3、build_status=success），tag v0.15.3 指向发布提交 7587ff5（制品即该提交的树），CI run 52078012859（main @ e558534）全绿，文档门禁 DG1–DG39 全绿。
+五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.3 已由 moon publish 上架 mooncakes（模块接口 `latest_version=0.15.3` 且 `yanked=false`），tag v0.15.3 指向发布提交 7587ff5（制品即该提交的树），CI run 52078012859（main @ e558534）全绿，文档门禁 DG1–DG39 全绿。
 
 最新一次（12-21）的驳回意见成立：注册入口固定生成 1.2.156.185.2.1.{序号} 这种示意段码，而本栈的标准形态解析器 aic_parse 只认 1.2.156.3088. 前缀，源码注释当时还写着"本栈生成示意段、不通过本解析"。等于身份码只在名字上接进了注册流程。0.15.2 从两条路改：
 

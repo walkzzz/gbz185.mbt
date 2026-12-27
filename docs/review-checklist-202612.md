@@ -30,7 +30,7 @@
 | 0.6 | 段配置由调用方注入：`TokenRegistry::new(aic_provider=…, aic_requester=…)`，非法段 fail-closed | `registry/registry.mbt` `TokenRegistry::new` | 同上 | "custom provider/requester segments are honored, illegal ones fail closed" |
 | 0.7 | AIP 注册响应不再只过宽松点分校验，改用 `aic_parse`：回历史示意段会被拒，身份不会进 `Active` | `aip/protocol.mbt:114` `handle_register_response` | `moon test aip --target native` | `aip/protocol_deep_test.mbt` 新增 1 例；变异 M132（标准形态守卫移除）被杀死 |
 | 0.8 | 变异守护：AIC 独占 **M159–M164**（唯一性反转 / 35 进制偏移 / 两处形态守卫 / 失败吞号 / 序号耗尽预检），加 M132、M08 共 8 点 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **174/174 KILLED** |
-| 0.9 | 发布证据：tag `v0.15.3`、mooncakes 上架 `0.15.3`（`build_status=success`，发布三件套由 DG31 与 `metrics.derived` 核对） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.3` |
+| 0.9 | 发布证据：tag `v0.15.3`、mooncakes 上架 `0.15.3`（模块接口 `latest_version=0.15.3` 且 `yanked=false`；tag 由 DG31 与 `metrics.derived` 核对） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.3` |
 
 **结论（0）**：注册入口不再「只在名字上接进流程」——本栈生成的码由本栈解析器解析通过（首个注册落地 `1.2.156.3088.1.1.1.1`），外部码原样接入且不占序号，两条入口共用 `admit` 的唯一性与凭证收口，AIP 注册响应同口径严校验。外部码的实例段由注册服务分配这一条边界登记为 GAP-48。
 
@@ -53,7 +53,7 @@
 | 1.9 | §8 d) 变更生效判据：`Modify` 需 live 版本真换掉、`Republish` 需原版本仍在线，否则 `ChangeNotEffective` | 同上 `apply_change` | 同上 | 2 例（含「从未上线」路径） |
 | 1.10 | 拒绝面接 `wire` 契约：19 个 `PublishRejection` → `DESC-7001`..`DESC-7019`，part = `gbz185.4`，每条都有码值与人读文本 | `registry/publication.mbt` | 同上 | 码值表 + 19 种 message/code 用例 |
 | 1.11 | 变异点 **M104–M118**：态机四类守卫、变更决策与理由、规范串分隔符、证书必填 / 摘要比对 / 签发方校验、变更载荷空判、`Modify` / `Republish` 生效判据 | `scripts/mutation_test.mbtx` | `moon run scripts/mutation_test.mbtx` | **174/174 KILLED** |
-| 1.12 | 发布证据：tag `v0.15.3`、mooncakes 上架 `0.15.3`（`build_status=success`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.3` |
+| 1.12 | 发布证据：tag `v0.15.3`、mooncakes 上架 `0.15.3`（`yanked=false`） | — | `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` | `latest_version=0.15.3` |
 
 **结论（1）**：§7/§8 两节从「不做」变成库内实现——证书、已注册信息完整性、六类附加信息、态机、回执、变更载荷与生效判据齐备，`registry/publication_test.mbt` **52 例** + 规范串 4 例，M104–M118 十五个变异点守护，该文件覆盖率 **465/465 = 100.0%**；仍留在库外的只有编排（传输、时刻调度、发布授权与摘要算法注入），登记为 GAP-45，属既有 sans-I/O 边界，不再写成「不做」。
 
@@ -140,7 +140,7 @@
 7. **Windows 无 TLS 服务端**：`moonbitlang/async/tls` 在 Windows 走 schannel，服务端只接受 PKCS#12；握手类用例以 `#cfg` 排除，Windows 只跑错误路径（GAP-2）——因此本机 native 数为 535，CI 的 ubuntu/windows 两个 job 各自按平台口径跑。
 8. **形式化证明**：`verify/` 29 个函数 / 29 条义务已全部机器证明（CI prove job：`29 goals proved` / `1 of 1 packages proved`）。
 9. **侧信道/密钥托管**：`sm/` 是 `cc06b/mooncry` 的薄包装，非常量时间、无掩码防护、未过国密认证（GAP-20）。
-10. **发布**：`mooncakes` 上最新已发布版本为 **`0.15.3`**（`latest_version=0.15.3`、`build_status=success`，由 DG31 与 `metrics.derived` 核对，复验请当场跑命令而不是信本文）。复验二选一：`moon add walkzzz/gbz185.mbt@0.15.3`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt`。本轮只增不改：`mint_aic` / `register_with_aic` / `aic_serial_arc` 为新增，`register` 的对外签名未变，`publish`、`request_change` 只加了带缺省值的参数。
+10. **发布**：`mooncakes` 上最新已发布版本为 **`0.15.3`**（`latest_version=0.15.3` 且 `yanked=false`（公开接口不返回 `build_status`，见 GAP-52），由 DG31 与 `metrics.derived` 核对，复验请当场跑命令而不是信本文）。复验二选一：`moon add walkzzz/gbz185.mbt@0.15.3`，或 `GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt`。本轮只增不改：`mint_aic` / `register_with_aic` / `aic_serial_arc` 为新增，`register` 的对外签名未变，`publish`、`request_change` 只加了带缺省值的参数。
 11. **标准原文不随仓库分发**：`standard/` 为本地对照用 PDF/MD（`.gitignore` 已排除），文档只引用条款号与条款内容，评审可对照公开版原文核验。
 12. **CI 工具链浮动（GAP-49）**：CI 只能装 `latest`（版本化二进制 CDN 403），上游 0.1.20261218 一夜之间新增 `pub_struct_all_private` 告警、改了 `.mbti` 首行文案、并在 core NOTICE 里加了 musl 段，同一份代码由绿转红。已处置：句柄类型改 `pub(all)`（字段仍全私，契约只差关键字）、contract job 比对跳过首行、NOTICE 按上游 main 重新同步；残余风险是上游再改版仍可能再红，按同样方式适配并更新 GAP-49。
 
