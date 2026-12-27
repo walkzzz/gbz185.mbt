@@ -115,7 +115,7 @@ fn main {
 }
 ```
 
-实测输出（2026-12-27，`moonc v1.0.0-rc3`，消费 mooncakes 上的 `0.15.2`）：
+实测输出（2026-12-27，`moonc v1.0.0-rc3`，消费 mooncakes 上的 `0.15.3`）：
 
 ```
 seq=1 to=urn:agent:group:ops id=urn:agent:probe:node-1#1

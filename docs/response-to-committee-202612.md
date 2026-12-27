@@ -17,7 +17,7 @@
 | 版本 | `moon.mod` = **0.15.2**（`docs/metrics.json` 唯一数字源） |
 | 发布 | mooncakes `walkzzz/gbz185.mbt@0.15.3` 已上架：`moon publish` 返回 `Server status: 200 OK`，`latest_version=0.15.3`、`build_status=success` |
 | tag | `v0.15.2` = 发布提交 `d000362`（tag 树内 `moon.mod` 亦为 0.15.2，且在 HEAD 历史内） |
-| CI | run `51293754249`（`main` @ `8f96525`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
+| CI | run `52077717604`（`main` @ `7587ff5`）全绿：四目标 check、`.mbti` drift、`moon prove`、coverage、native ubuntu/windows、js/wasm/wasm-gc、mutation matrix |
 | 门禁 | `node scripts/check_docs.mjs` 的 **DG1–DG39** 全绿；`check_pages` 163 项；`check_licensing` 27/27；判据负例夹具 65 条 |
 
 ## 1. 五次驳回一览
@@ -112,7 +112,7 @@ let reg = @registry.TokenRegistry::new(aic_provider="34C2", aic_requester="478BD
 | 五次驳回 | `docs/metrics.json` 的 `rejections.dates` | DG24 |
 | 发布日、复核日不是笔误 | `metrics.published_at` / `metrics.date` | DG30 |
 | `tag v0.15.2` 存在、tag 树内版本一致、tag 在 HEAD 历史内 | git | DG31 |
-| CI run `51293754249` 与 `main` @ `8f96525` | `metrics.ci` | DG29 |
+| CI run `52077717604` 与 `main` @ `7587ff5` | `metrics.ci` | DG29 |
 | 测试 native **538/538**（CI 口径）、便携各 **480/480** | `metrics.tests`；CI 日志 | DG2–DG5（口径一致；数本身来自 CI） |
 | 变异 **174/174 KILLED** | `scripts/mutation_test.mbtx` | DG26（点数）；DG2–DG5（文档一致） |
 | 核心覆盖 **3168/3180 = 99.6%** | `metrics.coverage`（`node scripts/coverage.mjs` 逐包求和） | DG2–DG5 |
@@ -151,7 +151,7 @@ node scripts/check_docs.mjs                    # 期望 DG1–DG39 全绿
 ```text
 老师好，我是「MoonBit 开源大赛-十二月黑客松」报名项目《gbz185.mbt》的蒋本雄。
 
-五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.3、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 51293754249（main @ 8f96525）全绿，文档门禁 DG1–DG39 全绿。
+五次驳回我都认，并且每一条都在仓库里留了痕。当前状态：0.15.2 已由 moon publish 上架 mooncakes（latest_version=0.15.3、build_status=success），tag v0.15.2 指向发布提交 d000362，CI run 52077717604（main @ 7587ff5）全绿，文档门禁 DG1–DG39 全绿。
 
 最新一次（12-21）的驳回意见成立：注册入口固定生成 1.2.156.185.2.1.{序号} 这种示意段码，而本栈的标准形态解析器 aic_parse 只认 1.2.156.3088. 前缀，源码注释当时还写着"本栈生成示意段、不通过本解析"。等于身份码只在名字上接进了注册流程。0.15.2 从两条路改：
 

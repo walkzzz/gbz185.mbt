@@ -9,7 +9,7 @@
 目的是让评审不必读完全部文档即可判定：**驳回的每一条意见是否已经在库内闭环，而不是被移出交付范围**。
 条目按驳回时间倒序排列（最新一次在最前），每次驳回独立成节。
 
-- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.15.2`，mooncakes `@0.15.3`）
+- 仓库：<https://github.com/walkzzz/gbz185.mbt>（分支 `main`，tag `v0.15.3`，mooncakes `@0.15.3`）
 - 申报人：蒋本雄（GitHub `walkzzz`）
 - 版本：`moon.mod` = 0.15.3；全部命令在仓库根目录执行，工具链 `moon 0.1.20261126`
 - 门禁总览与逐项数字见 [TEST_REPORT.md](TEST_REPORT.md)，已知边界见 [known-gaps.md](known-gaps.md)
@@ -124,7 +124,7 @@
 | 5.8 | `node scripts/check_licensing.mjs` | **27/27**（LIC2 仅版本差异提示） |
 | 5.9 | `node scripts/check_docs.mjs` | DG1–DG39，39 条全绿 |
 | 5.10 | `moon fmt --check` | 无差异 |
-| 5.11 | CI：`.github/workflows/ci.yml` 常规门禁 | 发布证据提交 `8f96525` → [CI run 51293754249](https://github.com/walkzzz/gbz185.mbt/actions/runs/51293754249)：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix、native ubuntu·windows、便携 js·wasm·wasm-gc 全 success；macOS 按需 job 未触发（设计如此，见 §六） |
+| 5.11 | CI：`.github/workflows/ci.yml` 常规门禁 | 发布证据提交 `7587ff5` → [CI run 52077717604](https://github.com/walkzzz/gbz185.mbt/actions/runs/52077717604)：check 四目标（含 `+73`）、`.mbti` contract、prove、coverage、mutation matrix、native ubuntu·windows、便携 js·wasm·wasm-gc 全 success；macOS 按需 job 未触发（设计如此，见 §六） |
 | 5.12 | 制品探针：已发布版本在独立模块可用 | `moon add walkzzz/gbz185.mbt@0.15.3` 后跑 [artifact-probe.md](artifact-probe.md) 的 `cmd/main`：输出 `canonical: stable=true sensitive=true`、`gate denies: urn:agent:probe`、`no warrant: rejected`、`warrant: … digest=d213`、`receipt: … audit_seq=3`、`live: true … audit=5`、`change payload: rejected`、`apply before new version: not effective`、`change: chg:0 state=applied live_version=1.0.1`、`after withdraw live: false`（2026-12-23 用 0.15.2 制品复测） | <!-- metrics:history 0.15.2 -->
 
 ---
@@ -166,7 +166,7 @@ moon test examples/sm2_assertion --target native      # 三、四两节闭环（
 
 | # | 命令 | 实测输出 | 耗时 |
 | - | - | - | - |
-| 8.1 | `git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt`（**不要 `--depth 1`**：DG31 要读 tag） | 34 个顶层条目，`moon.mod` 的 `version = "0.15.2"` | 5.1 s |
+| 8.1 | `git clone https://github.com/walkzzz/gbz185.mbt && cd gbz185.mbt`（**不要 `--depth 1`**：DG31 要读 tag） | 34 个顶层条目，`moon.mod` 的 `version = "0.15.3"` | 5.1 s |
 | 8.2 | `moon new ../probe --user coldread --name probe && cd ../probe` | 生成消费模块（`--user`/`--name` 必填） | 8.8 s（含 8.3） |
 | 8.3 | `moon add walkzzz/gbz185.mbt@0.15.3` | 依赖解析成功，`moon.mod` 出现该依赖——这一步才证明「已发布的制品能被别人用」 | 同上 |
 | 8.4 | `moon test --target native -p registry` | `Total tests: 181, passed: 181` | 3.9 s |

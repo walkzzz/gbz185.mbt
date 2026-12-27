@@ -15,7 +15,7 @@
 | 5 | 使用 CI，覆盖检查、构建、测试 | workflow 含 check / 四目标 test / prove / mutation / coverage / 契约漂移 | `gh run list --workflow ci.yml` | 最近一次 run 10 个作业全绿（macOS 按需跳过），见 §三 |
 | 6 | 至少一个可运行示例或最小样例 | 一条命令能跑出可读输出 | `moon run examples/echo_demo --target native` | `Replay rejected: true` / `Tampered claims rejected: true` / `Guarded chain: authorized=true recv=true revoked_rejects=true` / `Session messages: 1` |
 | 7 | 完整测试覆盖核心功能路径 | 四目标全绿；核心包行覆盖 ≥ 95% | `moon test --target native`、`moon test --target js\|wasm\|wasm-gc` | Windows 报 `Total tests: 535, passed: 535, failed: 0`；Linux/macOS 为 538（差额 3 条 Windows 不编译的 TLS 用例）；便携三目标各 `480` 全过；核心 12 包行覆盖 99.6% |
-| 8 | 发布到 mooncakes.io | `moon add walkzzz/gbz185.mbt@<版本>` 能在干净模块里跑通 | 见 §二「制品探针」 | `0.15.2` 已在 mooncakes；探针模块 `moon add` 后运行成功（输出见下） |
+| 8 | 发布到 mooncakes.io | `moon add walkzzz/gbz185.mbt@<版本>` 能在干净模块里跑通 | 见 §二「制品探针」 | `0.15.3` 已在 mooncakes；探针模块 `moon add` 后运行成功（输出见下） |
 | 9 | OSI 认可许可证；移植部分符合原许可 | 根 `LICENSE` 为 OSI 许可；上游归属进 `NOTICE`；分发目录许可齐全 | `node scripts/check_licensing.mjs` | MIT 全文 + `LICENSES/` + 根 `NOTICE`（保留华为归属行与各上游声明）；许可检查 27/27 通过 |
 
 ## 二、复现与探针（把上面四条命令原样敲一遍）
@@ -70,8 +70,8 @@ json={"envelope_version":"1","protocol":"aip","sender_urn":"urn:agent:probe:node
 
 ## 六、本轮到 12-31 快照之间还做与不做
 
-- 做：只做文档与验收材料的口径同步；任何代码改动都要走「改 → 四目标测试 → 门禁 → 提交 → CI 绿」，并确认 mooncakes 版本与仓库版本一致（当前均为 0.15.2）。
-- 不做：不为了「好看」改 API、不新增未测功能、不动 `0.15.2` 的发布制品（版本与仓库一致是验收第 8 条最容易翻车的地方）。
+- 做：只做文档与验收材料的口径同步；任何代码改动都要走「改 → 四目标测试 → 门禁 → 提交 → CI 绿」，并确认 mooncakes 版本与仓库版本一致（当前均为 0.15.3）。
+- 不做：不为了「好看」改 API、不新增未测功能、不动 `0.15.3` 的发布制品（版本与仓库一致是验收第 8 条最容易翻车的地方）。
 - 快照后：`main` 保持可克隆可复现；1 月第一周的复核者按本文 §二 敲四条命令即可。
 
 数字若与 `docs/metrics.json` 不一致，以 `metrics.json` 为准，并按门禁（DG2–DG5 / DG35 / DG39）回改本文。
