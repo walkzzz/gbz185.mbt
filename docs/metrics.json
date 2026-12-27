@@ -6,8 +6,8 @@
   "published_at": "2026-12-27",
   "published_note": "0.15.3 = 验收冻结版：相对 0.15.2 含第七轮加固的四处源码修复（registry/assertion.mbt、registry/challenge.mbt、registry/publication.mbt、control/evidence.mbt）与 README / 验收文档同步；tag v0.15.3 指向 7587ff5，mooncakes 上架成功（build_status=success）。",
   "ci": {
-    "run": 52077717604,
-    "head": "7587ff5",
+    "run": 52078012859,
+    "head": "e558534",
     "note": "0.15.2 发布证据：run 覆盖 main @ 8f96525（发布提交 d000362 之后的证据对齐提交）"
   },
   "date": "2026-12-27",

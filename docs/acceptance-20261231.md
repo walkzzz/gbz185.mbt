@@ -48,7 +48,9 @@ json={"envelope_version":"1","protocol":"aip","sender_urn":"urn:agent:probe:node
 
 ## 三、CI 证据
 
-最近一次提交 `f1e75b2` 的 run 有 10 个作业：`check`（四目标，`--warn-list +73 --deny-warn`）、native 测试（ubuntu + windows 两个作业）、js / wasm / wasm-gc 测试、`moon prove`（Why3 + Z3）、mutation matrix、coverage analyze、`.mbti` 契约漂移检查——全部 success；`moon test --target native (macos-14, 按需)` 按设计跳过（托管 macOS runner 长期不分配，见 known-gaps）。CI 装的是 `latest` 工具链，所以「工具链一升级就红」这件事被流水线当场暴露，而不是留到验收。
+发布取证用 run `52078012859`（`e558534`）：10 个作业全部 success——`check`（四目标，`--warn-list +73 --deny-warn`）、native 测试（ubuntu + windows 两个作业）、js / wasm / wasm-gc 测试、`moon prove`（Why3 + Z3）、mutation matrix、coverage analyze、`.mbti` 契约漂移检查；`moon test --target native (macos-14, 按需)` 按设计跳过（托管 macOS runner 长期不分配，见 known-gaps）。
+
+一处发布顺序的教训照实记：发布提交 `7587ff5` 那一轮 run 里 `check` 作业是红的，红的只有 DG31——当时 `git tag v0.15.3` 才在本机打完、还没推，而 DG31 的判据是「仓库里存在这个 tag」。tag 推送后其直接后继 `e558534` 的 run 转绿，故发布证据取 tag 推送之后的那一轮；要避免这种「先推提交再推 tag」，顺序应是先打并推 tag、再让 CI 取证。CI 装的是 `latest` 工具链，所以「工具链一升级就红」这件事被流水线当场暴露，而不是留到验收。
 
 ## 四、平台口径（评审最容易被绊的一处）
 

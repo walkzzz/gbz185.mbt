@@ -9,7 +9,8 @@
 - **冻结口径**：自本版起 `main` 不再改代码，直到 12 月 31 日快照；之后只允许文档与验收材料的口径同步，任何代码改动都要重走四目标测试、门禁、提交、CI 与发布。
 - **版本位**：`moon.mod` / `docs/metrics.json` / README 徽章与落地页（`scripts/render_metrics.mjs` 反向渲染）同步到 0.15.3；tag `v0.15.3` 指向发布提交；mooncakes `latest_version=0.15.3`（发布证据写回 `metrics.published_note` 与 `metrics.ci`）。
 - **相对 0.15.2 的实际内容**：`registry/assertion.mbt`、`registry/challenge.mbt`、`registry/publication.mbt`、`control/evidence.mbt` 的第七轮加固修复（挑战与断言缺时钟 fail-closed、Republish 原版本在线判据、证据包空白接受人），外加 README 复现性修补与验收自查文档。
-- **已上架核对（2026-12-27）**：moon publish 返回 Server status: 200 OK，GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt 得 latest_version=0.15.3；独立探针模块 moon add walkzzz/gbz185.mbt@0.15.3 后 moon run . --target native 输出 seq=1 to=urn:agent:group:ops id=urn:agent:probe:node-1#1 与完整信封 JSON，与 README 快速开始写的期望输出一致。
+- **已上架核对（2026-12-27）**：`moon publish` 返回 `Server status: 200 OK`，`GET https://mooncakes.io/api/v0/modules/walkzzz/gbz185.mbt` 得 `latest_version=0.15.3`；独立探针模块 `moon add walkzzz/gbz185.mbt@0.15.3` 后 `moon run . --target native` 输出 `seq=1 to=urn:agent:group:ops id=urn:agent:probe:node-1#1` 与完整信封 JSON，与 README 快速开始写的期望输出一致。
+- **CI 取证方式（照实记）**：发布提交 `7587ff5` 那一轮 run 的 `check` 作业红在 DG31——tag 当时只在本机、还没推；tag 推送后其直接后继 `e558534` 的 run 转绿，发布证据取这一轮（10 个作业 success，macOS 按需 job 按设计跳过）。教训：先打并推 tag，再让 CI 取证。
 - **起因**：`git diff v0.15.2..HEAD -- '*.mbt'` 显示四处源码修改在发布之后才入库——「仓库比制品新」是「声称与实况不一致」的另一种形态，验收前必须对齐；只改文档的话这次发布就是空转版本，故先确认内容差异再发。
 
 ### Added — 版本设计过程概要（docs/design-history.md，2026-12-26）
